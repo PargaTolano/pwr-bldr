@@ -10,6 +10,7 @@ import {
   type DayLabeling,
   type DayType,
   type ExerciseSet,
+  linkAnchor,
   type OneRepMax,
   type ProgramContent,
   type Weekday,
@@ -38,7 +39,6 @@ export interface Move {
 export interface ColumnInput {
   name: string;
   type: ColumnType;
-  boundPercentageColumnClientId?: string | null;
 }
 
 export type DraftAction =
@@ -78,7 +78,27 @@ export type DraftAction =
 export const calcKey = (block: Block, exercise: BlockExercise, set: ExerciseSet) =>
   `${block.id}|${exercise.id}|${set.id}`;
 
-const newSet = (): ExerciseSet => ({ id: newId(), values: {} });
+const autoCell = (): Cell => ({ value: null, source: "computed" });
+
+/** A new set calculates its RPE unless one is typed (FR-026). */
+const newSet = (block: Block): ExerciseSet => {
+  const rpe = block.columns.find((c) => c.type === "RPE");
+  return { id: newId(), values: rpe ? { [rpe.clientId]: autoCell() } : {} };
+};
+
+/** Gives every set without an RPE a calculated one. */
+const autoRpe = (exercises: BlockExercise[], columnId: string) =>
+  mapSets(exercises, (set) =>
+    set.values[columnId] ? set : { ...set, values: { ...set.values, [columnId]: autoCell() } },
+  );
+
+/** The column linked to this one, when the block has both weight and percentage. */
+function partnerOf(columns: Column[], columnId: string): Column | undefined {
+  const weight = columns.find((c) => c.type === "WEIGHT");
+  const percentage = columns.find((c) => c.type === "PERCENTAGE");
+  if (columnId === weight?.clientId) return percentage;
+  return columnId === percentage?.clientId ? weight : undefined;
+}
 
 /** Weekday labeling allows at most seven days a week. */
 export const canUseWeekdays = (program: ProgramContent) =>
@@ -151,10 +171,12 @@ function updateColumn(block: Block, columnId: string, input: ColumnInput): Block
   const old = block.columns.find((c) => c.clientId === columnId);
   if (!old) return block;
   const type = input.type;
-  const bound = type === "WEIGHT" ? (input.boundPercentageColumnClientId ?? null) : null;
 
   let exercises = block.exercises;
   if (type !== old.type) {
+    // The link ends here: the other column keeps its calculated values as typed ones.
+    const partner = partnerOf(block.columns, columnId);
+    if (partner) exercises = makeManual(exercises, partner.clientId);
     exercises = mapSets(exercises, (set) => {
       const cell = set.values[columnId];
       if (!cell) return set;
@@ -163,57 +185,45 @@ function updateColumn(block: Block, columnId: string, input: ColumnInput): Block
       else delete values[columnId];
       return { ...set, values };
     });
-  } else if (old.boundPercentageColumnClientId && !bound) {
-    exercises = makeManual(exercises, columnId);
+    if (type === "RPE") exercises = autoRpe(exercises, columnId);
   }
 
-  let columns: Column[] = block.columns.map((c) =>
-    c.clientId === columnId
-      ? { ...c, name: input.name, type, boundPercentageColumnClientId: bound }
-      : c,
+  const columns = block.columns.map((c) =>
+    c.clientId === columnId ? { ...c, name: input.name, type } : c,
   );
-  // The percentage column changed type: unbind the weight that depended on it.
-  if (old.type === "PERCENTAGE" && type !== "PERCENTAGE") {
-    for (const column of columns) {
-      if (column.boundPercentageColumnClientId === columnId) {
-        exercises = makeManual(exercises, column.clientId);
-      }
-    }
-    columns = columns.map((c) =>
-      c.boundPercentageColumnClientId === columnId
-        ? { ...c, boundPercentageColumnClientId: null }
-        : c,
-    );
-  }
   return { ...block, columns, exercises };
 }
 
 function removeColumn(block: Block, columnId: string): Block {
+  const partner = partnerOf(block.columns, columnId);
   let exercises = mapSets(block.exercises, (set) => {
     const values = { ...set.values };
     delete values[columnId];
     return { ...set, values };
   });
-  const columns = block.columns
-    .filter((c) => c.clientId !== columnId)
-    .map((column) => {
-      if (column.boundPercentageColumnClientId !== columnId) return column;
-      exercises = makeManual(exercises, column.clientId);
-      return { ...column, boundPercentageColumnClientId: null };
-    });
-  return { ...block, columns, exercises };
+  if (partner) exercises = makeManual(exercises, partner.clientId);
+  return { ...block, columns: block.columns.filter((c) => c.clientId !== columnId), exercises };
 }
 
 function setCell(block: Block, set: ExerciseSet, columnId: string, cell: Cell | null): ExerciseSet {
-  const weight = block.columns.find((c) => c.type === "WEIGHT");
   const values = { ...set.values };
-  if (cell) values[columnId] = cell;
-  else delete values[columnId];
-  const next = { ...set, values };
-  // Clearing a bound percentage hands the weight back to the user.
-  return !cell && weight?.boundPercentageColumnClientId === columnId
-    ? manualCell(next, weight.clientId)
-    : next;
+  const partner = partnerOf(block.columns, columnId);
+  if (partner) {
+    const old = values[columnId];
+    if (!cell) {
+      // Nothing left to calculate the other value from.
+      delete values[columnId];
+      delete values[partner.clientId];
+    } else {
+      values[columnId] = { value: cell.value, source: "manual" };
+      const unchanged = old && old.source !== "computed" && old.value === cell.value;
+      if (!unchanged) values[partner.clientId] = autoCell();
+    }
+  } else if (cell) values[columnId] = cell;
+  else if (block.columns.find((c) => c.clientId === columnId)?.type === "RPE") {
+    values[columnId] = autoCell();
+  } else delete values[columnId];
+  return { ...set, values };
 }
 
 function applyCalc(state: ProgramContent, results: CalcPreviewResult[]): ProgramContent {
@@ -222,6 +232,7 @@ function applyCalc(state: ProgramContent, results: CalcPreviewResult[]): Program
 
   const calculate = (block: Block): Block => {
     const weight = block.columns.find((c) => c.type === "WEIGHT");
+    const percentage = block.columns.find((c) => c.type === "PERCENTAGE");
     const rpe = block.columns.find((c) => c.type === "RPE");
     const calculateSet = (exercise: BlockExercise, set: ExerciseSet): ExerciseSet => {
       const result = byKey.get(calcKey(block, exercise, set));
@@ -231,6 +242,8 @@ function applyCalc(state: ProgramContent, results: CalcPreviewResult[]): Program
       const write = (columnId: string, value: number | null) => {
         const next: Cell = { value, source: "computed", ...missing };
         const old = values[columnId];
+        // Without a 1RM, a value typed earlier is kept rather than emptied.
+        if (value === null && old && old.source !== "computed" && old.value !== null) return;
         if (
           old?.value !== next.value ||
           old.source !== "computed" ||
@@ -240,7 +253,14 @@ function applyCalc(state: ProgramContent, results: CalcPreviewResult[]): Program
           changed = true;
         }
       };
-      if (weight && result.weight !== undefined) write(weight.clientId, result.weight);
+      // Only the value that was not typed may be written.
+      const anchor = linkAnchor(block, set);
+      if (weight && anchor === "percentage" && result.weight !== undefined) {
+        write(weight.clientId, result.weight);
+      }
+      if (percentage && anchor === "weight" && result.percentage !== undefined) {
+        write(percentage.clientId, result.percentage);
+      }
       if (rpe && values[rpe.clientId]?.source === "computed" && result.rpe !== undefined) {
         write(rpe.clientId, result.rpe);
       }
@@ -341,10 +361,15 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
     case "setNotes":
       return updateBlock(state, action, (block) => ({ ...block, notes: action.notes }));
     case "addColumn":
-      return updateBlock(state, action, (block) => ({
-        ...block,
-        columns: [...block.columns, { ...action.column, clientId: newId() }],
-      }));
+      return updateBlock(state, action, (block) => {
+        const column = { ...action.column, clientId: newId() };
+        return {
+          ...block,
+          columns: [...block.columns, column],
+          exercises:
+            column.type === "RPE" ? autoRpe(block.exercises, column.clientId) : block.exercises,
+        };
+      });
     case "updateColumn":
       return updateBlock(state, action, (block) =>
         updateColumn(block, action.columnId, action.column),
@@ -363,7 +388,7 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
     case "addExercise":
       return updateBlock(state, action, (block) => ({
         ...block,
-        exercises: [...block.exercises, { id: newId(), exerciseId: "", sets: [newSet()] }],
+        exercises: [...block.exercises, { id: newId(), exerciseId: "", sets: [newSet(block)] }],
       }));
     case "setExercise":
       return updateExercise(state, action, (exercise) => ({
@@ -377,9 +402,12 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
         exercises: removeAt(block.exercises, action.exercise),
       }));
     case "addSet":
-      return updateExercise(state, action, (exercise) => ({
-        ...exercise,
-        sets: [...exercise.sets, newSet()],
+      return updateBlock(state, action, (block) => ({
+        ...block,
+        exercises: replaceAt(block.exercises, action.exercise, (exercise) => ({
+          ...exercise,
+          sets: [...exercise.sets, newSet(block)],
+        })),
       }));
     case "duplicateSet":
       return updateExercise(state, action, (exercise) => {

@@ -34,8 +34,8 @@ describe("1RM and calculations", () => {
         unitSystem: "METRIC",
         oneRepMaxes: [{ exerciseId: SQUAT, value: 100 }],
         rows: [
-          { key: "a", exerciseId: SQUAT, percentage: 80, reps: 5, rpeMode: "computed" },
-          { key: "b", exerciseId: PLANK, percentage: 80, rpeMode: "none" },
+          { key: "a", exerciseId: SQUAT, anchor: "percentage", percentage: 80, reps: 5, rpeMode: "computed" },
+          { key: "b", exerciseId: PLANK, anchor: "percentage", percentage: 80, rpeMode: "none" },
         ],
       })
       .expect(200);

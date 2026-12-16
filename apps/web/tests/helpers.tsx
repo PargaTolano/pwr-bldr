@@ -50,7 +50,7 @@ export const block = (over: Partial<Block> = {}): Block => ({
   columns: [
     { clientId: uid(2), name: "Reps", type: "REPS" },
     { clientId: uid(3), name: "%1RM", type: "PERCENTAGE" },
-    { clientId: uid(4), name: "Weight", type: "WEIGHT", boundPercentageColumnClientId: uid(3) },
+    { clientId: uid(4), name: "Weight", type: "WEIGHT" },
     { clientId: uid(5), name: "RPE", type: "RPE" },
   ],
   exercises: [],

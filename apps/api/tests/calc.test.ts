@@ -35,7 +35,33 @@ describe("rpe", () => {
     expect(computeRpe(100, 110, 1)).toBe(10);
   });
   it("needs a 1RM", () => {
-    expect(computeRow({ weight: 100, reps: 5, rpeMode: "computed" })).toEqual({ rpe: null, missingOneRepMax: true });
+    expect(computeRow({ anchor: "none", weight: 100, reps: 5, rpeMode: "computed" })).toEqual({ rpe: null, missingOneRepMax: true });
+  });
+});
+
+describe("linked weight and percentage", () => {
+  const row = (input: Partial<Parameters<typeof computeRow>[0]>) =>
+    computeRow({ oneRepMax: 100, anchor: "none", rpeMode: "none", ...input });
+
+  it("calculates the other value from the typed one", () => {
+    expect(row({ anchor: "percentage", percentage: 80 })).toEqual({ weight: 80 });
+    expect(row({ anchor: "weight", weight: 85 })).toEqual({ percentage: 85 });
+    expect(row({ oneRepMax: 110, anchor: "weight", weight: 77 })).toEqual({ percentage: 70 });
+  });
+
+  it("gives no percentage for a weight of 0", () => {
+    expect(row({ anchor: "weight", weight: 0 })).toEqual({ percentage: null });
+  });
+
+  it("reports a missing 1RM", () => {
+    expect(row({ oneRepMax: undefined, anchor: "percentage", percentage: 80 })).toEqual({ weight: null, missingOneRepMax: true });
+    expect(row({ oneRepMax: undefined, anchor: "weight", weight: 80 })).toEqual({ percentage: null, missingOneRepMax: true });
+  });
+
+  it("calculates RPE from the resolved weight", () => {
+    const rpe = computeRpe(100, 80, 5);
+    expect(row({ anchor: "percentage", percentage: 80, reps: 5, rpeMode: "computed" }).rpe).toBe(rpe);
+    expect(row({ anchor: "weight", weight: 80, reps: 5, rpeMode: "computed" }).rpe).toBe(rpe);
   });
 });
 

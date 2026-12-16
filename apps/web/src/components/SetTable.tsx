@@ -71,7 +71,6 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
                           setNumber={s + 1}
                           exercise={exercise}
                           column={column}
-                          bound={!!column.boundPercentageColumnClientId && set.values[column.boundPercentageColumnClientId] !== undefined}
                           editing={editing}
                           error={editing?.errors[`${errorAt}${column.clientId}`]}
                           onChange={(cell) =>
@@ -115,7 +114,6 @@ function ValueCell({
   setNumber,
   exercise,
   column,
-  bound,
   editing,
   error,
   onChange,
@@ -124,14 +122,12 @@ function ValueCell({
   setNumber: number;
   exercise: BlockExercise;
   column: Column;
-  /** A weight bound to a percentage that this set has. */
-  bound: boolean;
   editing?: Editing;
   error?: string;
   onChange: (cell: Cell | null) => void;
 }) {
   const cell = set.values[column.clientId];
-  const computed = bound || cell?.source === "computed";
+  const computed = cell?.source === "computed";
   const value = cell?.value ?? null;
   const shown = value === null ? "—" : column.type === "RPE" ? formatRpe(value) : String(value);
   const needsMax = computed && cell?.missingOneRepMax;
@@ -157,45 +153,39 @@ function ValueCell({
   if (!editing) return <span>{needsMax ? missing : shown}</span>;
 
   const isRpe = column.type === "RPE";
-  const autoRpe = isRpe && computed;
-  const autoWeight = column.type === "WEIGHT" && bound;
 
   return (
     <div className="min-w-20">
-      {autoRpe || autoWeight ? (
-        <p className="flex items-center gap-1">
-          {needsMax ? missing : shown}
-          <span className="text-xs text-muted-foreground">auto</span>
-        </p>
-      ) : (
-        <div className="flex items-center gap-1">
-          {isRpe && <span aria-hidden>@</span>}
-          <Input
-            type="number"
-            className="h-8 w-24"
-            aria-label={`${column.name}, ${of}`}
-            aria-invalid={!!error}
-            step={isRpe ? 0.5 : "any"}
-            value={value ?? ""}
-            onChange={(e) => {
-              if (e.target.value === "") return onChange(null);
-              const next = Number(e.target.value);
-              onChange(isRpe || column.type === "WEIGHT" ? { value: next, source: "manual" } : { value: next });
-            }}
-          />
-        </div>
-      )}
-      {isRpe && (
+      <div className="flex items-center gap-1">
+        {isRpe && <span aria-hidden>@</span>}
+        <Input
+          type="number"
+          className="h-8 w-24"
+          aria-label={`${column.name}, ${of}`}
+          aria-invalid={!!error}
+          step={isRpe ? 0.5 : "any"}
+          placeholder={computed ? "—" : undefined}
+          value={value ?? ""}
+          onChange={(e) => {
+            if (e.target.value === "") return onChange(null);
+            const next = Number(e.target.value);
+            onChange(isRpe || column.type === "WEIGHT" ? { value: next, source: "manual" } : { value: next });
+          }}
+        />
+        {computed && <span className="text-xs text-muted-foreground">auto</span>}
+      </div>
+      {missing}
+      {isRpe && (!computed || value !== null) && (
         <Button
           size="sm"
           variant="ghost"
-          aria-label={`${autoRpe ? "Enter RPE by hand" : "Calculate RPE"}, ${of}`}
+          aria-label={`${computed ? "Enter RPE by hand" : "Calculate RPE"}, ${of}`}
           onClick={() => {
-            if (!autoRpe) return onChange({ value: null, source: "computed" });
-            onChange(value === null ? null : { value, source: "manual" });
+            if (!computed) return onChange({ value: null, source: "computed" });
+            onChange({ value, source: "manual" });
           }}
         >
-          {autoRpe ? "Manual" : "Auto"}
+          {computed ? "Manual" : "Auto"}
         </Button>
       )}
       {error && !needsMax && <p className="text-destructive">{error}</p>}

@@ -8,16 +8,32 @@ listed. Every route needs a session.
 `GET`/`PUT /api/programs/:id[/content]` keep their behaviour. In a block, `rows` is replaced by:
 
 ```text
-columns: [{ clientId, name, type: REPS|WEIGHT|PERCENTAGE|RPE|RIR, boundPercentageColumnClientId? }],
+columns: [{ clientId, name, type: REPS|WEIGHT|PERCENTAGE|RPE|RIR }],
 exercises: [{ id?, exerciseId, exerciseName?, sets: [{ id?, values: { [columnClientId]: Cell } }] }]
 ```
 
 Error paths look like `program.weeks.0.days.0.blocks.0.exercises.1.sets.2.values.<columnId>`.
 An exercise the caller cannot see gives "Unknown exercise." on its `exerciseId`.
 
+On save the server recalculates each set from its anchor (see
+[data-model.md](../data-model.md#cell-sources-in-a-set-fr-024-to-fr-027)): a `computed` weight or
+percentage sent by the browser is replaced, and a set with both typed keeps the percentage.
+`boundPercentageColumnClientId` is no longer accepted.
+
 ## `POST /api/calc/preview`
 
-Same shape; each item of `rows` is now one set. Up to 10000.
+Each item of `rows` is one set. Up to 10000.
+
+```text
+request row: { key, exerciseId, anchor: "percentage" | "weight" | "none",
+               percentage?, weight?, reps?, rpeMode: "computed" | "manual" | "none" }
+result:      { key, weight?: number|null, percentage?: number|null, rpe?: number|null,
+               missingOneRepMax?: boolean }
+```
+
+- `anchor: "percentage"` returns `weight`; `anchor: "weight"` returns `percentage`; `"none"`
+  (block without both columns) returns neither. `weight` may still be sent for RPE.
+- `rpe` is calculated after the weight is resolved.
 
 ## `GET /api/exercises?query=&limit=`
 
@@ -54,6 +70,8 @@ Same shape; each item of `rows` is now one set. Up to 10000.
 | Edit mode | A button labelled "Drag <item>" on every week, day, block, exercise and set. None in view mode. |
 | Exercise in a block | Name (opens details), Change, Remove, a set table, "Add set". |
 | Set line | Set number, one cell per column, Duplicate, Delete, drag handle. |
-| Block | "Add exercise" and "Add column". |
+| Block | "Add exercise" and "Add column". The column dialog has no "Calculate from …" checkbox. |
+| Weight and %1RM cells | Both always editable. The calculated one shows its value with an "auto" mark, or "1RM missing" with "Set 1RM". Typing in it makes it the typed one. |
+| RPE cell | "auto" with the calculated value by default; typing overrides; "Auto" switches back. |
 | Exercise picker | Each result shows equipment, a "Custom" mark and a details button; "Create exercise" opens the form. |
 | Create form | All fields, image chooser; on success the new exercise is selected and both dialogs close. A 401 opens the log-in dialog and keeps the form. |

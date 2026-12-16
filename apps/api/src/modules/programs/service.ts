@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma, prisma, type Tx } from "../../db";
 import { applyCalculations } from "../../lib/calc/applyCalculations";
 import { computeRow } from "../../lib/calc/computeRow";
+import { canonicalJson } from "../../lib/hash/canonicalJson";
 import {
   exerciseImageDir,
   type Image,
@@ -116,7 +117,6 @@ async function loadContent(tx: Tx, where: Prisma.ProgramWhereInput): Promise<Pro
             id: column.id,
             name: column.name,
             type: column.type,
-            boundPercentageColumnClientId: column.boundPercentageColumnId,
           })),
           exercises: block.exercises.map((entry) => ({
             id: entry.id,
@@ -244,7 +244,6 @@ async function writeTree(tx: Tx, programId: string, program: Program): Promise<v
             position,
             name: column.name,
             type: column.type,
-            boundPercentageColumnId: column.boundPercentageColumnClientId ?? null,
           }),
         );
         block.exercises.forEach((entry, position) => {
@@ -266,9 +265,7 @@ async function writeTree(tx: Tx, programId: string, program: Program): Promise<v
   await tx.week.createMany({ data: weeks });
   await tx.day.createMany({ data: days });
   await tx.block.createMany({ data: blocks });
-  // Percentage columns first: weight columns reference them.
-  await tx.column.createMany({ data: columns.filter((c) => c.type !== "WEIGHT") });
-  await tx.column.createMany({ data: columns.filter((c) => c.type === "WEIGHT") });
+  await tx.column.createMany({ data: columns });
   await tx.blockExercise.createMany({ data: exercises });
   await tx.exerciseSet.createMany({ data: sets });
   await tx.programOneRepMax.createMany({
@@ -441,43 +438,32 @@ export async function findExerciseImage(userId: string, id: string, file: string
   return exerciseImageDir(id);
 }
 
-type Snapshot = {
-  oneRepMaxes?: { exerciseId: string }[];
-  weeks?: { days?: { blocks?: object[] }[] }[];
-};
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Snapshots taken before set tables have `rows` and string exercise ids. */
-function isOldShape(snapshot: Snapshot): boolean {
-  return (
-    !!snapshot.oneRepMaxes?.some((orm) => !UUID.test(orm.exerciseId)) ||
-    !!snapshot.weeks?.some((week) =>
-      week.days?.some((day) => day.blocks?.some((block) => "rows" in block)),
-    )
-  );
-}
-
 /**
- * Records the data conversion of migration 0002 in history (R-08). Appends only, and does
- * nothing for programs already recorded in the new shape. Returns how many were converted.
+ * Brings stored programs up to the current data shape and calculation rules, and records it in
+ * history (R-08). Appends only, and does nothing for a program that already matches its latest
+ * entry. Returns how many were changed.
  */
 export async function appendConversionEntries(): Promise<number> {
   const programs = await prisma.program.findMany({ select: { id: true, ownerId: true } });
   let converted = 0;
   for (const { id, ownerId } of programs) {
-    await prisma.$transaction(async (tx) => {
-      const last = await tx.programHistory.findFirst({
-        where: { programId: id },
-        orderBy: { sequence: "desc" },
-      });
-      if (!last || !isOldShape(last.snapshot as Snapshot)) return;
-      // updatedAt is left alone: the user did not edit anything.
-      await tx.program.update({ where: { id }, data: { version: { increment: 1 } } });
-      const content = await loadContent(tx, { id });
-      await appendHistory(tx, id, ownerId, toSnapshot(content));
-      converted += 1;
-    });
+    await prisma.$transaction(
+      async (tx) => {
+        const last = await tx.programHistory.findFirst({
+          where: { programId: id },
+          orderBy: { sequence: "desc" },
+        });
+        if (!last) return;
+        const content = applyCalculations(await loadContent(tx, { id })) as ProgramContent;
+        if (canonicalJson(toSnapshot(content)) === canonicalJson(last.snapshot)) return;
+        await writeTree(tx, id, content);
+        // updatedAt is left alone: the user did not edit anything.
+        await tx.program.update({ where: { id }, data: { version: { increment: 1 } } });
+        await appendHistory(tx, id, ownerId, toSnapshot(await loadContent(tx, { id })));
+        converted += 1;
+      },
+      { timeout: 20_000 },
+    );
   }
   return converted;
 }

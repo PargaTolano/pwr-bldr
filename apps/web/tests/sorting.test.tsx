@@ -1,6 +1,7 @@
 import type { ProgramContent } from "@pwr-bldr/shared";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { withinList } from "../src/components/SortableList";
 import { draftReducer, type DraftAction } from "../src/lib/draftReducer";
 import { block, mockApi, openEditor, PID, PLANK, program, renderAt, session, SQUAT, uid, withExercises } from "./helpers";
 
@@ -79,5 +80,20 @@ describe("drag handles", () => {
     renderAt(`/programs/${PID}`);
     await screen.findByRole("button", { name: "Edit" });
     expect(screen.queryByRole("button", { name: /^Drag / })).not.toBeInTheDocument();
+  });
+});
+
+describe("drop rule", () => {
+  const rect = (top: number) => ({ top, bottom: top + 40, left: 0, right: 300, width: 300, height: 40 });
+  const rects = [rect(100), rect(140)];
+
+  it("accepts a drop on or just beside the list", () => {
+    expect(withinList({ x: 10, y: 150 }, rects)).toBe(true);
+    expect(withinList({ x: 10, y: 190 }, rects)).toBe(true);
+  });
+
+  it("rejects a drop away from the list", () => {
+    expect(withinList({ x: 10, y: 400 }, rects)).toBe(false);
+    expect(withinList({ x: 500, y: 120 }, rects)).toBe(false);
   });
 });

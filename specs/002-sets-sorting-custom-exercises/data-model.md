@@ -30,9 +30,31 @@ At most 100 per block.
 
 Zero to 100 per exercise. The weight rule (001 FR-026) and all calculations apply per set.
 
+### Cell sources in a set (FR-024 to FR-027)
+
+| Cell | `source` | Meaning |
+|---|---|---|
+| weight or percentage | `manual` | Typed; the anchor. |
+| weight or percentage | `computed` | Calculated from the anchor and the 1RM; `null` with `missingOneRepMax` when there is no 1RM. |
+| RPE | `computed` | Calculated from the resolved weight, reps and 1RM. Default for new sets. |
+| RPE | `manual` | Typed; overrides the calculation. |
+
+- At most one of weight and percentage is `computed`, and only when the other is `manual`.
+- Both `manual` (data saved before this change): the percentage is the anchor and the weight is
+  recalculated, once a 1RM exists (FR-027).
+- `cellError` allows `null` for a computed percentage, as it already does for weight and RPE.
+- Calculated values are rounded to one decimal.
+
+**Transitions**: typing in weight or percentage makes it the anchor and the other `computed`.
+Clearing the anchor clears both. Removing either column, or changing its type, makes the
+partner's computed values `manual`, dropping empty ones. Typing an RPE makes it `manual`;
+"Auto" or clearing it makes it `computed`.
+
 ## Column
 
 - `type` is one of `REPS`, `WEIGHT`, `PERCENTAGE`, `RPE`, `RIR`. `EXERCISE` and `SETS` are removed.
+- `boundPercentageColumnId` is removed (migration `0003`): weight and percentage are linked
+  whenever both columns exist (FR-024).
 - At most one column per type, so at most 5. A block may have none.
 - A new block starts with no columns.
 
@@ -75,9 +97,16 @@ New entries use `blocks[].exercises[].sets[]` and uuid exercise ids. Old entries
 
 Then `prisma/convertHistory.ts` appends history entries (research R3).
 
+## Migration `0003_linked_weight_percentage`
+
+Drops `Column.boundPercentageColumnId` and its foreign key. Then `prisma/convertHistory.ts`
+recalculates every program and appends an entry for each one that changed (research R14).
+
 ## Draft actions (web)
 
 - `addExercise` (one empty set), `setExercise` (keeps sets), `removeExercise`
-- `addSet`, `duplicateSet` (copy directly below), `removeSet`, `setCell`
+- `addSet` (computed RPE cell when the block has an RPE column), `duplicateSet` (copy directly
+  below), `removeSet`, `setCell` (typing weight or percentage makes the other computed)
+- `addColumn`/`updateColumn` no longer take a binding
 - `moveWeek`, `moveDay` (weekdays stay in place), `moveBlock`, `moveExercise`, `moveSet`: each
   takes `from` and `to` within one parent

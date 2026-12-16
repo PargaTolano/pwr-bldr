@@ -161,8 +161,10 @@ description: "Task list for Set Tables, Drag Sorting and Custom Exercises"
 ```text
 Setup → Foundational → US1 → US2
                         └──→ US3 → US4
-                 US2 + US4 → Polish
+                 US2 + US4 → Polish → Phase 9 (linked weight and %1RM)
 ```
+
+- **Phase 9** extends US1 and needs Phases 1–7 done; T050 and T051 are independent of it.
 
 - **US1** needs Foundational. It is the MVP.
 - **US2** needs US1 (it sorts exercises and sets).
@@ -192,5 +194,49 @@ the schema for US3 and US4.
 
 ## Phase 8: Convergence
 
-- [ ] T050 In `apps/web/src/components/SortableList.tsx`, leave the order unchanged when an item is dropped away from its list (`closestCenter` always reports a nearest sibling), keeping pointer, touch and keyboard sorting working, and cover the drop rule in `apps/web/tests/sorting.test.tsx` per spec Edge Cases "Dropping an item outside a valid position" (partial)
-- [ ] T051 In `apps/web/src/api/auth.ts`, remove cached queries other than `["me"]` when a login returns a different user than the one before (for example through `ReauthDialog`), so cached custom exercises and their details are not shown to another account, and add a web test per FR-018 (partial)
+- [X] T050 In `apps/web/src/components/SortableList.tsx`, leave the order unchanged when an item is dropped away from its list (`closestCenter` always reports a nearest sibling), keeping pointer, touch and keyboard sorting working, and cover the drop rule in `apps/web/tests/sorting.test.tsx` per spec Edge Cases "Dropping an item outside a valid position" (partial)
+- [X] T051 In `apps/web/src/api/auth.ts`, remove cached queries other than `["me"]` when a login returns a different user than the one before (for example through `ReauthDialog`), so cached custom exercises and their details are not shown to another account, and add a web test per FR-018 (partial)
+
+---
+
+## Phase 9: User Story 1 addendum - Linked weight and %1RM, RPE calculated by default (FR-024 to FR-027)
+
+**Goal**: In a block with both a weight and a percentage column, typing either one calculates the other from the exercise's 1RM, and the typed one is the **anchor** that survives 1RM changes. RPE is calculated afterwards and is calculated by default for new sets. The "Calculate from …" binding is removed. Design: [research.md](./research.md) R11–R14, [data-model.md](./data-model.md) "Cell sources in a set", [contracts/api.md](./contracts/api.md) `POST /api/calc/preview`.
+
+**Independent Test**: [quickstart.md](./quickstart.md) "Linking check", steps 1–6.
+
+**Anchor rule** (used by T059, T062 and T063; implement it once in `packages/shared` and import it):
+- Only in a block with both a `WEIGHT` and a `PERCENTAGE` column.
+- The `manual` one of weight and percentage is the anchor. If both are `manual` or carry no `source` (data saved before this change), the percentage is the anchor (FR-027). If neither has a value, there is no anchor.
+- Without an anchor, a `computed` partner is left as is (nothing to compute it from).
+
+### Tests
+
+- [X] T052 [P] [US1] In `packages/shared/tests/table.test.ts` add: `cellError("PERCENTAGE", { value: null, source: "computed" })` is null and `{ value: null }` is "Enter a value."; a column sent with `boundPercentageColumnClientId` parses without that key (Zod strips it); `linkAnchor` (T056) returns `"percentage"` for both manual, both sourceless, manual percentage; `"weight"` for manual weight with computed percentage; `"none"` with no values or when the block lacks either column
+- [X] T053 [P] [US1] In `apps/api/tests/calc.test.ts` add `computeRow` cases with a 1RM of 100: anchor percentage 80 → weight 80; anchor weight 85 → percentage 85; weight 77 with 1RM 110 → percentage 70 (`round1`); weight 0 → percentage null without `missingOneRepMax`; no 1RM → partner null with `missingOneRepMax: true`; RPE computed from the resolved weight in both directions. In `apps/api/tests/save.test.ts` add: saving a set with weight `manual` 85 returns percentage `computed` 85; changing the 1RM to 110 in the next save keeps weight 85 and returns percentage 77.3; a set with percentage `manual` 80 and weight `manual` 90 saves as weight `computed` 80 (FR-027); a `computed` weight sent with a wrong value is replaced; a block without a percentage column keeps a typed weight unchanged; `POST /api/calc/preview` with `anchor: "weight"` returns `percentage` and `anchor: "percentage"` returns `weight`. Update `apps/api/tests/helpers.ts` `fullBlock` to drop `boundPercentageColumnClientId` and any test relying on it (`grep -rn boundPercentage apps/api/tests`)
+- [X] T054 [P] [US1] Extend `apps/api/tests/convertHistory.test.ts`: a program whose stored set has percentage `manual` 80 and weight `manual` 90 with a 1RM of 100, and a bound column in its latest snapshot, gets exactly one new entry after `appendConversionEntries()`; its weight becomes `computed` 80, `version` +1, `updatedAt` unchanged, chain verifies, old entries untouched; a set with an empty RPE cell stays without one; a second run adds nothing; a program already matching its latest snapshot gets no entry
+- [X] T055 [P] [US1] In `apps/web/tests/calculations.test.tsx` (mock `/calc/preview` as the existing tests do) add: typing a weight makes the percentage "auto" and typing a percentage makes the weight "auto"; both inputs stay editable; the preview request carries `anchor`; clearing the anchor clears both; a new set in a block with an RPE column has an "auto" RPE; adding an RPE column gives every set without a typed RPE an "auto" one; clearing a typed RPE returns it to "auto". In `apps/web/tests/blockTable.test.tsx` add: the column dialog has no "Calculate from" checkbox; removing the percentage column turns calculated weights into typed weights with the same values and drops empty ones. Update `apps/web/tests/helpers.tsx` to drop `boundPercentageColumnClientId`
+
+### Implementation
+
+- [X] T056 [US1] In `packages/shared/src/schemas/cell.ts` let `cellError` accept `value: null` with `source: "computed"` for `PERCENTAGE` as well as `WEIGHT` and `RPE`. In `packages/shared/src/schemas/content.ts` remove `boundPercentageColumnClientId` from `columnSchema` (the default Zod object strips the key if an old client still sends it) and remove the binding check from `blockIssues`; add and export `linkAnchor(block, set): "weight" | "percentage" | "none"` implementing the anchor rule above. Check `packages/shared/src/index.ts` exports it
+- [X] T057 [US1] In `packages/shared/src/schemas/calc.ts` change each `calcPreviewInput.rows` item to `{ key, exerciseId: uuid, anchor: z.enum(["percentage","weight","none"]), percentage?: positive, weight?: min(0), reps?: int min 1, rpeMode }` and `CalcPreviewResult` to `{ key, weight?: number|null, percentage?: number|null, rpe?: number|null, missingOneRepMax?: boolean }`
+- [X] T058 [US1] In `apps/api/src/lib/calc/computeRow.ts` take `{ oneRepMax?, anchor, percentage?, weight?, reps?, rpeMode }`: `anchor "percentage"` → `weight = oneRepMax ? workingWeight(oneRepMax, percentage) : null`; `anchor "weight"` → `percentage = !oneRepMax ? null : weight > 0 ? round1(weight / oneRepMax * 100) : null`; then RPE from the resolved weight as today (`computeRpe`, keep using `@finegym/fitness-calc`); `missingOneRepMax` when there is no 1RM and the anchor is not `"none"` or RPE is computed. Add a one-line comment that weight and 1RM share the program unit (R-11), so the ratio needs no conversion
+- [X] T059 [US1] Rewrite `apps/api/src/lib/calc/applyCalculations.ts` per set: find the weight, percentage, reps and RPE columns; `anchor = linkAnchor(block, set)`; call `computeRow`; write the anchor back as `{ value, source: "manual" }` and the partner as `{ value, source: "computed", missingOneRepMax? }`; with anchor `"none"` keep typed weight/percentage as `manual` (drop a `null` one) and leave a computed partner without a value source unchanged; RPE as today (computed only when its cell is `computed`, else kept as typed). Remove every use of `boundPercentageColumnClientId`. Update `previewCalculations` in `apps/api/src/modules/programs/service.ts` to pass `anchor`
+- [X] T060 [US1] Update `prisma/schema.prisma`: remove `Column.boundPercentageColumnId`, its `Binding` relation and the back-relation on `Column`; write `prisma/migrations/0003_linked_weight_percentage/migration.sql` that drops the foreign key and the column (names must match what `prisma migrate diff` expects). In `apps/api/src/modules/programs/service.ts` remove the field from `loadContent` and `writeTree`
+- [X] T061 [US1] Generalize `appendConversionEntries()` in `apps/api/src/modules/programs/service.ts` (keep the existing old-shape handling working): for every program, deleted ones included, in one transaction each, load the content, run `applyCalculations`, and if `canonical(toSnapshot(recalculated))` differs from the latest history snapshot, `writeTree` the recalculated content, increment `version` (leave `updatedAt`) and `appendHistory`; otherwise do nothing. Reuse the canonical JSON function the hash uses. `prisma/convertHistory.ts` and its Compose step stay as they are; update its log line to "Recorded the data conversion for N programs"
+- [X] T062 [US1] In `apps/web/src/lib/draftReducer.ts`: drop `boundPercentageColumnClientId` from `ColumnInput`, `updateColumn` and `removeColumn`; `setCell` on a weight or percentage cell in a block with both columns stores the typed cell as `manual` and sets the partner to `{ value: null, source: "computed" }` (to be filled by the preview), and clearing the anchor deletes both cells; clearing an RPE cell sets `{ value: null, source: "computed" }`; `addSet` (and `addExercise`'s first set) puts a computed RPE cell when the block has an RPE column; `addColumn` of type RPE gives every set a computed RPE cell; `addColumn`/`updateColumn` that creates the pair for the first time leaves existing typed cells as anchors (the preview fills partners); removing either column of the pair, or changing its type away, runs `makeManual` on the other column; `applyCalc` writes `result.percentage` to the percentage column the same way it writes `result.weight`
+- [X] T063 [US1] Update `apps/web/src/api/useCalcPreview.ts` to send one item per set with `anchor = linkAnchor(block, set)`, `percentage` when the anchor is percentage, `weight` when the anchor is weight or when there is no pair but RPE is computed; skip sets with anchor `"none"` and no computed RPE
+- [X] T064 [US1] In `apps/web/src/components/SetTable.tsx` remove the `bound` prop; weight and percentage cells are always `Input`s showing the cell value (empty when `null`), with an "auto" mark when the cell is `computed`, and "1RM missing" plus "Set 1RM" when `missingOneRepMax`; typing dispatches `setCell` with `source: "manual"` for weight and percentage; RPE keeps the "auto" display and Auto/Manual button (FR-026). In `apps/web/src/components/ColumnDialog.tsx` remove the "Calculate from … and the 1RM" checkbox, the `bound` state and `boundPercentageColumnClientId` in the submitted input; the value-loss confirmation stays
+- [X] T065 [US1] Remove remaining references: `grep -rn "boundPercentage\|Binding" apps packages prisma --include=*.ts --include=*.tsx --include=*.prisma | grep -v generated` must print nothing except migration `0001`/`0002` SQL; run `pnpm -r typecheck`
+- [X] T066 [US1] Run `pnpm -r typecheck` and `pnpm -r test` in Compose, then the "Linking check" in `specs/002-sets-sorting-custom-exercises/quickstart.md` (step 6 on a separate Compose project started from the previous commit's data, as in T049) and append the result to its validation record; update `README.md` to describe linked weight and %1RM and the `0003` migration
+
+**Checkpoint**: FR-024 to FR-027 pass their tests and the linking check; the history chain verifies after the upgrade.
+
+### Phase 9 order
+
+- T052–T055 together first (tests fail).
+- T056 → T057 → T058 → T059 (shared before API calc); T060 → T061 (same file `service.ts` as T059, run after it).
+- T062 → T063 → T064 (web; T062 and T063 import `linkAnchor` from T056).
+- T065 → T066 last.
+- Parallel: the API chain (T058–T061) and the web chain (T062–T064) once T056 and T057 are done.

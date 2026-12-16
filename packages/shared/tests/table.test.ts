@@ -3,8 +3,11 @@ import {
   type Block,
   type BlockExercise,
   COLUMN_TYPES,
+  cellError,
+  columnSchema,
   exerciseSlug,
   type ExerciseSet,
+  linkAnchor,
   programContentSchema,
 } from "../src";
 import { block, COL, program, SQUAT, uid } from "./fixtures";
@@ -88,5 +91,36 @@ describe("exercise slug", () => {
     expect(exerciseSlug("Pallof Press (Band)")).toBe("Pallof_Press_Band");
     expect(exerciseSlug("Développé")).toBe("Developpe");
     expect(exerciseSlug("()")).toBeNull();
+  });
+});
+
+describe("linked weight and percentage", () => {
+  it("allows an empty computed percentage only", () => {
+    expect(cellError("PERCENTAGE", { value: null, source: "computed" })).toBeNull();
+    expect(cellError("PERCENTAGE", { value: null })).toBe("Enter a value.");
+  });
+
+  it("no longer keeps a weight binding", () => {
+    const column = { clientId: COL.weight, name: "Weight", type: "WEIGHT", boundPercentageColumnClientId: COL.pct };
+    expect(columnSchema.parse(column)).not.toHaveProperty("boundPercentageColumnClientId");
+  });
+
+  const manual = (value: number) => ({ value, source: "manual" as const });
+  const computed = (value: number | null) => ({ value, source: "computed" as const });
+
+  it.each<[string, ExerciseSet["values"], string]>([
+    ["both typed", { [COL.pct]: manual(80), [COL.weight]: manual(90) }, "percentage"],
+    ["both without a source", { [COL.pct]: { value: 80 }, [COL.weight]: { value: 90 } }, "percentage"],
+    ["typed percentage", { [COL.pct]: manual(80), [COL.weight]: computed(80) }, "percentage"],
+    ["typed weight", { [COL.pct]: computed(90), [COL.weight]: manual(90) }, "weight"],
+    ["no values", {}, "none"],
+    ["only computed values", { [COL.weight]: computed(null) }, "none"],
+  ])("anchors %s", (_, values, expected) => {
+    expect(linkAnchor(block(), { values })).toBe(expected);
+  });
+
+  it("has no anchor without both columns", () => {
+    const columns = base.filter((c) => c.type !== "PERCENTAGE");
+    expect(linkAnchor(block({ columns }), { values: { [COL.weight]: manual(90) } })).toBe("none");
   });
 });

@@ -3,6 +3,12 @@
 Build training programs from weeks, days, blocks, exercises and sets, with calculated working
 weights and RPE. Everything is reordered by dragging, and you can add your own exercises with images.
 
+## Weight and %1RM
+
+In a block with both a weight and a percentage column, type either one and the other is calculated
+from the exercise's 1RM. The value you typed stays when the 1RM changes. RPE is then calculated
+from the weight and reps unless you type your own.
+
 ## Run
 
 Docker with Compose v2 is all you need.
@@ -34,6 +40,10 @@ version, then start this version again:
 docker compose -f docker/docker-compose.yml run --rm api \
   pnpm exec prisma migrate resolve --rolled-back 0002_sets_custom_exercises
 ```
+
+Upgrading to linked weight and %1RM (migration `0003`) also changes saved programs, so back up
+first. Where a set had both a typed weight and a typed percentage, the percentage is kept and the
+weight is recalculated. Each changed program gets one history entry; earlier states stay.
 
 ## Test
 

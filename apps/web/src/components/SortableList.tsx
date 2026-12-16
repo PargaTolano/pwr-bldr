@@ -1,5 +1,7 @@
 import {
+  type ClientRect,
   closestCenter,
+  type CollisionDetection,
   DndContext,
   type DragEndEvent,
   KeyboardSensor,
@@ -34,6 +36,24 @@ interface Props<T> {
   children: (item: T, index: number, sort?: Sort) => ReactNode;
 }
 
+/** How far outside its list, in pixels, an item may be dropped and still be moved. */
+const MARGIN = 16;
+
+export function withinList(point: { x: number; y: number }, rects: ClientRect[]): boolean {
+  return (
+    point.x >= Math.min(...rects.map((r) => r.left)) - MARGIN &&
+    point.x <= Math.max(...rects.map((r) => r.right)) + MARGIN &&
+    point.y >= Math.min(...rects.map((r) => r.top)) - MARGIN &&
+    point.y <= Math.max(...rects.map((r) => r.bottom)) + MARGIN
+  );
+}
+
+/** The closest sibling, or none when the pointer has left the list. A keyboard has no pointer. */
+const closestInList: CollisionDetection = (args) =>
+  args.pointerCoordinates && !withinList(args.pointerCoordinates, [...args.droppableRects.values()])
+    ? []
+    : closestCenter(args);
+
 /** One list of siblings. Each list has its own context, so items cannot leave their parent. */
 export function SortableList<T extends { id?: string }>({ items, onMove, label, children }: Props<T>) {
   const sensors = useSensors(
@@ -56,7 +76,7 @@ export function SortableList<T extends { id?: string }>({ items, onMove, label, 
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={closestInList}
       onDragEnd={drop}
       // Screen-reader nodes go to the body: a list may sit inside a <tbody>.
       accessibility={{ container: document.body }}

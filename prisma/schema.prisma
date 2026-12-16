@@ -107,15 +107,12 @@ model Block {
 }
 
 model Column {
-  id                      String     @id @db.Uuid
-  blockId                 String     @db.Uuid
-  block                   Block      @relation(fields: [blockId], references: [id], onDelete: Cascade)
-  position                Int
-  name                    String
-  type                    ColumnType
-  boundPercentageColumnId String?    @db.Uuid
-  boundPercentageColumn   Column?    @relation("Binding", fields: [boundPercentageColumnId], references: [id], onDelete: SetNull)
-  boundBy                 Column[]   @relation("Binding")
+  id       String     @id @db.Uuid
+  blockId  String     @db.Uuid
+  block    Block      @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  position Int
+  name     String
+  type     ColumnType
 
   @@index([blockId])
 }

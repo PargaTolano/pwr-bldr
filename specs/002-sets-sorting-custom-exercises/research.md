@@ -82,3 +82,51 @@
 - **Decision**: raise the JSON body limit from 2 MB to 5 MB and the calculation preview limit
   from 2000 rows to 10000 sets.
 - **Rationale**: a program now carries one entry per set.
+
+## R11. Linking weight and %1RM
+
+- **Decision**: in a block with both columns, the set's typed value is the **anchor**:
+  `percentage → weight = round1(1RM × % ÷ 100)` (existing `workingWeight`), and
+  `weight → percentage = round1(weight ÷ 1RM × 100)`. RPE is computed afterwards from the
+  resolved weight and reps (`computeRpe`, `@finegym/fitness-calc`).
+- **Rationale**: FR-024. Weight and 1RM are in the program's unit, so the ratio needs no
+  conversion (R-11). The library has no weight-to-percentage function, so it is a plain ratio.
+- **Edge**: a weight of 0 gives no percentage (shown "—"), because a percentage must be above 0.
+- **Alternatives**: keep a binding flag on the column (the spec removes the option).
+
+## R12. Which value is the anchor
+
+- **Decision**: reuse the cell's `source`. The typed value is `manual`, the other `computed`.
+  When both are `manual` or carry no source (data saved before this change), the percentage is
+  the anchor and the weight becomes `computed` (FR-027). Server and browser use the same rule.
+- **Rationale**: FR-025 needs one bit per set, and `source` already exists on cells, so the
+  stored shape grows by nothing.
+- **Clearing**: clearing the anchor also clears the calculated partner, which has nothing to come
+  from. Removing one of the two columns, or changing its type, turns the partner's calculated
+  values into typed ones and keeps them.
+- **Missing 1RM**: the partner is `computed` with `value: null, missingOneRepMax: true`
+  ("1RM missing"). Legacy sets with both typed values are left alone until a 1RM exists, then
+  follow FR-027.
+- **Alternatives**: a `lastTyped` field on the set (new shape, same information).
+
+## R13. RPE calculated by default
+
+- **Decision**: the browser gives an RPE cell `source: "computed"` when a set is added in a block
+  with an RPE column, when an RPE column is added (for every set without a typed value), and when
+  a typed RPE is cleared. Typing makes it `manual`; the Auto button switches back.
+- **Rationale**: FR-026, while sets saved before this change keep their empty RPE cells, so their
+  values do not change (SC-002).
+- **Alternatives**: treating a missing RPE cell as computed (would add values to existing
+  programs).
+
+## R14. Removing the binding and recording the change
+
+- **Decision**: migration `0003` drops `Column.boundPercentageColumnId`; the shared schema drops
+  `boundPercentageColumnClientId`. The conversion step (`appendConversionEntries`) is generalized:
+  for each program it loads the content, applies the calculations, and, when the snapshot differs
+  from the latest history entry, writes the tree, bumps `version` and appends one entry.
+  `updatedAt` is kept. A second run finds nothing to change.
+- **Rationale**: R-08 and research R3: the stored program must match its latest entry, old
+  entries are never rewritten, and the version bump rejects drafts opened before the upgrade.
+- **Alternatives**: recalculating on load only (stored data and history would disagree with the
+  screen); editing migration `0002` in place (it has already run on development data).

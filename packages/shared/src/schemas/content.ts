@@ -14,7 +14,6 @@ export const columnSchema = z.object({
   clientId: id,
   name: z.string().trim().min(1, "Name the column.").max(50, "Use at most 50 characters."),
   type: columnType,
-  boundPercentageColumnClientId: id.nullish(),
 });
 
 export const setSchema = z.object({
@@ -133,16 +132,6 @@ function blockIssues(
       add([...columnPath, "type"], "A block can have only one column of each type.");
     }
     types.add(column.type);
-    const bound = column.boundPercentageColumnClientId;
-    if (bound) {
-      const target = block.columns.find((other) => other.clientId === bound);
-      if (column.type !== "WEIGHT" || target?.type !== "PERCENTAGE") {
-        add(
-          [...columnPath, "boundPercentageColumnClientId"],
-          "Only a weight column can be bound, and only to the percentage column.",
-        );
-      }
-    }
   });
   const exercises = new Set<string>();
   block.exercises.forEach((exercise, e) => {
@@ -164,6 +153,22 @@ function blockIssues(
       }
     });
   });
+}
+
+/**
+ * Which of a set's linked values was typed, and so decides the other (FR-024, FR-025). When both
+ * were typed, in data saved before they were linked, the percentage wins (FR-027).
+ */
+export function linkAnchor(block: Block, set: ExerciseSet): "weight" | "percentage" | "none" {
+  const weight = block.columns.find((c) => c.type === "WEIGHT");
+  const percentage = block.columns.find((c) => c.type === "PERCENTAGE");
+  if (!weight || !percentage) return "none";
+  const typed = (columnId: string) => {
+    const cell = set.values[columnId];
+    return cell?.source !== "computed" && typeof cell?.value === "number";
+  };
+  if (typed(percentage.clientId)) return "percentage";
+  return typed(weight.clientId) ? "weight" : "none";
 }
 
 /** A set with a percentage or RIR needs a weight. Checked after calculations run. */

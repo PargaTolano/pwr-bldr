@@ -16,6 +16,7 @@ export const calcPreviewInput = z.object({
       z.object({
         key: z.string().min(1),
         exerciseId: z.uuid(),
+        anchor: z.enum(["percentage", "weight", "none"]),
         percentage: z.number().positive().optional(),
         weight: z.number().min(0).optional(),
         reps: z.number().int().min(1).optional(),
@@ -36,6 +37,7 @@ export interface OneRepMaxResponse {
 export interface CalcPreviewResult {
   key: string;
   weight?: number | null;
+  percentage?: number | null;
   missingOneRepMax?: boolean;
   rpe?: number | null;
 }

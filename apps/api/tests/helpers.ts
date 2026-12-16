@@ -53,7 +53,7 @@ export function save(agent: Agent, program: ProgramContent, baseVersion = progra
   return agent.put(`/api/programs/${program.id}/content`).send({ baseVersion, program });
 }
 
-/** A block with every column type and the weight bound to the percentage. */
+/** A block with every column type, so weight and percentage are linked. */
 export function fullBlock() {
   const ids = {
     reps: randomUUID(), pct: randomUUID(), weight: randomUUID(), rpe: randomUUID(), rir: randomUUID(),
@@ -63,7 +63,7 @@ export function fullBlock() {
     notes: "Brace hard",
     columns: [
       { clientId: ids.reps, name: "Reps", type: "REPS" },
-      { clientId: ids.weight, name: "Weight", type: "WEIGHT", boundPercentageColumnClientId: ids.pct },
+      { clientId: ids.weight, name: "Weight", type: "WEIGHT" },
       { clientId: ids.pct, name: "%1RM", type: "PERCENTAGE" },
       { clientId: ids.rpe, name: "RPE", type: "RPE" },
       { clientId: ids.rir, name: "RIR", type: "RIR" },
