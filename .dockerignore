@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/coverage
+.git
+prisma/generated
+**/.env*
+**/*.log
+**/*.swp
+.claude
+.specify

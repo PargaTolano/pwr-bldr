@@ -1,0 +1,56 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { createProgramInput } from "@pwr-bldr/shared";
+import { useForm } from "react-hook-form";
+import { useCreateProgram } from "../api/programs";
+import { friendlyMessage } from "../lib/errorMessages";
+import { Button } from "./ui/button";
+import { Modal } from "./Modal";
+import { Field } from "./Field";
+import { Input } from "./ui/input";
+import { NativeSelect } from "./ui/native-select";
+
+export function CreateProgramDialog({ onClose }: { onClose: () => void }) {
+  const create = useCreateProgram();
+  const form = useForm({
+    resolver: zodResolver(createProgramInput),
+    defaultValues: { name: "", unitSystem: "METRIC", dayLabeling: "NUMBERED" },
+  });
+
+  return (
+    <Modal open onClose={onClose} title="New program">
+      <form
+        noValidate
+        className="space-y-4"
+        onSubmit={form.handleSubmit((values) => create.mutate(values, { onSuccess: onClose }))}
+      >
+        <Field label="Name" error={form.formState.errors.name?.message}>
+          {(props) => <Input {...props} {...form.register("name")} />}
+        </Field>
+        <Field label="Units">
+          {(props) => (
+            <NativeSelect {...props} {...form.register("unitSystem")}>
+              <option value="METRIC">Metric (kg)</option>
+              <option value="IMPERIAL">Imperial (lbs)</option>
+            </NativeSelect>
+          )}
+        </Field>
+        <Field label="Day labels">
+          {(props) => (
+            <NativeSelect {...props} {...form.register("dayLabeling")}>
+              <option value="NUMBERED">Numbered (Day 1, Day 2)</option>
+              <option value="WEEKDAYS">Weekdays</option>
+            </NativeSelect>
+          )}
+        </Field>
+        {create.error && (
+          <p role="alert" className="text-sm text-destructive">
+            {friendlyMessage(create.error, "create the program")}
+          </p>
+        )}
+        <Button type="submit" disabled={create.isPending}>
+          Create
+        </Button>
+      </form>
+    </Modal>
+  );
+}

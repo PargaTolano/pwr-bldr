@@ -1,0 +1,60 @@
+import type { ErrorRequestHandler } from "express";
+import { ZodError } from "zod";
+
+export type FieldErrors = Record<string, string[]>;
+
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly fieldErrors?: FieldErrors,
+  ) {
+    super(message);
+  }
+}
+
+export const badRequest = (message: string, fieldErrors?: FieldErrors) =>
+  new HttpError(400, message, fieldErrors);
+export const unauthorized = (message = "Please log in to continue.") =>
+  new HttpError(401, message);
+export const forbidden = (message = "You do not have permission to do that.") =>
+  new HttpError(403, message);
+export const notFound = (message = "Not found.") => new HttpError(404, message);
+export const conflict = (message: string) => new HttpError(409, message);
+
+export function toFieldErrors(
+  issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>,
+  prefix = "",
+): FieldErrors {
+  const out: FieldErrors = {};
+  for (const issue of issues) {
+    const path = prefix + issue.path.map(String).join(".");
+    (out[path] ??= []).push(issue.message);
+  }
+  return out;
+}
+
+export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+  if (error instanceof HttpError) {
+    res.status(error.status).json({ message: error.message, fieldErrors: error.fieldErrors });
+    return;
+  }
+  if (error instanceof ZodError) {
+    res.status(400).json({
+      message: "Please check the highlighted fields.",
+      fieldErrors: toFieldErrors(error.issues),
+    });
+    return;
+  }
+  // Body parser failures (malformed JSON, payload too large) carry a client status.
+  if (typeof error?.type === "string" && error.status >= 400 && error.status < 500) {
+    res.status(400).json({ message: "The request could not be read." });
+    return;
+  }
+  console.error(error);
+  res.status(500).json({ message: "Oops! Something happened, try again later?" });
+};

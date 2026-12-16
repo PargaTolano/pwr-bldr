@@ -1,0 +1,123 @@
+import { type Day, type ProgramContent, type Weekday, WEEKDAYS } from "@pwr-bldr/shared";
+import { useState } from "react";
+import type { DraftAction } from "../lib/draftReducer";
+import type { Errors } from "../lib/validation";
+import { AddBlockDialog } from "./AddBlockDialog";
+import { WEEKDAY_NAMES } from "./AddDayDialog";
+import { BlockCard } from "./BlockCard";
+import { ConfirmDialog } from "./ConfirmDialog";
+import type { ExerciseRef } from "./OneRepMaxPanel";
+import { Button } from "./ui/button";
+import { NativeSelect } from "./ui/native-select";
+
+export interface PageEditing {
+  errors: Errors;
+  dispatch: (action: DraftAction) => void;
+  onSetOneRepMax: (exercise: ExerciseRef) => void;
+}
+
+interface Props {
+  program: ProgramContent;
+  day: Day;
+  week: number;
+  index: number;
+  editing?: PageEditing;
+}
+
+export function DayCard({ program, day, week, index, editing }: Props) {
+  const [addingBlock, setAddingBlock] = useState(false);
+  const [confirm, setConfirm] = useState<"rest" | "remove" | null>(null);
+  const useWeekdays = program.dayLabeling === "WEEKDAYS";
+  const label = useWeekdays && day.weekday ? WEEKDAY_NAMES[day.weekday] : `Day ${index + 1}`;
+  const path = `weeks.${week}.days.${index}.`;
+  const rest = day.type === "REST";
+
+  const toRest = () => editing?.dispatch({ type: "setDayType", week, day: index, dayType: "REST" });
+
+  return (
+    <section aria-label={label} className="space-y-3 border-l-2 border-border pl-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-medium">{label}</h3>
+        <span className="rounded bg-muted px-2 text-xs">{rest ? "Rest day" : "Training day"}</span>
+        {editing && (
+          <>
+            {useWeekdays && (
+              <NativeSelect
+                className="h-7 w-36"
+                aria-label={`Weekday of ${label}`}
+                value={day.weekday ?? ""}
+                onChange={(e) =>
+                  editing.dispatch({ type: "setWeekday", week, day: index, weekday: e.target.value as Weekday })
+                }
+              >
+                {WEEKDAYS.map((weekday) => (
+                  <option key={weekday} value={weekday}>
+                    {WEEKDAY_NAMES[weekday]}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                if (rest) editing.dispatch({ type: "setDayType", week, day: index, dayType: "TRAINING" });
+                else if (day.blocks.length > 0) setConfirm("rest");
+                else toRest();
+              }}
+            >
+              {rest ? "Make training day" : "Make rest day"}
+            </Button>
+            <Button size="sm" variant="ghost" aria-label={`Remove ${label}`} onClick={() => setConfirm("remove")}>
+              Remove day
+            </Button>
+          </>
+        )}
+      </div>
+      {editing?.errors[`${path}weekday`] && (
+        <p className="text-sm text-destructive">{editing.errors[`${path}weekday`]}</p>
+      )}
+
+      {day.blocks.map((block, b) => (
+        <BlockCard
+          key={block.id ?? b}
+          block={block}
+          unitSystem={program.unitSystem}
+          editing={
+            editing && {
+              ...editing,
+              at: { week, day: index, block: b },
+              path: `${path}blocks.${b}.`,
+            }
+          }
+        />
+      ))}
+      {editing && !rest && (
+        <Button size="sm" variant="outline" onClick={() => setAddingBlock(true)}>
+          Add new block
+        </Button>
+      )}
+
+      {addingBlock && (
+        <AddBlockDialog
+          onClose={() => setAddingBlock(false)}
+          onAdd={(title, description) =>
+            editing?.dispatch({ type: "addBlock", week, day: index, title, description })
+          }
+        />
+      )}
+      <ConfirmDialog
+        open={confirm !== null}
+        title={confirm === "rest" ? "Make this a rest day?" : "Remove day?"}
+        description="Its blocks will be removed when you save."
+        confirmLabel={confirm === "rest" ? "Make rest day" : "Remove"}
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          if (confirm === "rest") toRest();
+          else editing?.dispatch({ type: "removeDay", week, day: index });
+          setConfirm(null);
+        }}
+      />
+    </section>
+  );
+}

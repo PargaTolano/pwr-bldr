@@ -1,0 +1,54 @@
+name: pwr-bldr
+
+# Development testing only: the credentials below are not secrets.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: pwr
+      POSTGRES_PASSWORD: pwr
+      POSTGRES_DB: pwr_bldr
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pwr -d pwr_bldr"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    image: pwr-bldr-app
+    environment:
+      DATABASE_URL: postgresql://pwr:pwr@db:5432/pwr_bldr
+      DATABASE_URL_TEST: postgresql://pwr:pwr@db:5432/pwr_bldr_test
+      SESSION_SECRET: development-only-secret
+      EXERCISE_DATA_DIR: /opt/exercise-data
+    command:
+      - sh
+      - -c
+      - >-
+        pnpm exec prisma migrate deploy &&
+        pnpm --filter @pwr-bldr/api exec tsx ../../prisma/seed.ts &&
+        pnpm --filter @pwr-bldr/api start
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: pwr-bldr-app
+    pull_policy: never
+    environment:
+      API_URL: http://api:3000
+    command: ["pnpm", "--filter", "@pwr-bldr/web", "dev", "--host"]
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  db-data:

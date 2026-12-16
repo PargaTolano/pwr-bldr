@@ -1,0 +1,41 @@
+import { z } from "zod";
+import { unitSystem } from "./program";
+
+export const oneRepMaxInput = z.object({
+  weight: z.number().positive("Enter a weight above 0.").max(100_000),
+  reps: z.number().int("Reps must be a whole number.").min(1).max(20, "Use 1 to 20 reps."),
+});
+
+export const calcPreviewInput = z.object({
+  unitSystem,
+  oneRepMaxes: z
+    .array(z.object({ exerciseId: z.string().min(1), value: z.number().positive() }))
+    .max(500),
+  rows: z
+    .array(
+      z.object({
+        key: z.string().min(1),
+        exerciseId: z.string().min(1),
+        percentage: z.number().positive().optional(),
+        weight: z.number().min(0).optional(),
+        reps: z.number().int().min(1).optional(),
+        rpeMode: z.enum(["computed", "manual", "none"]),
+      }),
+    )
+    .max(2000),
+});
+
+export type OneRepMaxInput = z.infer<typeof oneRepMaxInput>;
+export type CalcPreviewInput = z.infer<typeof calcPreviewInput>;
+
+export interface OneRepMaxResponse {
+  oneRepMax: number;
+  formulas: Record<string, number>;
+}
+
+export interface CalcPreviewResult {
+  key: string;
+  weight?: number | null;
+  missingOneRepMax?: boolean;
+  rpe?: number | null;
+}
