@@ -9,20 +9,20 @@ export const oneRepMaxInput = z.object({
 export const calcPreviewInput = z.object({
   unitSystem,
   oneRepMaxes: z
-    .array(z.object({ exerciseId: z.string().min(1), value: z.number().positive() }))
+    .array(z.object({ exerciseId: z.uuid(), value: z.number().positive() }))
     .max(500),
   rows: z
     .array(
       z.object({
         key: z.string().min(1),
-        exerciseId: z.string().min(1),
+        exerciseId: z.uuid(),
         percentage: z.number().positive().optional(),
         weight: z.number().min(0).optional(),
         reps: z.number().int().min(1).optional(),
         rpeMode: z.enum(["computed", "manual", "none"]),
       }),
     )
-    .max(2000),
+    .max(10_000),
 });
 
 export type OneRepMaxInput = z.infer<typeof oneRepMaxInput>;

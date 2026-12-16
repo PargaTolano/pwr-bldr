@@ -6,6 +6,7 @@ import { AddBlockDialog } from "./AddBlockDialog";
 import { WEEKDAY_NAMES } from "./AddDayDialog";
 import { BlockCard } from "./BlockCard";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { type Sort, SortableList } from "./SortableList";
 import type { ExerciseRef } from "./OneRepMaxPanel";
 import { Button } from "./ui/button";
 import { NativeSelect } from "./ui/native-select";
@@ -22,21 +23,26 @@ interface Props {
   week: number;
   index: number;
   editing?: PageEditing;
+  sort?: Sort;
 }
 
-export function DayCard({ program, day, week, index, editing }: Props) {
+export const dayLabel = (program: ProgramContent, day: Day, index: number) =>
+  program.dayLabeling === "WEEKDAYS" && day.weekday ? WEEKDAY_NAMES[day.weekday] : `Day ${index + 1}`;
+
+export function DayCard({ program, day, week, index, editing, sort }: Props) {
   const [addingBlock, setAddingBlock] = useState(false);
   const [confirm, setConfirm] = useState<"rest" | "remove" | null>(null);
   const useWeekdays = program.dayLabeling === "WEEKDAYS";
-  const label = useWeekdays && day.weekday ? WEEKDAY_NAMES[day.weekday] : `Day ${index + 1}`;
+  const label = dayLabel(program, day, index);
   const path = `weeks.${week}.days.${index}.`;
   const rest = day.type === "REST";
 
   const toRest = () => editing?.dispatch({ type: "setDayType", week, day: index, dayType: "REST" });
 
   return (
-    <section aria-label={label} className="space-y-3 border-l-2 border-border pl-4">
+    <section ref={sort?.ref} style={sort?.style} aria-label={label} className="space-y-3 border-l-2 border-border pl-4">
       <div className="flex flex-wrap items-center gap-2">
+        {sort?.handle}
         <h3 className="font-medium">{label}</h3>
         <span className="rounded bg-muted px-2 text-xs">{rest ? "Rest day" : "Training day"}</span>
         {editing && (
@@ -78,20 +84,26 @@ export function DayCard({ program, day, week, index, editing }: Props) {
         <p className="text-sm text-destructive">{editing.errors[`${path}weekday`]}</p>
       )}
 
-      {day.blocks.map((block, b) => (
-        <BlockCard
-          key={block.id ?? b}
-          block={block}
-          unitSystem={program.unitSystem}
-          editing={
-            editing && {
-              ...editing,
-              at: { week, day: index, block: b },
-              path: `${path}blocks.${b}.`,
+      <SortableList
+        items={day.blocks}
+        onMove={editing ? (from, to) => editing.dispatch({ type: "moveBlock", week, day: index, from, to }) : undefined}
+        label={(block) => `block ${block.title}`}
+      >
+        {(block, b, blockSort) => (
+          <BlockCard
+            block={block}
+            unitSystem={program.unitSystem}
+            sort={blockSort}
+            editing={
+              editing && {
+                ...editing,
+                at: { week, day: index, block: b },
+                path: `${path}blocks.${b}.`,
+              }
             }
-          }
-        />
-      ))}
+          />
+        )}
+      </SortableList>
       {editing && !rest && (
         <Button size="sm" variant="outline" onClick={() => setAddingBlock(true)}>
           Add new block

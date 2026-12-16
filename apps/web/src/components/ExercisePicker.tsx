@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useExerciseSearch } from "../api/exercises";
 import { friendlyMessage } from "../lib/errorMessages";
+import { CreateExerciseDialog } from "./CreateExerciseDialog";
+import { ExerciseDetailDialog } from "./ExerciseDetailDialog";
 import { Modal } from "./Modal";
+import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
 interface Props {
@@ -19,6 +22,8 @@ export function ExercisePicker({ taken, onClose, onPick }: Props) {
     return () => clearTimeout(timer);
   }, [text]);
   const results = useExerciseSearch(query);
+  const [creating, setCreating] = useState(false);
+  const [details, setDetails] = useState<string | null>(null);
 
   return (
     <Modal open onClose={onClose} title="Choose an exercise">
@@ -33,22 +38,42 @@ export function ExercisePicker({ taken, onClose, onPick }: Props) {
       {results.data?.length === 0 && <p className="text-muted-foreground">No exercises found</p>}
       <ul className="max-h-72 overflow-y-auto">
         {results.data?.map((exercise) => (
-          <li key={exercise.id}>
+          <li key={exercise.id} className="flex items-center gap-1">
             <button
               type="button"
               disabled={taken.has(exercise.id)}
-              className="w-full rounded px-2 py-1 text-left text-sm hover:bg-muted disabled:opacity-40"
+              className="flex-1 rounded px-2 py-1 text-left text-sm hover:bg-muted disabled:opacity-40"
               onClick={() => {
                 onPick(exercise.id, exercise.name);
                 onClose();
               }}
             >
               {exercise.name}
+              <span className="ml-2 text-xs text-muted-foreground">
+                {exercise.equipment ?? "no equipment"}
+              </span>
+              {exercise.custom && <span className="ml-2 rounded bg-muted px-1 text-xs">Custom</span>}
               {taken.has(exercise.id) && " (already in this block)"}
             </button>
+            <Button size="sm" variant="ghost" aria-label={`Details of ${exercise.name}`} onClick={() => setDetails(exercise.id)}>
+              Details
+            </Button>
           </li>
         ))}
       </ul>
+      <Button variant="outline" onClick={() => setCreating(true)}>
+        Create exercise
+      </Button>
+      {details && <ExerciseDetailDialog id={details} onClose={() => setDetails(null)} />}
+      {creating && (
+        <CreateExerciseDialog
+          onClose={() => setCreating(false)}
+          onCreated={(id, name) => {
+            onPick(id, name);
+            onClose();
+          }}
+        />
+      )}
     </Modal>
   );
 }

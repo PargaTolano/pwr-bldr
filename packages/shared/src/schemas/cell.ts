@@ -1,8 +1,6 @@
 import { z } from "zod";
 
 export const COLUMN_TYPES = [
-  "EXERCISE",
-  "SETS",
   "REPS",
   "WEIGHT",
   "PERCENTAGE",
@@ -32,7 +30,6 @@ export function cellError(type: ColumnType, cell: Cell): string | null {
     return source === "computed" && (type === "WEIGHT" || type === "RPE") ? null : "Enter a value.";
   }
   switch (type) {
-    case "SETS":
     case "REPS":
       return isWhole(value, 1) ? null : "Enter a whole number of 1 or more.";
     case "PERCENTAGE":
@@ -45,8 +42,6 @@ export function cellError(type: ColumnType, cell: Cell): string | null {
         : "RPE must be 1 to 10, in steps of 0.5.";
     case "RIR":
       return isWhole(value, 0) ? null : "RIR must be a whole number of 0 or more.";
-    case "EXERCISE":
-      return "The exercise column does not take a value.";
   }
 }
 

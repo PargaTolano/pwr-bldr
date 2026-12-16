@@ -6,6 +6,7 @@ import { defineConfig } from "vitest/config";
 const databaseUrl =
   process.env.DATABASE_URL_TEST ?? "postgresql://pwr:pwr@localhost:5432/pwr_bldr_test";
 const exerciseDir = join(tmpdir(), "pwr-bldr-test-exercises");
+const uploadsDir = join(tmpdir(), "pwr-bldr-test-uploads");
 mkdirSync(join(exerciseDir, "exercises", "Barbell_Squat"), { recursive: true });
 writeFileSync(join(exerciseDir, "exercises", "Barbell_Squat", "0.jpg"), "fake-jpeg");
 
@@ -17,6 +18,7 @@ export default defineConfig({
       DATABASE_URL: databaseUrl,
       SESSION_SECRET: "test-secret",
       EXERCISE_DATA_DIR: exerciseDir,
+      UPLOADS_DIR: uploadsDir,
       NODE_ENV: "test",
     },
   },

@@ -14,7 +14,7 @@ RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 COPY --from=exercise-data /opt/exercise-data /opt/exercise-data
 WORKDIR /app
 COPY . .
-RUN pnpm install --frozen-lockfile && pnpm exec prisma generate
+RUN pnpm install --frozen-lockfile && pnpm exec prisma generate && mkdir /uploads
 ENV EXERCISE_DATA_DIR=/opt/exercise-data
 EXPOSE 3000 5173
 CMD ["pnpm", "--filter", "@pwr-bldr/api", "start"]

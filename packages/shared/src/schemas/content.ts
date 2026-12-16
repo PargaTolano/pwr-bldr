@@ -17,12 +17,17 @@ export const columnSchema = z.object({
   boundPercentageColumnClientId: id.nullish(),
 });
 
-export const rowSchema = z.object({
+export const setSchema = z.object({
   id: id.optional(),
-  exerciseId: z.string().min(1, "Choose an exercise.").max(200),
+  values: z.record(z.string(), cellSchema),
+});
+
+export const blockExerciseSchema = z.object({
+  id: id.optional(),
+  exerciseId: z.uuid("Choose an exercise."),
   /** Display only: filled by the server, ignored on save. */
   exerciseName: z.string().optional(),
-  values: z.record(z.string(), cellSchema),
+  sets: z.array(setSchema).max(100, "Use at most 100 sets."),
 });
 
 export const blockSchema = z.object({
@@ -30,8 +35,8 @@ export const blockSchema = z.object({
   title: z.string().trim().min(1, "Enter a title.").max(100, "Use at most 100 characters."),
   description: z.string().max(1000, "Use at most 1000 characters.").nullish(),
   notes: z.string().max(5000, "Use at most 5000 characters.").default(""),
-  columns: z.array(columnSchema).max(10),
-  rows: z.array(rowSchema).max(100),
+  columns: z.array(columnSchema).max(5),
+  exercises: z.array(blockExerciseSchema).max(100),
 });
 
 export const daySchema = z.object({
@@ -47,7 +52,7 @@ export const weekSchema = z.object({
 });
 
 export const oneRepMaxSchema = z.object({
-  exerciseId: z.string().min(1).max(200),
+  exerciseId: z.uuid(),
   exerciseName: z.string().optional(),
   value: z.number().positive("The 1RM must be above 0.").max(999_999.9),
   sourceWeight: z.number().positive().max(100_000).nullish(),
@@ -67,7 +72,8 @@ export type Week = z.infer<typeof weekSchema>;
 export type Day = z.infer<typeof daySchema>;
 export type Block = z.infer<typeof blockSchema>;
 export type Column = z.infer<typeof columnSchema>;
-export type Row = z.infer<typeof rowSchema>;
+export type ExerciseSet = z.infer<typeof setSchema>;
+export type BlockExercise = z.infer<typeof blockExerciseSchema>;
 export type OneRepMax = z.infer<typeof oneRepMaxSchema>;
 
 export interface Issue {
@@ -138,28 +144,29 @@ function blockIssues(
       }
     }
   });
-  if (!types.has("EXERCISE")) add([...path, "columns"], "A block needs an exercise column.");
-
   const exercises = new Set<string>();
-  block.rows.forEach((row, r) => {
-    const rowPath = [...path, "rows", r];
-    if (exercises.has(row.exerciseId)) {
-      add([...rowPath, "exerciseId"], "This exercise is already in this block.");
+  block.exercises.forEach((exercise, e) => {
+    const exercisePath = [...path, "exercises", e];
+    if (exercises.has(exercise.exerciseId)) {
+      add([...exercisePath, "exerciseId"], "This exercise is already in this block.");
     }
-    exercises.add(row.exerciseId);
-    for (const [columnId, cell] of Object.entries(row.values)) {
-      const column = block.columns.find((other) => other.clientId === columnId);
-      if (!column) {
-        add([...rowPath, "values", columnId], "Unknown column.");
-        continue;
+    exercises.add(exercise.exerciseId);
+    exercise.sets.forEach((set, s) => {
+      for (const [columnId, cell] of Object.entries(set.values)) {
+        const valuePath = [...exercisePath, "sets", s, "values", columnId];
+        const column = block.columns.find((other) => other.clientId === columnId);
+        if (!column) {
+          add(valuePath, "Unknown column.");
+          continue;
+        }
+        const message = cellError(column.type, cell);
+        if (message) add(valuePath, message);
       }
-      const message = cellError(column.type, cell);
-      if (message) add([...rowPath, "values", columnId], message);
-    }
+    });
   });
 }
 
-/** A row with a percentage or RIR needs a weight. Checked after calculations run. */
+/** A set with a percentage or RIR needs a weight. Checked after calculations run. */
 export function weightIssues(program: Program): Issue[] {
   const issues: Issue[] = [];
   program.weeks.forEach((week, w) =>
@@ -169,20 +176,25 @@ export function weightIssues(program: Program): Issue[] {
         const percentage = byType("PERCENTAGE");
         const rir = byType("RIR");
         const weight = byType("WEIGHT");
-        block.rows.forEach((row, r) => {
-          const has = (columnId?: string) =>
-            columnId !== undefined && typeof row.values[columnId]?.value === "number";
-          if ((has(percentage) || has(rir)) && !has(weight)) {
-            const missing = weight ? row.values[weight]?.missingOneRepMax : false;
-            issues.push({
-              path: ["weeks", w, "days", d, "blocks", b, "rows", r, "values", weight ?? "weight"],
-              message: missing
-                ? "Set a 1RM for this exercise."
-                : weight
-                  ? "Weight is required."
-                  : "Add a weight column: weight is required.",
-            });
-          }
+        block.exercises.forEach((exercise, e) => {
+          exercise.sets.forEach((set, s) => {
+            const has = (columnId?: string) =>
+              columnId !== undefined && typeof set.values[columnId]?.value === "number";
+            if ((has(percentage) || has(rir)) && !has(weight)) {
+              const missing = weight ? set.values[weight]?.missingOneRepMax : false;
+              issues.push({
+                path: [
+                  "weeks", w, "days", d, "blocks", b,
+                  "exercises", e, "sets", s, "values", weight ?? "weight",
+                ],
+                message: missing
+                  ? "Set a 1RM for this exercise."
+                  : weight
+                    ? "Weight is required."
+                    : "Add a weight column: weight is required.",
+              });
+            }
+          });
         });
       }),
     ),

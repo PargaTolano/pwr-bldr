@@ -1,15 +1,15 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { mockApi, PID, renderAt, session, uid, withRows } from "./helpers";
+import { mockApi, PID, PLANK, renderAt, session, uid, withExercises } from "./helpers";
 
-const rows = [{ id: uid(30), exerciseId: "Plank", exerciseName: "Plank", values: {} }];
+const exercises = [{ id: uid(30), exerciseId: PLANK, exerciseName: "Plank", sets: [] }];
 
 async function openDialog(equipment: string | null) {
   mockApi({
     ...session,
-    [`GET /programs/${PID}`]: () => ({ body: withRows(rows) }),
-    "GET /exercises/Plank": () => ({
-      body: { id: "Plank", name: "Plank", instructions: ["Hold still"], images: ["/api/exercise-images/Plank/0.jpg"], equipment },
+    [`GET /programs/${PID}`]: () => ({ body: withExercises(exercises) }),
+    [`GET /exercises/${PLANK}`]: () => ({
+      body: { id: PLANK, name: "Plank", instructions: ["Hold still"], images: ["/api/exercise-images/Plank/0.jpg"], equipment },
     }),
   });
   const { user } = renderAt(`/programs/${PID}`);

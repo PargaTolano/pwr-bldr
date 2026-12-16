@@ -15,7 +15,7 @@ export async function close() {
 
 export async function reset() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "User", "Program", "Week", "Day", "Block", "Column", "Row", "Exercise", "ProgramOneRepMax", "ProgramHistory", "session" CASCADE',
+    'TRUNCATE "User", "Program", "Week", "Day", "Block", "Column", "BlockExercise", "ExerciseSet", "Exercise", "ProgramOneRepMax", "ProgramHistory", "session" CASCADE',
   );
 }
 
@@ -27,13 +27,17 @@ export async function loggedIn(email = "a@example.com") {
   return agent;
 }
 
+export const SQUAT = "00000000-0000-4000-8000-0000000000a1";
+export const BENCH = "00000000-0000-4000-8000-0000000000a2";
+export const PLANK = "00000000-0000-4000-8000-0000000000a3";
+
 export async function seedExercises() {
   const base = { instructions: ["Step one"], primaryMuscles: [], secondaryMuscles: [] };
   await prisma.exercise.createMany({
     data: [
-      { ...base, id: "Barbell_Squat", name: "Barbell Squat", equipment: "barbell", images: ["Barbell_Squat/0.jpg"] },
-      { ...base, id: "Bench_Press", name: "Bench Press", equipment: "barbell", images: [] },
-      { ...base, id: "Plank", name: "Plank", equipment: "body only", images: [] },
+      { ...base, id: SQUAT, slug: "Barbell_Squat", name: "Barbell Squat", equipment: "barbell", images: ["Barbell_Squat/0.jpg"] },
+      { ...base, id: BENCH, slug: "Bench_Press", name: "Bench Press", equipment: "barbell", images: [] },
+      { ...base, id: PLANK, slug: "Plank", name: "Plank", equipment: "body only", images: [] },
     ],
   });
 }
@@ -52,22 +56,19 @@ export function save(agent: Agent, program: ProgramContent, baseVersion = progra
 /** A block with every column type and the weight bound to the percentage. */
 export function fullBlock() {
   const ids = {
-    ex: randomUUID(), sets: randomUUID(), reps: randomUUID(), pct: randomUUID(),
-    weight: randomUUID(), rpe: randomUUID(), rir: randomUUID(),
+    reps: randomUUID(), pct: randomUUID(), weight: randomUUID(), rpe: randomUUID(), rir: randomUUID(),
   };
   const block: Block = {
     title: "Main lift",
     notes: "Brace hard",
     columns: [
-      { clientId: ids.ex, name: "Exercise", type: "EXERCISE" },
-      { clientId: ids.sets, name: "Sets", type: "SETS" },
       { clientId: ids.reps, name: "Reps", type: "REPS" },
       { clientId: ids.weight, name: "Weight", type: "WEIGHT", boundPercentageColumnClientId: ids.pct },
       { clientId: ids.pct, name: "%1RM", type: "PERCENTAGE" },
       { clientId: ids.rpe, name: "RPE", type: "RPE" },
       { clientId: ids.rir, name: "RIR", type: "RIR" },
     ],
-    rows: [],
+    exercises: [],
   };
   return { ids, block };
 }

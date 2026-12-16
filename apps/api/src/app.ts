@@ -14,7 +14,7 @@ export function createApp() {
   const session = createSession();
   app.disable("x-powered-by");
   app.use(logger);
-  app.use(express.json({ limit: "2mb" }));
+  app.use(express.json({ limit: "5mb" }));
   app.use(requireJson);
   app.use(session.middleware);
 
