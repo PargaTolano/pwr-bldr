@@ -46,8 +46,8 @@ The constitution fixes the main stack (React + Vite + shadcn/ui + Tailwind, Expr
 **Decision**:
 - Every program stores all weights, including 1RMs, in its own unit (`IMPERIAL` → lbs, `METRIC` → kg).
 - The formulas in R1–R3 don't depend on the unit (they are ratios), so they run directly on the program's unit with no conversion.
-- `kgToLbs` and `lbsToKg` from `fitness-calc` are wrapped in `lib/calc/units.ts`. That wrapper is the single conversion point, used whenever a value must cross unit systems: converting a program's unit, and future formulas that need a specific unit.
-- Changing a program's unit system converts every stored weight and 1RM in the same Save.
+- `kgToLbs` and `lbsToKg` from `fitness-calc` are wrapped in `lib/calc/units.ts`. That wrapper is the single conversion point, used whenever a value must cross unit systems, for example in tests, and future formulas that need a specific unit.
+- A program's unit system is fixed at creation; the spec has no requirement for changing it.
 
 **Rationale**: This meets R-11 ("converted correctly before being passed to library formulas") without needless double conversion, which would add rounding drift. A unit test proves every formula gives the same result in both unit systems after conversion (SC-005).
 

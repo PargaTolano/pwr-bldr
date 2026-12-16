@@ -61,7 +61,7 @@ The checks must pass in at least these areas:
    - The Weight cell shows "1RM missing". Set the Barbell Squat 1RM from a rep max of 90 kg × 5. The estimate is about 104.0 kg, the mean of the seven formulas.
    - Weight now shows 80% of the 1RM. Set RPE to computed: a whole-number `@N` appears.
    - Change the 1RM to 100 kg: Weight updates to 80.0 kg.
-   - Save. On the history page, the verify call returns `valid: true`.
+   - Save. Calling `GET /api/programs/:id/history/verify` returns `valid: true`.
 6. **Exercise details (US5)**: click "Barbell Squat". A dialog shows the name, the instruction steps, two execution images and "Equipment: barbell". Search for "zzzz": you see "No exercises found".
 7. **Unsaved changes**: edit any cell, then click the Programs link. A warning appears. Choose Discard and confirm: the last saved state is restored.
 8. **Isolation**: log in as a second user and open the URL of "Strength A". You see "not found".

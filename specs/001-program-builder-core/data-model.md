@@ -150,5 +150,5 @@ Append-only. There are no update or delete paths in code, and no cascade delete 
 - **Program**: `active → deleted` (sets `deletedAt`, and only that; R-10). There is no un-delete this iteration.
 - **Day type**: `TRAINING → REST` is allowed only after the user confirms, and the day's blocks are removed in the draft (spec edge case). `REST → TRAINING` is always allowed.
 - **Day labeling**: switching `NUMBERED → WEEKDAYS` is rejected if any week has more than 7 days. On a valid switch the web assigns the weekdays Mon, Tue, … in order; the user may change them, keeping them increasing. Switching `WEEKDAYS → NUMBERED` clears the weekdays.
-- **Unit system**: switching converts every WEIGHT value and every 1RM with `lib/calc/units` in the same Save (research R4).
+- **Unit system**: fixed when the program is created. The spec has no requirement for changing it, so a Save that changes it is rejected.
 - **Edit session (web only)**: `viewing → editing (draft) → [Save → viewing, version+1, history+1] | [Discard (confirmed) → viewing, draft dropped]`.
