@@ -11,6 +11,10 @@
 ### Session 2026-12-16
 
 - Q: Who can see user-created exercises? → A: Only the user who created them.
+- Q: Should weight and %1RM be linked automatically whenever a block has both columns? → A: Yes, always. The checkbox is removed and typing in either fills in the other.
+- Q: When an exercise's 1RM changes, which value of a set stays the same? → A: Whichever was typed last in that set; the other is recalculated.
+- Q: Should RPE always be calculated, or can it still be typed by hand? → A: Calculated by default; typing a value overrides it, and the user can switch back to calculated.
+- Q: When a saved set's typed weight and percentage do not match the 1RM, which is kept? → A: The percentage; the weight is recalculated.
 
 **Input**: User description: "Exercises become containers for a table of sets (create, edit, delete, duplicate, sort; the Sets column is removed). Sets, exercises, blocks, training days and weeks are sortable by drag handle in edit mode by owners or coaches. Users can create catalog exercises from a dialog opened from the exercise selection dialog (all catalog fields, name-derived id, a new primary key, creator recorded, new exercise selected on creation) and upload images for them, stored on the server under /uploads. Non-goals: hub publishing, sharing, coaching or any user-to-user interaction; cloud or external image storage."
 
@@ -33,6 +37,7 @@ Inside a block, each exercise is a container holding its own table of sets. Each
 3. **Given** a set with values, **When** the owner clicks its duplicate button, **Then** a copy with the same values appears directly below it and can be edited independently.
 4. **Given** a set, **When** the owner deletes it, **Then** it disappears and the remaining sets are renumbered.
 5. **Given** three sets of one exercise, **When** the owner enters different reps and percentages in each, **Then** each set keeps its own values and computes its own weight and RPE.
+9. **Given** a block with weight and percentage columns and an exercise with a 1RM, **When** the owner types a weight in a set, **Then** the percentage is calculated; **When** they type a percentage, **Then** the weight is calculated; in both cases a calculated RPE is updated afterwards.
 6. **Given** a block, **When** the owner adds or removes a column, **Then** every exercise's set table in that block gains or loses that column.
 7. **Given** a program saved before this feature with an exercise prescribing "4 sets", **When** it is opened, **Then** that exercise shows 4 sets, each with the previous values.
 8. **Given** a program not in editing mode, **When** it is viewed, **Then** set tables are read-only with no add, duplicate, delete or drag controls.
@@ -102,6 +107,7 @@ While creating an exercise, the owner uploads image files that illustrate its ex
 - Dropping an item outside a valid position returns it to where it was, with no change to the draft.
 - Items cannot be dragged into a different parent (for example, a set into another exercise or a block into another day).
 - Dragging a list longer than the screen scrolls it automatically.
+- Without a 1RM, the typed weight or percentage is kept and the other shows "1RM missing". A saved set that already holds both keeps both until a 1RM is set.
 - A name with no usable characters for the name-derived identifier is rejected with a field-level message.
 - A session that expires while the creation form is open: the user can log in again without losing the program draft.
 - A file whose extension says image but whose content is not one is rejected.
@@ -119,7 +125,14 @@ While creating an exercise, the owner uploads image files that illustrate its ex
 - **FR-004**: Users with edit permission MUST be able to add, edit, duplicate, delete and reorder sets.
 - **FR-005**: Duplicating a set MUST place a copy with the same values and manual/computed markings directly below the original.
 - **FR-006**: All value rules of 001 (ranges, weight required when percentage or RIR is present, weight bindings, computed RPE, unit handling) MUST apply to each set independently, and errors MUST identify the set and field.
-- **FR-007**: Programs saved before this feature MUST be converted without loss: an exercise with a Sets value of N gets N sets with identical values; one without a Sets value gets one set.
+- **FR-007**: Programs saved before this feature MUST be converted without loss: an exercise with a Sets value of N gets N sets with identical values; one without a Sets value gets one set. The only values that may change are the weights covered by FR-027.
+
+**Weight and %1RM**
+
+- **FR-024**: In a block with both a weight and a percentage column, the two values of each set MUST always be linked: entering either one MUST calculate the other from the exercise's 1RM. There is no option to turn the link off. RPE, when present, MUST be calculated after the weight and percentage are resolved.
+- **FR-025**: Each set MUST remember which of weight or percentage was typed last. That value is kept as typed, and the other is recalculated whenever the exercise's 1RM changes.
+- **FR-027**: In a saved set holding both a typed weight and a typed percentage that do not match the 1RM, the percentage MUST be kept and the weight recalculated.
+- **FR-026**: RPE MUST be calculated by default. A typed RPE MUST override the calculated one until the user switches that set back to calculated, and the cell MUST show which of the two it is.
 
 **Sorting**
 
@@ -152,13 +165,15 @@ While creating an exercise, the owner uploads image files that illustrate its ex
 - **FR-019a (001)**: each non-exercise column type still appears at most once per block.
 - **FR-020a (001)**: replaced by FR-001 and FR-002 (values are per set).
 - **FR-020b (001)**: unchanged; an exercise appears at most once per block.
+- **FR-030 (001)**: replaced by FR-024 (the link is automatic and works in both directions).
+- **FR-032 (001)**: replaced by FR-026 (calculated is the default).
 - **FR-026 (001)**: applies per set.
 - **FR-027 (001)**: each user's catalog contains the seeded exercises plus the ones they created.
 
 ### Key Entities
 
 - **Exercise (in a block)**: A position in a block that refers to one catalog exercise and holds its sets.
-- **Set**: Belongs to an exercise in a block. Position and one value per block column, with computed/manual marking for weight and RPE.
+- **Set**: Belongs to an exercise in a block. Position and one value per block column, with computed/manual marking for weight, percentage and RPE.
 - **Catalog exercise**: Unique identifier, name-derived identifier, name, instructions, images, equipment, category, level, force, mechanic, primary and secondary muscles, creator (empty for seeded ones).
 - **Uploaded image**: A file in `/uploads` belonging to one user-created exercise, with its display order.
 
@@ -167,7 +182,7 @@ While creating an exercise, the owner uploads image files that illustrate its ex
 ### Measurable Outcomes
 
 - **SC-001**: A user can write an exercise with 5 sets of differing values in under 1 minute.
-- **SC-002**: After conversion, 100% of existing programs show the same prescription as before (same exercises, set counts and values).
+- **SC-002**: After conversion, 100% of existing programs show the same prescription as before (same exercises, set counts and values), except weights recalculated under FR-027.
 - **SC-003**: Moving any set, exercise, block, day or week to a new position among its siblings takes one drag, with the new order visible within 1 second.
 - **SC-004**: 100% of saved reorders appear in the same order after reloading.
 - **SC-005**: A user can create an exercise with a name, instructions and one image, and have it selected, in under 2 minutes.
@@ -179,6 +194,8 @@ While creating an exercise, the owner uploads image files that illustrate its ex
 
 - **Permissions**: only owners exist in this iteration. "Coaching permissions" are defined as edit permission but not exercised, per the non-goals. Trainees never get sorting or set-structure controls (R-04).
 - Columns stay defined per block, not per exercise.
+- A calculated percentage or weight is rounded to one decimal.
+- Freezing values against a past 1RM (for example after a retest) is out of scope; it is listed in `TODO.md`.
 - Sorting is limited to siblings under the same parent; moving items between parents is out of scope.
 - Keyboard and touch operation of drag handles is included as baseline accessibility.
 - Only duplication of sets is added; duplicating exercises, blocks, days or weeks is out of scope.
