@@ -33,4 +33,4 @@
 
 - Resolved 2026-12-16: user-created exercises are visible only to their creator (FR-018).
 - The `/uploads` directory and the name-derived identifier format are named because the request specified them.
-- The constitution ("File storage: None") must be amended before `/speckit-plan`.
+- Constitution amended to 1.1.0 on 2026-12-16 to allow `/uploads`.

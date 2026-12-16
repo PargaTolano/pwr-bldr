@@ -189,4 +189,4 @@ While creating an exercise, the owner uploads image files that illustrate its ex
 
 ## Dependencies
 
-- **Constitution amendment**: the constitution's Technology Stack states "File storage: None". Local file uploads require amending it before planning. The `/uploads` directory must also live inside the single Docker Compose setup (R-01).
+- **Constitution**: version 1.1.0 allows local file storage in `/uploads`, provided by the single Docker Compose setup (R-01).
