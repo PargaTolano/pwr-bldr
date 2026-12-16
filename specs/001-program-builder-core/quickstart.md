@@ -58,10 +58,19 @@ The checks must pass in at least these areas:
    - Add a Barbell Squat row: 5 × 5 at 80%. Add another Barbell Squat row: it's rejected as a duplicate exercise.
    - Enter RPE 11 manually: it's rejected. Save is blocked while any field is invalid.
 5. **1RM and calculations (US6)**
-   - The Weight cell shows "1RM missing". Set the Barbell Squat 1RM from a rep max of 90 kg × 5. The estimate is about 104.0 kg, the mean of the seven formulas.
+   - The Weight cell shows "1RM missing". Set the Barbell Squat 1RM from a rep max of 90 kg × 5. The estimate is 103.9 kg, the mean of the seven formulas.
    - Weight now shows 80% of the 1RM. Set RPE to computed: a whole-number `@N` appears.
    - Change the 1RM to 100 kg: Weight updates to 80.0 kg.
    - Save. Calling `GET /api/programs/:id/history/verify` returns `valid: true`.
 6. **Exercise details (US5)**: click "Barbell Squat". A dialog shows the name, the instruction steps, two execution images and "Equipment: barbell". Search for "zzzz": you see "No exercises found".
 7. **Unsaved changes**: edit any cell, then click the Programs link. A warning appears. Choose Discard and confirm: the last saved state is restored.
 8. **Isolation**: log in as a second user and open the URL of "Strength A". You see "not found".
+
+## Validation record (2026-12-15)
+
+Run on a clean database volume with `docker compose -f docker/docker-compose.yml up --build`.
+
+- Typecheck and tests inside the `api` container: 81 passed (shared 23, API 35, web 23).
+- Walkthrough steps 1 to 8, scripted in headless Chromium: all checks passed.
+- SC-006 exercise search: about 330 ms. SC-007 exercise dialog: about 100 ms. Both on a local machine.
+- 887 exercises seeded from the pinned dataset commit.

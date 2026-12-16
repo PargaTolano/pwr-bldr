@@ -1,0 +1,55 @@
+import { calculateAllFormulas } from "@finegym/fitness-calc";
+import { describe, expect, it } from "vitest";
+import { computeRow } from "../src/lib/calc/computeRow";
+import { estimateOneRepMax } from "../src/lib/calc/oneRepMax";
+import { computeRpe } from "../src/lib/calc/rpe";
+import { kgToLbs, lbsToKg } from "../src/lib/calc/units";
+import { workingWeight } from "../src/lib/calc/workingWeight";
+
+describe("one rep max", () => {
+  it("is the mean of the seven formulas", () => {
+    const formulas = Object.values(calculateAllFormulas(90, 5));
+    expect(formulas).toHaveLength(7);
+    expect(estimateOneRepMax(90, 5).oneRepMax).toBeCloseTo(formulas.reduce((a, b) => a + b) / 7, 1);
+    expect(estimateOneRepMax(90, 5).oneRepMax).toBe(103.9);
+  });
+  it("accepts 1 to 20 reps only", () => {
+    expect(() => estimateOneRepMax(90, 0)).toThrow();
+    expect(() => estimateOneRepMax(90, 21)).toThrow();
+  });
+});
+
+describe("working weight", () => {
+  it.each([[100, 80, 80], [100, 82.5, 82.5], [100, 105, 105], [142.5, 70, 99.8]])(
+    "%s at %s%% is %s",
+    (max, percentage, expected) => expect(workingWeight(max, percentage)).toBe(expected),
+  );
+});
+
+describe("rpe", () => {
+  it("is 10 minus reps in reserve, clamped to 1..10", () => {
+    expect(computeRpe(120, 100, 6)).toBe(10);
+    expect(computeRpe(120, 100, 4)).toBe(8);
+    expect(computeRpe(120, 100, 20)).toBe(10);
+    expect(computeRpe(200, 20, 1)).toBe(1);
+    expect(computeRpe(100, 110, 1)).toBe(10);
+  });
+  it("needs a 1RM", () => {
+    expect(computeRow({ weight: 100, reps: 5, rpeMode: "computed" })).toEqual({ rpe: null, missingOneRepMax: true });
+  });
+});
+
+describe("units (R-11)", () => {
+  it("gives equivalent results in kg and lbs", () => {
+    for (const max of [60, 100, 182.5, 260]) {
+      for (const percentage of [50, 72.5, 90, 105]) {
+        const kg = workingWeight(max, percentage);
+        const lbs = workingWeight(kgToLbs(max), percentage);
+        expect(Math.abs(lbsToKg(lbs) - kg)).toBeLessThanOrEqual(0.1);
+      }
+      // 78% stays clear of a rounding boundary (80% is exactly 7.5 reps, where the
+      // library's 2-decimal unit conversion can tip the estimate by one).
+      expect(computeRpe(kgToLbs(max), kgToLbs(max * 0.78), 3)).toBe(computeRpe(max, max * 0.78, 3));
+    }
+  });
+});

@@ -1,0 +1,190 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UnitSystem {
+  IMPERIAL
+  METRIC
+}
+
+enum DayLabeling {
+  NUMBERED
+  WEEKDAYS
+}
+
+enum DayType {
+  TRAINING
+  REST
+}
+
+enum Weekday {
+  MON
+  TUE
+  WED
+  THU
+  FRI
+  SAT
+  SUN
+}
+
+enum ColumnType {
+  EXERCISE
+  SETS
+  REPS
+  WEIGHT
+  PERCENTAGE
+  RPE
+  RIR
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime? @db.Timestamptz(3)
+  programs     Program[]
+}
+
+model Program {
+  id          String             @id @default(uuid()) @db.Uuid
+  ownerId     String             @db.Uuid
+  owner       User               @relation(fields: [ownerId], references: [id])
+  name        String
+  unitSystem  UnitSystem
+  dayLabeling DayLabeling        @default(NUMBERED)
+  version     Int                @default(1)
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime           @default(now()) @db.Timestamptz(3)
+  deletedAt   DateTime?          @db.Timestamptz(3)
+  weeks       Week[]
+  oneRepMaxes ProgramOneRepMax[]
+  history     ProgramHistory[]
+
+  @@index([ownerId, updatedAt])
+}
+
+model Week {
+  id        String  @id @db.Uuid
+  programId String  @db.Uuid
+  program   Program @relation(fields: [programId], references: [id])
+  position  Int
+  days      Day[]
+
+  @@unique([programId, position])
+}
+
+model Day {
+  id       String   @id @db.Uuid
+  weekId   String   @db.Uuid
+  week     Week     @relation(fields: [weekId], references: [id], onDelete: Cascade)
+  position Int
+  type     DayType
+  weekday  Weekday?
+  blocks   Block[]
+
+  @@unique([weekId, position])
+}
+
+model Block {
+  id          String   @id @db.Uuid
+  dayId       String   @db.Uuid
+  day         Day      @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  position    Int
+  title       String
+  description String?
+  notes       String   @default("")
+  columns     Column[]
+  rows        Row[]
+
+  @@index([dayId])
+}
+
+model Column {
+  id                      String     @id @db.Uuid
+  blockId                 String     @db.Uuid
+  block                   Block      @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  position                Int
+  name                    String
+  type                    ColumnType
+  boundPercentageColumnId String?    @db.Uuid
+  boundPercentageColumn   Column?    @relation("Binding", fields: [boundPercentageColumnId], references: [id], onDelete: SetNull)
+  boundBy                 Column[]   @relation("Binding")
+
+  @@index([blockId])
+}
+
+model Row {
+  id         String   @id @db.Uuid
+  blockId    String   @db.Uuid
+  block      Block    @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  position   Int
+  exerciseId String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id])
+  values     Json
+
+  @@unique([blockId, exerciseId])
+}
+
+model Exercise {
+  id               String             @id
+  name             String
+  instructions     String[]
+  images           String[]
+  equipment        String?
+  category         String?
+  level            String?
+  force            String?
+  mechanic         String?
+  primaryMuscles   String[]
+  secondaryMuscles String[]
+  rows             Row[]
+  oneRepMaxes      ProgramOneRepMax[]
+
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
+}
+
+model ProgramOneRepMax {
+  id           String   @id @default(uuid()) @db.Uuid
+  programId    String   @db.Uuid
+  program      Program  @relation(fields: [programId], references: [id])
+  exerciseId   String
+  exercise     Exercise @relation(fields: [exerciseId], references: [id])
+  value        Decimal  @db.Decimal(7, 1)
+  sourceWeight Decimal? @db.Decimal(8, 2)
+  sourceReps   Int?
+
+  @@unique([programId, exerciseId])
+}
+
+/// Append-only (R-08). No cascade delete from Program.
+model ProgramHistory {
+  id        String   @id @default(uuid()) @db.Uuid
+  programId String   @db.Uuid
+  program   Program  @relation(fields: [programId], references: [id])
+  sequence  Int
+  ownerId   String   @db.Uuid
+  snapshot  Json
+  prevHash  String?  @db.Char(64)
+  hash      String   @unique @db.Char(64)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([programId, sequence])
+}
+
+/// Table managed by connect-pg-simple.
+model Session {
+  sid    String   @id @db.VarChar
+  sess   Json     @db.Json
+  expire DateTime @db.Timestamp(6)
+
+  @@index([expire], map: "IDX_session_expire")
+  @@map("session")
+}

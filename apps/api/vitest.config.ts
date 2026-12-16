@@ -1,0 +1,23 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { defineConfig } from "vitest/config";
+
+const databaseUrl =
+  process.env.DATABASE_URL_TEST ?? "postgresql://pwr:pwr@localhost:5432/pwr_bldr_test";
+const exerciseDir = join(tmpdir(), "pwr-bldr-test-exercises");
+mkdirSync(join(exerciseDir, "exercises", "Barbell_Squat"), { recursive: true });
+writeFileSync(join(exerciseDir, "exercises", "Barbell_Squat", "0.jpg"), "fake-jpeg");
+
+export default defineConfig({
+  test: {
+    fileParallelism: false,
+    globalSetup: "./tests/globalSetup.ts",
+    env: {
+      DATABASE_URL: databaseUrl,
+      SESSION_SECRET: "test-secret",
+      EXERCISE_DATA_DIR: exerciseDir,
+      NODE_ENV: "test",
+    },
+  },
+});

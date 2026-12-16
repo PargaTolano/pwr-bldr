@@ -191,6 +191,7 @@ The owner records a one-rep max (1RM) for any exercise used in the program, eith
 
 - **FR-018**: In editing mode, owners MUST be able to add, rename, reorder and remove columns; each column MUST have a name and one data type: exercise, sets, reps, weight, percentage, RPE, or RIR.
 - **FR-019**: Column names MUST be unique within a block (case-insensitive).
+- **FR-019a**: Every block MUST have exactly one exercise column, created with the block, which can be renamed but not removed or retyped. Each other column type MUST appear at most once per block.
 - **FR-020**: Every row MUST have an exercise selected from the exercise catalog; a row without one MUST NOT be saved.
 - **FR-020a**: Each row MUST represent one exercise; its values (sets, reps, weight, percentage, RPE, RIR) apply identically to every set of that row.
 - **FR-020b**: An exercise MUST appear at most once per block; adding or changing a row to an exercise already present in the same block MUST be rejected. The same exercise MAY appear in different blocks.

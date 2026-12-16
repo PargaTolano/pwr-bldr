@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+coverage/
+prisma/generated/
+.env*
+*.log
+*.swp
+*.tsbuildinfo
+.DS_Store
+.vscode/
+.idea/

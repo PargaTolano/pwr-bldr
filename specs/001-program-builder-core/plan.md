@@ -70,7 +70,7 @@ No NEEDS CLARIFICATION items remain; all are resolved in [research.md](./researc
 
 ## Open design notes (to confirm in spec)
 
-1. **One column per type per block.** The spec lets owners add typed columns but doesn't say whether a type may repeat. Calculations need exactly one source for each input (which %1RM drives the weight, which reps feed RPE). The design therefore requires exactly one EXERCISE column per block, created automatically and not removable, and at most one column of each other type. Per the constitution's Source of Truth rule, this should be added to spec.md as a requirement (for example FR-019a) before implementation.
+1. **One column per type per block.** The spec lets owners add typed columns but doesn't say whether a type may repeat. Calculations need exactly one source for each input (which %1RM drives the weight, which reps feed RPE). The design therefore requires exactly one EXERCISE column per block, created automatically and not removable, and at most one column of each other type. **Resolved**: approved and added to spec.md as FR-019a.
 2. **Computed RPE is a whole number.** `fitness-calc` returns whole reps-to-failure (research R3). Manual RPE keeps half steps.
 3. **The 1RM estimate is the mean of seven formulas.** This is the kit's method, computed with `fitness-calc` (research R1). The kit itself isn't on npm and isn't installed.
 

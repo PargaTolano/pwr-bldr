@@ -85,7 +85,7 @@ Every route except the `/auth/*` routes for register and login returns **401** w
 - Server-side validation includes everything listed in [data-model.md](../data-model.md): unique column names (ignoring case), one EXERCISE column per block, at most one column per other type, unique `exerciseId` per block, the weekday ordering, no blocks on a REST day, the cell ranges, and FR-026.
 
 ### `ProgramContent` (response)
-The same as `ProgramContentInput`, plus `id`, `version`, `createdAt` and `updatedAt`. Columns carry their `id`, and every cell includes `source` and, where it applies, `missingOneRepMax`.
+The same as `ProgramContentInput`, plus `id`, `version`, `createdAt` and `updatedAt`. Columns carry their id (as both `id` and `clientId`), rows carry an `id`, and rows and 1RMs carry `exerciseName` for display (ignored on save). Weight and RPE cells include `source` and, where it applies, `missingOneRepMax`.
 
 ---
 

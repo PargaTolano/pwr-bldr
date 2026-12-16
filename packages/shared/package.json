@@ -1,0 +1,9 @@
+{
+  "name": "@pwr-bldr/shared",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "vitest run", "typecheck": "tsc" },
+  "dependencies": { "zod": "^4.1.0" },
+  "devDependencies": { "typescript": "~5.9.3", "vitest": "^4.0.0" }
+}

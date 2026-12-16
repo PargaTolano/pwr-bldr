@@ -1,0 +1,28 @@
+{
+  "name": "@pwr-bldr/api",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "tsx src/server.ts", "test": "vitest run", "typecheck": "tsc" },
+  "dependencies": {
+    "@finegym/fitness-calc": "1.0.1",
+    "@node-rs/argon2": "^2.0.2",
+    "@pwr-bldr/shared": "workspace:*",
+    "connect-pg-simple": "^10.0.0",
+    "express": "^5.1.0",
+    "express-session": "^1.19.0",
+    "pg": "^8.16.0",
+    "tsx": "^4.20.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/connect-pg-simple": "^7.0.3",
+    "@types/express": "^5.0.0",
+    "@types/express-session": "^1.18.0",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.15.0",
+    "@types/supertest": "^6.0.0",
+    "supertest": "^7.1.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.0"
+  }
+}
