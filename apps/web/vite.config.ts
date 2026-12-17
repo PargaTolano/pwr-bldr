@@ -8,6 +8,8 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     port: 5173,
+    // Allow tunnelled access via ngrok (leading dot matches any subdomain).
+    allowedHosts: [".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.io"],
     proxy: { "/api": process.env.API_URL ?? "http://localhost:3000" },
   },
   test: {
