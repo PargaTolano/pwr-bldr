@@ -4,11 +4,13 @@ import {
   type OneRepMaxResponse,
   oneRepMaxSchema,
   type ProgramContent,
-  weightUnit,
+  type WeightUnit,
 } from "@pwr-bldr/shared";
 import { useState } from "react";
 import { api } from "../api/client";
 import { friendlyMessage } from "../lib/errorMessages";
+import { useUnits } from "../lib/displayPreferences";
+import { formatWeight, parseWeight } from "../lib/weightDisplay";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Modal } from "./Modal";
@@ -44,7 +46,7 @@ interface Props {
 
 export function OneRepMaxPanel({ program, editing, target, onTarget, onSet, onRemove }: Props) {
   const exercises = programExercises(program);
-  const unit = weightUnit(program.unitSystem);
+  const unit = useUnits(program.unitSystem).weight;
   const maxOf = (id: string) => program.oneRepMaxes.find((orm) => orm.exerciseId === id);
   const shown = editing ? exercises : exercises.filter((e) => maxOf(e.exerciseId));
   if (shown.length === 0 && !target) return null;
@@ -58,7 +60,7 @@ export function OneRepMaxPanel({ program, editing, target, onTarget, onSet, onRe
           return (
             <li key={exercise.exerciseId} className="flex items-center justify-between gap-2 text-sm">
               <span>
-                {exercise.exerciseName}: {max ? `${max.value} ${unit}` : "not set"}
+                {exercise.exerciseName}: {max ? `${formatWeight(max.value, unit, true)} ${unit}` : "not set"}
               </span>
               {editing && (
                 <span className="flex gap-1">
@@ -107,12 +109,13 @@ function OneRepMaxDialog({
   onSet,
 }: {
   target: ExerciseRef;
-  unit: string;
+  unit: WeightUnit;
   current?: OneRepMax;
   onClose: () => void;
   onSet: (oneRepMax: OneRepMax) => void;
 }) {
-  const [value, setValue] = useState(current ? String(current.value) : "");
+  // Stored in kg; typed and shown in the viewer's unit (004 FR-007, FR-009).
+  const [value, setValue] = useState(current ? formatWeight(current.value, unit, true) : "");
   const [weight, setWeight] = useState("");
   const [reps, setReps] = useState("");
   const [source, setSource] = useState<{ sourceWeight: number; sourceReps: number } | null>(null);
@@ -120,11 +123,13 @@ function OneRepMaxDialog({
   const [estimateError, setEstimateError] = useState<string>();
 
   const estimate = async () => {
-    const input = oneRepMaxInput.safeParse({ weight: Number(weight), reps: Number(reps) });
+    const typed = parseWeight(weight, unit);
+    if ("error" in typed) return setEstimateError(typed.error);
+    const input = oneRepMaxInput.safeParse({ weight: typed.kg, reps: Number(reps) });
     if (!input.success) return setEstimateError(input.error.issues[0]?.message);
     try {
       const result = await api<OneRepMaxResponse>("POST", "/calc/one-rep-max", input.data);
-      setValue(String(result.oneRepMax));
+      setValue(formatWeight(result.oneRepMax, unit, true));
       setSource({ sourceWeight: input.data.weight, sourceReps: input.data.reps });
       setEstimateError(undefined);
     } catch (failure) {
@@ -133,7 +138,9 @@ function OneRepMaxDialog({
   };
 
   const save = () => {
-    const parsed = oneRepMaxSchema.safeParse({ ...target, ...source, value: Number(value) });
+    const typed = parseWeight(value, unit);
+    if ("error" in typed) return setError(typed.error);
+    const parsed = oneRepMaxSchema.safeParse({ ...target, ...source, value: typed.kg });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message);
     onSet(parsed.data);
     onClose();

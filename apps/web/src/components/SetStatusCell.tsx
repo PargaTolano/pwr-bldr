@@ -9,7 +9,21 @@ export const STATUS_LABELS: Record<SetStatus, string> = {
   ATTEMPTED: "Attempted",
 };
 
-const MAX_NOTES = 500;
+/** Row tint at 8% of the status color (004 FR-014 to FR-016). Pending keeps the row unchanged. */
+export const STATUS_ROW_CLASS: Record<SetStatus, string> = {
+  PENDING: "",
+  COMPLETED: "bg-success/[0.08]",
+  ATTEMPTED: "bg-info/[0.08]",
+};
+
+/** Readable status text in each theme (004 research R10). Pending keeps the default color. */
+export const STATUS_TEXT_CLASS: Record<SetStatus, string> = {
+  PENDING: "",
+  COMPLETED: "text-success-text",
+  ATTEMPTED: "text-info-text",
+};
+
+const MAX_TEXT = 500;
 
 interface Props {
   set: ExerciseSet;
@@ -19,19 +33,21 @@ interface Props {
   onChange: (change: FeedbackChange) => void;
 }
 
-/** The fixed Status column and, for attempted sets, their set notes (FR-024, FR-027). */
+/** The fixed Status column and, for attempted sets, the optional failure reason (004 FR-023). */
 export function SetStatusCell({ set, of, readOnly, onChange }: Props) {
   const status = set.status ?? "PENDING";
-  const saved = set.notes ?? "";
-  const [notes, setNotes] = useState(saved);
-  useEffect(() => setNotes(saved), [saved]);
-  const tooLong = notes.length > MAX_NOTES;
+  const saved = set.failureReason ?? "";
+  const [reason, setReason] = useState(saved);
+  useEffect(() => setReason(saved), [saved]);
+  const tooLong = reason.length > MAX_TEXT;
 
   if (readOnly) {
     return (
       <div className="space-y-1">
-        <span>{STATUS_LABELS[status]}</span>
-        {status === "ATTEMPTED" && saved && <p className="text-xs text-muted-foreground">{saved}</p>}
+        <span className={STATUS_TEXT_CLASS[status]}>{STATUS_LABELS[status]}</span>
+        {status === "ATTEMPTED" && saved && (
+          <p className="text-xs text-muted-foreground">Failure reason: {saved}</p>
+        )}
       </div>
     );
   }
@@ -41,6 +57,7 @@ export function SetStatusCell({ set, of, readOnly, onChange }: Props) {
       <NativeSelect
         size="sm"
         aria-label={`Status, ${of}`}
+        className={STATUS_TEXT_CLASS[status]}
         value={status}
         onChange={(e) => onChange({ status: e.target.value as SetStatus })}
       >
@@ -52,17 +69,21 @@ export function SetStatusCell({ set, of, readOnly, onChange }: Props) {
       </NativeSelect>
       {status === "ATTEMPTED" && (
         <div>
+          <label className="text-xs text-muted-foreground" htmlFor={`failure-${of}`}>
+            Failure reason
+          </label>
           <Textarea
+            id={`failure-${of}`}
             className="min-h-14 text-xs"
-            aria-label={`Set notes, ${of}`}
+            aria-label={`Failure reason, ${of}`}
             aria-invalid={tooLong}
-            placeholder="What happened?"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            onBlur={() => !tooLong && notes !== saved && onChange({ notes })}
+            placeholder="Why wasn't the set completed?"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            onBlur={() => !tooLong && reason !== saved && onChange({ failureReason: reason })}
           />
           <p className={`text-xs ${tooLong ? "text-destructive" : "text-muted-foreground"}`}>
-            {tooLong ? "Use at most 500 characters." : `${notes.length}/${MAX_NOTES}`}
+            {tooLong ? "Use at most 500 characters." : `${reason.length}/${MAX_TEXT}`}
           </p>
         </div>
       )}

@@ -75,7 +75,7 @@ export function feedback(
   agent: Agent,
   programId: string,
   setId: string,
-  body: { version: number; status?: string; notes?: string; performed?: Record<string, number | null> },
+  body: { version: number; status?: string; failureReason?: string; notes?: string; performed?: Record<string, number | null> },
 ) {
   return agent.patch(`/api/programs/${programId}/sets/${setId}/feedback`).send(body);
 }

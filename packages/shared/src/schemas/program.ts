@@ -31,5 +31,3 @@ export interface ProgramListItem {
   coach: string | null;
   updatedAt: string;
 }
-
-export const weightUnit = (system: UnitSystem): "kg" | "lbs" => (system === "METRIC" ? "kg" : "lbs");

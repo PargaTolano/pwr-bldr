@@ -1,4 +1,4 @@
-import { type DayLabeling, type ProgramContent, weightUnit } from "@pwr-bldr/shared";
+import { type DayLabeling, type ProgramContent } from "@pwr-bldr/shared";
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -6,6 +6,7 @@ import { ApiError } from "../api/client";
 import { useFeedback, useProgram, useSaveProgram } from "../api/programs";
 import { useCopyProgram } from "../api/shares";
 import { useCalcPreview } from "../api/useCalcPreview";
+import { useRoundedRpe } from "../api/useRoundedRpe";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { FeedbackContext, type ViewFeedback } from "../components/feedback";
 import type { PageEditing } from "../components/DayCard";
@@ -13,14 +14,17 @@ import { type ExerciseRef, OneRepMaxPanel } from "../components/OneRepMaxPanel";
 import { ReauthDialog } from "../components/ReauthDialog";
 import { ShareDialog } from "../components/ShareDialog";
 import { SortableList } from "../components/SortableList";
+import { UnitSelectors } from "../components/UnitSelectors";
 import { UnsavedChangesGuard } from "../components/UnsavedChangesGuard";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { NativeSelect } from "../components/ui/native-select";
 import { WeekView } from "../components/WeekView";
+import { useDisplayPreferences } from "../lib/displayPreferences";
 import { canUseWeekdays, draftReducer } from "../lib/draftReducer";
 import { friendlyMessage } from "../lib/errorMessages";
 import { changedFeedback } from "../lib/feedback";
+import { RoundedRpeContext } from "../lib/roundedRpe";
 import { stableStringify } from "../lib/utils";
 import { draftErrors, serverErrors, type Errors } from "../lib/validation";
 
@@ -93,6 +97,8 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
     });
 
   const program = draft ?? saved;
+  const { prefs } = useDisplayPreferences();
+  const roundedRpe = useRoundedRpe(program, prefs.rounding, program.unitSystem);
   const baseline = useMemo(() => stableStringify(saved), [saved]);
   const dirty = draft !== null && stableStringify(draft) !== baseline;
   const errors = useMemo(() => (draft ? { ...rejected, ...draftErrors(draft) } : {}), [draft, rejected]);
@@ -137,6 +143,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
     : undefined;
 
   return (
+    <RoundedRpeContext.Provider value={roundedRpe}>
     <FeedbackContext.Provider value={draft ? null : viewFeedback}>
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -155,7 +162,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
           ) : (
             <h1 className="text-2xl font-semibold">{program.name}</h1>
           )}
-          <p className="text-sm text-muted-foreground">Weights in {weightUnit(program.unitSystem)}</p>
+          <UnitSelectors unitSystem={program.unitSystem} />
           {(coach || trainee) && (
             <p className="text-sm text-muted-foreground">
               {coach && <>Coach: {coach}</>}
@@ -273,5 +280,6 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
       )}
     </div>
     </FeedbackContext.Provider>
+    </RoundedRpeContext.Provider>
   );
 }

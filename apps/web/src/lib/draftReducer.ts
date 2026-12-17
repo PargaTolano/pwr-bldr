@@ -89,7 +89,7 @@ const autoCell = (): Cell => ({ value: null, source: "computed" });
 
 /** A new set calculates its RPE unless one is typed (FR-026). */
 /** Where a new, duplicated or copied set starts (FR-023). */
-export const noFeedback = { status: "PENDING", notes: "", performed: {} } as const satisfies Partial<ExerciseSet>;
+export const noFeedback = { status: "PENDING", failureReason: "", notes: "", performed: {} } as const satisfies Partial<ExerciseSet>;
 
 const newSet = (block: Block): ExerciseSet => {
   const rpe = block.columns.find((c) => c.type === "RPE");
@@ -255,10 +255,11 @@ function withoutPerformed(set: ExerciseSet, columnId: string): ExerciseSet {
   return { ...set, performed };
 }
 
-/** Applies a status, set notes or performed values change to a set (FR-025 to FR-027). */
+/** Applies a status, failure reason, set notes or performed values change to a set (FR-025 to FR-027). */
 export function applyFeedback(set: ExerciseSet, change: FeedbackChange): ExerciseSet {
   let next = { ...set };
   if (change.status !== undefined) next.status = change.status;
+  if (change.failureReason !== undefined) next.failureReason = change.failureReason;
   if (change.notes !== undefined) next.notes = change.notes;
   for (const [columnId, value] of Object.entries(change.performed ?? {})) {
     next =

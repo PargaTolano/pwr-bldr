@@ -1,5 +1,6 @@
 import type { Block, UnitSystem } from "@pwr-bldr/shared";
 import { useId, useState } from "react";
+import { useUnits } from "../lib/displayPreferences";
 import { BlockColumns } from "./BlockColumns";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { Editing } from "./editing";
@@ -8,6 +9,7 @@ import { type Sort, SortableList } from "./SortableList";
 import { LIMITS } from "../lib/draftReducer";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
+import { RoundingSelect } from "./RoundingSelect";
 import { Textarea } from "./ui/textarea";
 
 interface Props {
@@ -20,6 +22,8 @@ interface Props {
 export function BlockCard({ block, unitSystem, editing, sort }: Props) {
   const [deleting, setDeleting] = useState(false);
   const notesId = useId();
+  const units = useUnits(unitSystem);
+  const hasWeight = block.columns.some((column) => column.type === "WEIGHT");
 
   return (
     <Card ref={sort?.ref} style={sort?.style} role="article" className="gap-3 p-4">
@@ -29,6 +33,7 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
           <div>
             <h4 className="font-semibold">{block.title}</h4>
             {block.description && <p className="text-sm text-muted-foreground">{block.description}</p>}
+            {hasWeight && block.id && <RoundingSelect blockId={block.id} unit={units.weight} />}
           </div>
         </div>
         {editing && (
@@ -79,7 +84,7 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
         {editing ? (
           <>
             <label htmlFor={notesId} className="text-sm font-medium">
-              Notes
+              Coach Notes
             </label>
             <Textarea
               id={notesId}
@@ -90,7 +95,7 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
           </>
         ) : (
           <>
-            <p className="text-sm font-medium">Notes</p>
+            <p className="text-sm font-medium">Coach Notes</p>
             <p className="text-sm whitespace-pre-wrap text-muted-foreground">{block.notes || "No notes."}</p>
           </>
         )}

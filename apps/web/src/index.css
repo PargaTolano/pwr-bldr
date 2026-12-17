@@ -22,6 +22,11 @@
   --input: var(--border);
   --ring: oklch(0.6 0.015 285);
   --radius: 0.625rem;
+  /* Status colors (004 FR-013, research R10). Text variants are readable in each theme. */
+  --success: #2ea043;
+  --info: #0969da;
+  --success-text: #1a7f37;
+  --info-text: #0969da;
 }
 
 .dark {
@@ -35,6 +40,10 @@
   --primary: oklch(0.92 0.004 285);
   --primary-foreground: oklch(0.2 0.006 285);
   --destructive: oklch(0.7 0.19 25);
+  --success: #2ea043;
+  --info: #0969da;
+  --success-text: #2ea043;
+  --info-text: #4493f8;
 }
 
 @theme inline {
@@ -51,6 +60,10 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --color-success: var(--success);
+  --color-info: var(--info);
+  --color-success-text: var(--success-text);
+  --color-info-text: var(--info-text);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

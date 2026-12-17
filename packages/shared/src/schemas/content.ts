@@ -24,6 +24,9 @@ export const setSchema = z.object({
   values: z.record(z.string(), cellSchema),
   /** Feedback (FR-023 to FR-027). Missing means Pending, no notes, no performed values. */
   status: setStatus.optional(),
+  /** Why an attempted set was not completed (004 FR-023). Missing means empty. */
+  failureReason: setNotes.optional(),
+  /** Trainee notes on any set (004 FR-020). Missing means empty. */
   notes: setNotes.optional(),
   performed: z.record(z.string(), z.number()).optional(),
 });
@@ -41,7 +44,7 @@ export const blockSchema = z.object({
   title: z.string().trim().min(1, "Enter a title.").max(100, "Use at most 100 characters."),
   description: z.string().max(1000, "Use at most 1000 characters.").nullish(),
   notes: z.string().max(5000, "Use at most 5000 characters.").default(""),
-  columns: z.array(columnSchema).max(5),
+  columns: z.array(columnSchema).max(8),
   exercises: z.array(blockExerciseSchema).max(100),
 });
 
@@ -265,6 +268,7 @@ export const feedbackKey = (setId: string, field: string) => `${setId}:${field}`
 export function feedbackFields(set: ExerciseSet): Record<string, unknown> {
   const fields: Record<string, unknown> = {
     status: set.status ?? "PENDING",
+    failureReason: set.failureReason ?? "",
     notes: set.notes ?? "",
   };
   for (const [columnId, value] of Object.entries(set.performed ?? {})) {
