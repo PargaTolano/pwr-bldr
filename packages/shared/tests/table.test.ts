@@ -8,6 +8,7 @@ import {
   exerciseSlug,
   type ExerciseSet,
   linkAnchor,
+  performedError,
   programContentSchema,
 } from "../src";
 import { block, COL, program, SQUAT, uid } from "./fixtures";
@@ -27,7 +28,7 @@ const base = block().columns;
 
 describe("columns", () => {
   it("has no exercise or sets types", () => {
-    expect(COLUMN_TYPES).toEqual(["REPS", "WEIGHT", "PERCENTAGE", "RPE", "RIR"]);
+    expect(COLUMN_TYPES).toEqual(["REPS", "WEIGHT", "PERCENTAGE", "RPE", "RIR", "TIME", "DISTANCE", "POWER"]);
   });
   it("allows a block with none", () => expect(check({ columns: [] })).toBe(true));
   it("rejects duplicate names ignoring case", () => {
@@ -122,5 +123,35 @@ describe("linked weight and percentage", () => {
   it("has no anchor without both columns", () => {
     const columns = base.filter((c) => c.type !== "PERCENTAGE");
     expect(linkAnchor(block({ columns }), { values: { [COL.weight]: manual(90) } })).toBe("none");
+  });
+});
+
+describe("time, distance and power cells", () => {
+  it("accepts time in whole hundredths of a second up to 999:59.99", () => {
+    expect(cellError("TIME", { value: 59_999.99 })).toBeNull();
+    expect(cellError("TIME", { value: 0 })).toBeNull();
+  });
+
+  it("refuses time that is negative, too large or finer than a hundredth", () => {
+    for (const value of [-1, 60_000, 10.555]) {
+      expect(cellError("TIME", { value }), String(value)).toBe("Enter a time from 0:00 to 999:59.99.");
+    }
+  });
+
+  it("refuses negative distance", () => {
+    expect(cellError("DISTANCE", { value: -0.01 })).toBe("Distance cannot be negative.");
+    expect(cellError("DISTANCE", { value: 400 })).toBeNull();
+  });
+
+  it("refuses power that is not a whole number of watts", () => {
+    for (const value of [2.5, -1]) {
+      expect(cellError("POWER", { value })).toBe("Enter a whole number of watts, 0 or more.");
+    }
+    expect(cellError("POWER", { value: 250 })).toBeNull();
+  });
+
+  it("applies the same rules to performed values", () => {
+    expect(performedError("POWER", 2.5)).toBe("Enter a whole number of watts, 0 or more.");
+    expect(performedError("TIME", 450)).toBeNull();
   });
 });

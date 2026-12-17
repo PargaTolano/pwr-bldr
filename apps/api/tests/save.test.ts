@@ -290,3 +290,79 @@ describe("saving duplicates (FR-020)", () => {
     expect(res.body.weeks[1].id).toBe(clone.id);
   });
 });
+
+describe("metric columns (004 US1)", () => {
+  beforeEach(seedExercises);
+
+  /** A block with Time, Distance and Power columns and one set holding values in each. */
+  function metricBlock(values: Record<string, { value: number }>) {
+    const ids = { time: randomUUID(), distance: randomUUID(), power: randomUUID() };
+    const block = {
+      title: "Row intervals",
+      notes: "",
+      columns: [
+        { clientId: ids.time, name: "Time", type: "TIME" as const },
+        { clientId: ids.distance, name: "Distance", type: "DISTANCE" as const },
+        { clientId: ids.power, name: "Power", type: "POWER" as const },
+      ],
+      exercises: [{ id: randomUUID(), exerciseId: SQUAT, sets: [{ id: randomUUID(), values }] }],
+    };
+    return { ids, block };
+  }
+
+  it("saves time, distance and power and returns them unchanged", async () => {
+    const owner = await loggedIn("owner@example.com");
+    const program = await createProgram(owner, "Row");
+    const { ids, block } = metricBlock({
+      [randomUUID()]: { value: 0 },
+    });
+    // Replace the placeholder with the real column ids.
+    block.exercises[0]!.sets[0]!.values = {
+      [ids.time]: { value: 450 },
+      [ids.distance]: { value: 365.76 },
+      [ids.power]: { value: 250 },
+    };
+    await save(owner, withBlockOf(program, block)).expect(200);
+    const saved = await getProgram(owner, program.id);
+    const set = saved.weeks[0]!.days[0]!.blocks[0]!.exercises[0]!.sets[0]!;
+    expect(set.values).toEqual({
+      [ids.time]: { value: 450 },
+      [ids.distance]: { value: 365.76 },
+      [ids.power]: { value: 250 },
+    });
+    expect(saved.weeks[0]!.days[0]!.blocks[0]!.columns.map((c) => c.type)).toEqual(["TIME", "DISTANCE", "POWER"]);
+  });
+
+  it("refuses an invalid time on the set and field it belongs to", async () => {
+    const owner = await loggedIn("owner@example.com");
+    const program = await createProgram(owner, "Row");
+    const { ids, block } = metricBlock({});
+    block.exercises[0]!.sets[0]!.values = { [ids.time]: { value: -1 } };
+    const res = await save(owner, withBlockOf(program, block)).expect(400);
+    const messages = Object.entries(res.body.fieldErrors as Record<string, string[]>);
+    expect(messages.some(([path, texts]) => path.endsWith(`values.${ids.time}`) && texts.includes("Enter a time from 0:00 to 999:59.99."))).toBe(true);
+  });
+
+  it("allows only one column of each metric type in a block", async () => {
+    const owner = await loggedIn("owner@example.com");
+    const program = await createProgram(owner, "Row");
+    const { block } = metricBlock({});
+    block.columns.push({ clientId: randomUUID(), name: "Second time", type: "TIME" });
+    await save(owner, withBlockOf(program, block)).expect(400);
+  });
+
+  it("rounds 1RMs to four decimals in kg", async () => {
+    const owner = await loggedIn("owner@example.com");
+    const program = await createProgram(owner, "Strength", "IMPERIAL");
+    const content = { ...program, oneRepMaxes: [{ exerciseId: SQUAT, value: 315.5 }] };
+    const res = await save(owner, content).expect(200);
+    expect(res.body.oneRepMaxes[0].value).toBe(315.5);
+    const rounded = await save(owner, { ...res.body, oneRepMaxes: [{ exerciseId: SQUAT, value: 143.123456 }] }).expect(200);
+    expect(rounded.body.oneRepMaxes[0].value).toBe(143.1235);
+  });
+});
+
+/** The program with one block replaced: the helper in helpers.ts is not exported for this shape. */
+function withBlockOf(program: ProgramContent, block: ProgramContent["weeks"][number]["days"][number]["blocks"][number]): ProgramContent {
+  return { ...program, weeks: [{ days: [{ type: "TRAINING", blocks: [block] }, { type: "REST", blocks: [] }] }] };
+}

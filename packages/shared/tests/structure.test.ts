@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { feedbackInput, programContentSchema, shareInput, type Weekday } from "../src";
+import {
+  type Column,
+  feedbackFields,
+  feedbackInput,
+  programContentSchema,
+  shareInput,
+  type Weekday,
+} from "../src";
 import { block, COL, program, SQUAT, uid } from "./fixtures";
 
 const ok = (value: unknown) => programContentSchema.safeParse(value).success;
@@ -81,5 +88,62 @@ describe("feedback and share input", () => {
 
   it("normalises the recipient email", () => {
     expect(shareInput.parse({ email: " Ana@Example.com ", level: "TRAINEE" }).email).toBe("ana@example.com");
+  });
+});
+
+describe("failure reason and set notes (004)", () => {
+  const withSet = (set: Record<string, unknown>) =>
+    program({
+      weeks: [
+        {
+          days: [
+            {
+              type: "TRAINING",
+              blocks: [block({ exercises: [{ exerciseId: SQUAT, sets: [{ values: {}, ...set }] }] })],
+            },
+          ],
+        },
+      ],
+    });
+  const errors = (set: Record<string, unknown>) => {
+    const result = programContentSchema.safeParse(withSet(set));
+    return result.success ? [] : result.error.issues.map((issue) => issue.message);
+  };
+
+  it("accepts set notes with any status", () => {
+    expect(errors({ status: "COMPLETED", notes: "felt strong" })).toEqual([]);
+    expect(errors({ status: "PENDING", notes: "warm-up" })).toEqual([]);
+  });
+
+  it("limits failure reason and set notes to 500 characters each", () => {
+    expect(errors({ failureReason: "x".repeat(501) })).toEqual(["Use at most 500 characters."]);
+    expect(errors({ notes: "x".repeat(501) })).toEqual(["Use at most 500 characters."]);
+  });
+
+  it("reads a missing failure reason and set notes as empty", () => {
+    const set = withSet({}).weeks[0]!.days[0]!.blocks[0]!.exercises[0]!.sets[0]!;
+    expect(feedbackFields(set)).toMatchObject({ status: "PENDING", failureReason: "", notes: "" });
+  });
+
+  it("keys the failure reason and notes apart in feedback fields", () => {
+    const set = { id: uid(50), values: {}, status: "ATTEMPTED" as const, failureReason: "bar", notes: "tired" };
+    expect(feedbackFields(set)).toMatchObject({ failureReason: "bar", notes: "tired" });
+  });
+
+  it("accepts a feedback change that only sets notes", () => {
+    expect(feedbackInput.safeParse({ version: 1, notes: "felt strong" }).success).toBe(true);
+  });
+
+  it("accepts the time, distance and power column types", () => {
+    const types: Column["type"][] = ["TIME", "DISTANCE", "POWER"];
+    for (const type of types) {
+      const withColumn = program({ weeks: [{ days: [{ type: "TRAINING", blocks: [block({ columns: [{ clientId: uid(60), name: type, type }] })] }] }] });
+      expect(programContentSchema.safeParse(withColumn).success).toBe(true);
+    }
+  });
+
+  it("allows at most eight columns in a block", () => {
+    const columns = Array.from({ length: 9 }, (_, i) => ({ clientId: uid(70 + i), name: `Col ${i}`, type: "REPS" as const }));
+    expect(ok(program({ weeks: [{ days: [{ type: "TRAINING", blocks: [block({ columns })] }] }] }))).toBe(false);
   });
 });

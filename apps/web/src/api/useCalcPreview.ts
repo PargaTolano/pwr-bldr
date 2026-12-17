@@ -41,7 +41,6 @@ function previewRequest(draft: Draft): CalcPreviewInput | null {
   }
   if (rows.length === 0) return null;
   return {
-    unitSystem: draft.unitSystem,
     oneRepMaxes: draft.oneRepMaxes
       .filter((orm) => orm.value > 0)
       .map(({ exerciseId, value }) => ({ exerciseId, value })),

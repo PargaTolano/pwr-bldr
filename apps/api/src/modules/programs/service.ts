@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma, prisma, type Tx } from "../../db";
 import { applyCalculations } from "../../lib/calc/applyCalculations";
 import { computeRow } from "../../lib/calc/computeRow";
+import { round4 } from "../../lib/calc/round";
 import { canonicalJson } from "../../lib/hash/canonicalJson";
 import {
   exerciseImageDir,
@@ -45,7 +46,7 @@ import { exerciseSlug } from "./schema";
 
 export const EXERCISE_NOT_FOUND = "Exercise not found.";
 const CHECK_FIELDS = "Please check the highlighted fields.";
-const NOTES_ONLY_ATTEMPTED = "Set notes are only for attempted sets.";
+const FAILURE_REASON_ONLY_ATTEMPTED = "A failure reason is only for attempted sets.";
 
 /** Per-field bookkeeping for R-18 (research R5). Never part of snapshots or responses. */
 export type FeedbackMeta = Record<string, { version: number; byTrainee: boolean }>;
@@ -190,6 +191,7 @@ export async function loadContent(tx: Tx, where: Prisma.ProgramWhereInput): Prom
               id: set.id,
               values: set.values as Record<string, Cell>,
               status: set.status,
+              failureReason: set.failureReason,
               notes: set.notes,
               performed: set.performed as Record<string, number>,
             })),
@@ -222,6 +224,7 @@ export function toSnapshot(content: Program) {
             sets: entry.sets.map((set) => ({
               ...set,
               status: set.status ?? "PENDING",
+              failureReason: set.failureReason ?? "",
               notes: set.notes ?? "",
               performed: set.performed ?? {},
             })),
@@ -392,6 +395,7 @@ async function writeTree(
               position: setPosition,
               values: set.values as Prisma.InputJsonValue,
               status: set.status ?? "PENDING",
+              failureReason: set.failureReason ?? "",
               notes: set.notes ?? "",
               performed,
               feedbackMeta: (meta.get(id) ?? {}) as Prisma.InputJsonValue,
@@ -446,6 +450,7 @@ const getField = (set: ExerciseSet, field: string): unknown => feedbackFields(se
 
 function setField(set: ExerciseSet, field: string, value: unknown): ExerciseSet {
   if (field === "status") return { ...set, status: value as ExerciseSet["status"] };
+  if (field === "failureReason") return { ...set, failureReason: value as string };
   if (field === "notes") return { ...set, notes: value as string };
   const columnId = field.slice("performed.".length);
   const performed = { ...set.performed };
@@ -469,6 +474,7 @@ async function loadStoredSets(tx: Tx, programId: string): Promise<Map<string, St
           id: row.id,
           values: row.values as Record<string, Cell>,
           status: row.status,
+          failureReason: row.failureReason,
           notes: row.notes,
           performed: row.performed as Record<string, number>,
         },
@@ -554,13 +560,13 @@ export async function saveContent(
           throw badRequest("The unit system of a program cannot be changed.");
         }
 
-        // Stored 1RMs have one decimal; calculate from the same value that is stored.
+        // Stored 1RMs have up to four decimals (kg); calculate from the same value that is stored.
         const program = withIds(
           applyCalculations({
             ...input.program,
             oneRepMaxes: input.program.oneRepMaxes.map((orm) => ({
               ...orm,
-              value: Math.round(orm.value * 10) / 10,
+              value: round4(orm.value),
             })),
           }),
         );
@@ -592,7 +598,12 @@ export async function saveContent(
             for (const [field, value] of Object.entries(fields)) set = setField(set, field, value);
             await tx.exerciseSet.update({
               where: { id: setId },
-              data: { status: set.status, notes: set.notes, performed: set.performed ?? {} },
+              data: {
+                status: set.status,
+                failureReason: set.failureReason,
+                notes: set.notes,
+                performed: set.performed ?? {},
+              },
             });
           }
           content = await bumpAndRecord(tx, id, access.program.ownerId, { edit: false, touch: true });
@@ -646,18 +657,22 @@ export async function writeFeedback(
         if (message) errors[`performed.${columnId}`] = [message];
       }
       const status = input.status ?? row.status;
-      if (input.notes !== undefined && status !== "ATTEMPTED") errors.notes = [NOTES_ONLY_ATTEMPTED];
+      if (input.failureReason !== undefined && status !== "ATTEMPTED") {
+        errors.failureReason = [FAILURE_REASON_ONLY_ATTEMPTED];
+      }
       if (Object.keys(errors).length > 0) throw badRequest(CHECK_FIELDS, errors);
 
       const before: ExerciseSet = {
         id: row.id,
         values: row.values as Record<string, Cell>,
         status: row.status,
+        failureReason: row.failureReason,
         notes: row.notes,
         performed: row.performed as Record<string, number>,
       };
       const changes: [string, unknown][] = [
         ...(input.status !== undefined ? [["status", input.status] as [string, unknown]] : []),
+        ...(input.failureReason !== undefined ? [["failureReason", input.failureReason] as [string, unknown]] : []),
         ...(input.notes !== undefined ? [["notes", input.notes] as [string, unknown]] : []),
         ...Object.entries(input.performed ?? {}).map(
           ([columnId, value]) => [`performed.${columnId}`, value] as [string, unknown],
@@ -682,6 +697,7 @@ export async function writeFeedback(
           where: { id: setId },
           data: {
             status: set.status,
+            failureReason: set.failureReason,
             notes: set.notes,
             performed: set.performed ?? {},
             feedbackMeta: meta as Prisma.InputJsonValue,
@@ -740,6 +756,7 @@ export async function copyProgram(tx: Tx, sourceId: string, newOwnerId: string):
                   Object.entries(set.values).map(([columnId, cell]) => [ids.get(columnId) ?? columnId, cell]),
                 ),
                 status: "PENDING" as const,
+                failureReason: "",
                 notes: "",
                 performed: {},
               })),

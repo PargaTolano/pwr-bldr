@@ -29,7 +29,7 @@ export function computeRow(input: RowInputs): RowResults {
     result.weight = oneRepMax ? workingWeight(oneRepMax, percentage) : null;
     weight = result.weight ?? undefined;
   } else if (fromWeight) {
-    // Weight and 1RM share the program's unit (R-11), so the ratio needs no conversion.
+    // Weight and 1RM are both kg (R-11), so the ratio needs no conversion.
     // A percentage must be above 0, so a weight that rounds to 0% has none.
     const ratio = oneRepMax ? round1((weight! / oneRepMax) * 100) : 0;
     result.percentage = ratio > 0 ? ratio : null;

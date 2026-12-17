@@ -26,7 +26,7 @@ describe("1RM and calculations", () => {
   it("exposes the calculation endpoints", async () => {
     const agent = await loggedIn();
     const max = await agent.post("/api/calc/one-rep-max").send({ weight: 90, reps: 5 }).expect(200);
-    expect(max.body.oneRepMax).toBe(103.9);
+    expect(max.body.oneRepMax).toBeCloseTo(103.9, 1);
     await agent.post("/api/calc/one-rep-max").send({ weight: 90, reps: 21 }).expect(400);
     const preview = await agent
       .post("/api/calc/preview")

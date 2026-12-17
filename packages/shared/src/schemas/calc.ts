@@ -1,13 +1,12 @@
 import { z } from "zod";
-import { unitSystem } from "./program";
 
 export const oneRepMaxInput = z.object({
   weight: z.number().positive("Enter a weight above 0.").max(100_000),
   reps: z.number().int("Reps must be a whole number.").min(1).max(20, "Use 1 to 20 reps."),
 });
 
+/** Weights are kg and 1RMs kg (004 contracts/api.md): the preview needs no unit system. */
 export const calcPreviewInput = z.object({
-  unitSystem,
   oneRepMaxes: z
     .array(z.object({ exerciseId: z.uuid(), value: z.number().positive() }))
     .max(500),

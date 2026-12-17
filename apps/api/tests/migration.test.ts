@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
+import { toKg } from "@pwr-bldr/shared";
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -113,5 +114,89 @@ describe("migration 0004", () => {
     await share(true);
     await share(false);
     await expect(share(false)).rejects.toThrow(/ProgramShare_active_key/);
+  });
+});
+
+describe("migration 0005", () => {
+  /** An imperial program with one weight column, set values, performed values and a 1RM, at 0004. */
+  async function seedImperial() {
+    const program = randomUUID();
+    const block = randomUUID();
+    const day = randomUUID();
+    const week = randomUUID();
+    const weight = randomUUID();
+    const blockExercise = randomUUID();
+    // Exercises have a UUID id since 0002; the slug is what the seed names them by.
+    const [{ id: squat }] = await query(`SELECT "id" FROM "Exercise" WHERE "slug" = 'Barbell_Squat'`);
+    await client.query(`INSERT INTO "Program" ("id","ownerId","name","unitSystem") VALUES ($1,$2,'Imperial',$3)`, [program, ids.user, "IMPERIAL"]);
+    await client.query(`INSERT INTO "Week" ("id","programId","position") VALUES ($1,$2,1)`, [week, program]);
+    await client.query(`INSERT INTO "Day" ("id","weekId","position","type") VALUES ($1,$2,0,'TRAINING')`, [day, week]);
+    await client.query(`INSERT INTO "Block" ("id","dayId","position","title") VALUES ($1,$2,0,'Lift')`, [block, day]);
+    await client.query(
+      `INSERT INTO "Column" ("id","blockId","position","name","type","feedbackable") VALUES ($1,$2,0,'Weight','WEIGHT',true)`,
+      [weight, block],
+    );
+    await client.query(`INSERT INTO "BlockExercise" ("id","blockId","position","exerciseId") VALUES ($1,$2,0,$3)`, [blockExercise, block, squat]);
+    await client.query(
+      `INSERT INTO "ExerciseSet" ("id","blockExerciseId","position","values","status","notes","performed","feedbackMeta")
+       VALUES ($1,$2,0,$3,'ATTEMPTED','failed last rep',$4,$5)`,
+      [randomUUID(), blockExercise, { [weight]: { value: 225, source: "manual" } }, { [weight]: 230 }, { notes: { version: 3, byTrainee: true } }],
+    );
+    await client.query(`INSERT INTO "ProgramOneRepMax" ("id","programId","exerciseId","value","sourceWeight","sourceReps") VALUES ($1,$2,$3,315.5,275,NULL)`, [randomUUID(), program, squat]);
+    return { program, weight };
+  }
+
+  it("converts imperial weights and 1RMs to kg with the shared conversion", async () => {
+    await seed(2);
+    await migrate();
+    await migrate("0003_linked_weight_percentage");
+    await migrate("0004_sharing_feedback");
+    const { weight } = await seedImperial();
+    await migrate("0005_metrics_notes");
+
+    const [set] = await query(
+      `SELECT s."values", s."performed" FROM "ExerciseSet" s JOIN "BlockExercise" b ON b."id" = s."blockExerciseId" WHERE b."position" = 0 AND s."values" ? '${weight}'`,
+    );
+    expect(set.values[weight].value).toBe(toKg(225, "lbs"));
+    expect(set.performed[weight]).toBeCloseTo(toKg(230, "lbs"), 4);
+
+    const [max] = await query(`SELECT "value", "sourceWeight" FROM "ProgramOneRepMax" WHERE "value" <> 100`);
+    // The seeded 1RM of 100 is metric and must not change.
+    expect(Number(max.value)).toBe(toKg(315.5, "lbs"));
+    expect(Number(max.sourceWeight)).toBe(toKg(275, "lbs"));
+  });
+
+  it("leaves metric programs unchanged", async () => {
+    await seed(2);
+    await migrate();
+    await migrate("0003_linked_weight_percentage");
+    await migrate("0004_sharing_feedback");
+    await migrate("0005_metrics_notes");
+    const [set] = await query(`SELECT "values" FROM "ExerciseSet" WHERE "values" ? '${ids.weight}' LIMIT 1`);
+    expect(set.values[ids.weight].value).toBe(80);
+  });
+
+  it("keeps set notes as the failure reason and starts new notes empty", async () => {
+    await seed(2);
+    await migrate();
+    await migrate("0003_linked_weight_percentage");
+    await migrate("0004_sharing_feedback");
+    await seedImperial();
+    await migrate("0005_metrics_notes");
+
+    const sets = await query(`SELECT "failureReason", "notes", "feedbackMeta" FROM "ExerciseSet" WHERE "failureReason" <> ''`);
+    expect(sets).toEqual([
+      { failureReason: "failed last rep", notes: "", feedbackMeta: { failureReason: { version: 3, byTrainee: true } } },
+    ]);
+  });
+
+  it("accepts the time, distance and power column types", async () => {
+    await seed(2);
+    await migrate();
+    await migrate("0003_linked_weight_percentage");
+    await migrate("0004_sharing_feedback");
+    await migrate("0005_metrics_notes");
+    const types = await query(`SELECT unnest(enum_range(NULL::"ColumnType"))::text AS type`);
+    expect(types.map((row) => row.type)).toEqual(expect.arrayContaining(["TIME", "DISTANCE", "POWER"]));
   });
 });

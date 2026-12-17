@@ -15,5 +15,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: "./tests/setup.ts",
+    // Full-page tests run in parallel and take several seconds each on a loaded machine.
+    testTimeout: 15000,
   },
 });

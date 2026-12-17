@@ -51,6 +51,9 @@ enum ColumnType {
   PERCENTAGE
   RPE
   RIR
+  TIME
+  DISTANCE
+  POWER
 }
 
 model User {
@@ -71,6 +74,7 @@ model Program {
   ownerId      String             @db.Uuid
   owner        User               @relation(fields: [ownerId], references: [id])
   name         String
+  /// Default display unit only; stored values are metric (004 research R4).
   unitSystem   UnitSystem
   dayLabeling  DayLabeling        @default(NUMBERED)
   version      Int                @default(1)
@@ -157,6 +161,9 @@ model ExerciseSet {
   position        Int
   values          Json
   status          SetStatus     @default(PENDING)
+  /// Why an attempted set was not completed (004 FR-023).
+  failureReason   String        @default("")
+  /// Trainee notes on any set (004 FR-020).
   notes           String        @default("")
   performed       Json          @default("{}")
   /// Internal bookkeeping for R-18; never part of history snapshots or API responses.
@@ -196,8 +203,9 @@ model ProgramOneRepMax {
   program      Program  @relation(fields: [programId], references: [id])
   exerciseId   String   @db.Uuid
   exercise     Exercise @relation(fields: [exerciseId], references: [id])
-  value        Decimal  @db.Decimal(7, 1)
-  sourceWeight Decimal? @db.Decimal(8, 2)
+  /// Stored in kg (004 research R4).
+  value        Decimal  @db.Decimal(12, 4)
+  sourceWeight Decimal? @db.Decimal(12, 4)
   sourceReps   Int?
 
   @@unique([programId, exerciseId])

@@ -30,11 +30,17 @@ export const feedbackInput = z
   .object({
     version: z.number().int().min(1),
     status: setStatus.optional(),
+    failureReason: setNotes.optional(),
     notes: setNotes.optional(),
     performed: z.record(z.uuid(), z.number().nullable()).optional(),
   })
-  .refine((input) => input.status !== undefined || input.notes !== undefined || input.performed !== undefined, {
-    message: "Change at least one field.",
-  });
+  .refine(
+    (input) =>
+      input.status !== undefined ||
+      input.failureReason !== undefined ||
+      input.notes !== undefined ||
+      input.performed !== undefined,
+    { message: "Change at least one field." },
+  );
 export type FeedbackInput = z.infer<typeof feedbackInput>;
 export type FeedbackChange = Omit<FeedbackInput, "version">;

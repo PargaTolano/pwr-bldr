@@ -1,4 +1,4 @@
-import { round1 } from "./round";
+import { round4 } from "./round";
 
 export const workingWeight = (oneRepMax: number, percentage: number): number =>
-  round1((oneRepMax * percentage) / 100);
+  round4((oneRepMax * percentage) / 100);

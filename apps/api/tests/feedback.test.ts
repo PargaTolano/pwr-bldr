@@ -57,14 +57,23 @@ describe("feedback outside editing mode (FR-025 to FR-028)", () => {
     await feedback(ana, copy.id, setIds(other)[0]!, { version: 1, status: "COMPLETED" }).expect(404);
   });
 
-  it("takes notes only on attempted sets and keeps them when the status changes", async () => {
+  it("takes a failure reason only on attempted sets and keeps it when the status changes", async () => {
     const { ana, copy, setId } = await coached();
-    const refused = await feedback(ana, copy.id, setId, { version: copy.version, notes: "hard" }).expect(400);
-    expect(refused.body.fieldErrors.notes).toEqual(["Set notes are only for attempted sets."]);
-    await feedback(ana, copy.id, setId, { version: copy.version, status: "ATTEMPTED", notes: "x".repeat(501) }).expect(400);
-    await feedback(ana, copy.id, setId, { version: copy.version, status: "ATTEMPTED", notes: "failed last rep" }).expect(200);
+    const refused = await feedback(ana, copy.id, setId, { version: copy.version, failureReason: "hard" }).expect(400);
+    expect(refused.body.fieldErrors.failureReason).toEqual(["A failure reason is only for attempted sets."]);
+    await feedback(ana, copy.id, setId, { version: copy.version, status: "ATTEMPTED", failureReason: "x".repeat(501) }).expect(400);
+    await feedback(ana, copy.id, setId, { version: copy.version, status: "ATTEMPTED", failureReason: "failed last rep" }).expect(200);
     const res = await feedback(ana, copy.id, setId, { version: copy.version, status: "COMPLETED" }).expect(200);
-    expect(firstSet(res.body)).toMatchObject({ status: "COMPLETED", notes: "failed last rep" });
+    expect(firstSet(res.body)).toMatchObject({ status: "COMPLETED", failureReason: "failed last rep", notes: "" });
+  });
+
+  it("takes set notes with any status, separate from the failure reason (004 FR-020, FR-027)", async () => {
+    const { ana, copy, setId } = await coached();
+    const noted = await feedback(ana, copy.id, setId, { version: copy.version, notes: "felt strong" }).expect(200);
+    expect(firstSet(noted.body)).toMatchObject({ status: "PENDING", notes: "felt strong", failureReason: "" });
+    await feedback(ana, copy.id, setId, { version: noted.body.version, notes: "x".repeat(501) }).expect(400);
+    const done = await feedback(ana, copy.id, setId, { version: noted.body.version, status: "COMPLETED" }).expect(200);
+    expect(firstSet(done.body)).toMatchObject({ status: "COMPLETED", notes: "felt strong" });
   });
 
   it("lets trainees record performed values in feedbackable columns only (R-04)", async () => {
@@ -143,5 +152,25 @@ describe("coach first, trainee second (R-18, FR-029)", () => {
     const second = copy.weeks[0]!.days[0]!.blocks[0]!.exercises[0]!.sets[1]!.id!;
     await feedback(owner, copy.id, second, { version: copy.version, status: "COMPLETED" }).expect(200);
     expect((await entries(copy.id)).length).toBe(before + 1);
+  });
+});
+
+describe("set notes and failure reason roles (004 FR-021, R-18)", () => {
+  it("refuses set notes from a viewer and accepts them from the coach", async () => {
+    const { owner, ben, copy, setId } = await coached();
+    await feedback(ben, copy.id, setId, { version: copy.version, notes: "viewer" }).expect(403);
+    const res = await feedback(owner, copy.id, setId, { version: copy.version, notes: "coach" }).expect(200);
+    expect(firstSet(res.body)).toMatchObject({ notes: "coach" });
+  });
+
+  it("keeps the trainee's failure reason when the coach overwrites it unseen", async () => {
+    const { owner, ana, copy, setId } = await coached();
+    const seen = copy.version;
+    await feedback(ana, copy.id, setId, { version: seen, status: "ATTEMPTED", failureReason: "trainee" }).expect(200);
+    const before = (await entries(copy.id)).length;
+    const res = await feedback(owner, copy.id, setId, { version: seen, status: "ATTEMPTED", failureReason: "coach" }).expect(200);
+    const added = (await entries(copy.id)).slice(before).map((e) => (e.snapshot as unknown as { weeks: { days: { blocks: { exercises: { sets: { failureReason: string }[] }[] }[] }[] }[] }).weeks[0]!.days[0]!.blocks[0]!.exercises[0]!.sets[0]!.failureReason);
+    expect(added).toEqual(["coach", "trainee"]);
+    expect(firstSet(res.body)).toMatchObject({ failureReason: "trainee" });
   });
 });

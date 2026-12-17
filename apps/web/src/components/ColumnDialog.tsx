@@ -18,6 +18,9 @@ export const COLUMN_TYPE_NAMES: Record<ColumnType, string> = {
   PERCENTAGE: "Percentage of 1RM",
   RPE: "RPE (1–10)",
   RIR: "RIR",
+  TIME: "Time (m:ss)",
+  DISTANCE: "Distance",
+  POWER: "Power (W)",
 };
 
 interface Props {

@@ -55,20 +55,27 @@ describe("set status (FR-023 to FR-027)", () => {
     expect(screen.getByText("failed")).toBeInTheDocument();
   });
 
-  it("offers set notes only for attempted sets and keeps them", async () => {
-    const { user } = await openEditor(withSet({ status: "ATTEMPTED", notes: "failed last rep" }));
-    expect(screen.getByLabelText(`Set notes, ${OF}`)).toHaveValue("failed last rep");
+  it("offers a failure reason only for attempted sets and keeps it", async () => {
+    const { user } = await openEditor(withSet({ status: "ATTEMPTED", failureReason: "failed last rep" }));
+    expect(screen.getByLabelText(`Failure reason, ${OF}`)).toHaveValue("failed last rep");
     await user.selectOptions(screen.getByLabelText(`Status, ${OF}`), "COMPLETED");
-    expect(screen.queryByLabelText(`Set notes, ${OF}`)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(`Failure reason, ${OF}`)).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText(`Status, ${OF}`), "ATTEMPTED");
-    expect(screen.getByLabelText(`Set notes, ${OF}`)).toHaveValue("failed last rep");
+    expect(screen.getByLabelText(`Failure reason, ${OF}`)).toHaveValue("failed last rep");
   });
 
-  it("sends notes on blur in viewing mode", async () => {
+  it("keeps set notes for any status", async () => {
+    const { user } = await openEditor(withSet({ status: "PENDING", notes: "felt heavy" }));
+    expect(screen.getByLabelText(`Notes, ${OF}`)).toHaveValue("felt heavy");
+    await user.selectOptions(screen.getByLabelText(`Status, ${OF}`), "COMPLETED");
+    expect(screen.getByLabelText(`Notes, ${OF}`)).toHaveValue("felt heavy");
+  });
+
+  it("sends a failure reason on blur in viewing mode", async () => {
     const { user, sent } = view(withSet({ status: "ATTEMPTED" }, "TRAINEE"));
-    await user.type(await screen.findByLabelText(`Set notes, ${OF}`), "back pain");
+    await user.type(await screen.findByLabelText(`Failure reason, ${OF}`), "back pain");
     await user.tab();
-    expect(sent).toEqual([{ version: 1, notes: "back pain" }]);
+    expect(sent).toEqual([{ version: 1, failureReason: "back pain" }]);
   });
 });
 

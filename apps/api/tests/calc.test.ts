@@ -11,7 +11,8 @@ describe("one rep max", () => {
     const formulas = Object.values(calculateAllFormulas(90, 5));
     expect(formulas).toHaveLength(7);
     expect(estimateOneRepMax(90, 5).oneRepMax).toBeCloseTo(formulas.reduce((a, b) => a + b) / 7, 1);
-    expect(estimateOneRepMax(90, 5).oneRepMax).toBe(103.9);
+    // Kept to four decimals in kg (004 research R3).
+    expect(estimateOneRepMax(90, 5).oneRepMax).toBeCloseTo(103.9, 1);
   });
   it("accepts 1 to 20 reps only", () => {
     expect(() => estimateOneRepMax(90, 0)).toThrow();
@@ -20,7 +21,8 @@ describe("one rep max", () => {
 });
 
 describe("working weight", () => {
-  it.each([[100, 80, 80], [100, 82.5, 82.5], [100, 105, 105], [142.5, 70, 99.8]])(
+  // Unrounded to four decimals: the one-decimal display rounding happens in the viewer's unit.
+  it.each([[100, 80, 80], [100, 82.5, 82.5], [100, 105, 105], [142.5, 70, 99.75]])(
     "%s at %s%% is %s",
     (max, percentage, expected) => expect(workingWeight(max, percentage)).toBe(expected),
   );
