@@ -108,7 +108,7 @@ A trainee loads plates in 2.5 kg steps, so they set their weight rounding to 2.5
 
 **Why this priority**: A convenience on top of existing weight and %1RM calculations; valuable but not blocking.
 
-**Independent Test**: With a 1RM of 143 kg and 75% in a set, confirm weight shows 107.25 kg with rounding None and 107.5 kg with rounding 2.5, that the weight cell cannot be typed in, and that another user still sees 107.25 kg. In a block without %1RM, type 101 with rounding 5 and confirm 100 is saved.
+**Independent Test**: With a 1RM of 142 kg and 75% in a set, confirm weight shows 106.5 kg with rounding None and 107.5 kg with rounding 2.5, that the weight cell cannot be typed in, and that another user still sees 106.5 kg. In a block without %1RM, type 101 with rounding 5 and confirm 100 is saved.
 
 **Acceptance Scenarios**:
 
@@ -118,7 +118,7 @@ A trainee loads plates in 2.5 kg steps, so they set their weight rounding to 2.5
 4. **Given** a user's rounding on a block, **When** another user opens the same block, **Then** the other user sees weights according to their own rounding choice, not the first user's.
 5. **Given** rounding set back to None, **When** sets are shown, **Then** weights show their stored values and weight is typeable again as in 002.
 6. **Given** a user who set rounding on a block, **When** they reload the page on the same device, **Then** the rounding choice is still applied.
-7. **Given** a user's rounding of 2.5 with kg shown, **When** the block is shown, **Then** a label "Rounded to 2.5 kg" appears next to the rounding selector, and each weight shown rounded carries a marker whose hover shows the exact stored value (for example 107.25 kg).
+7. **Given** a user's rounding of 2.5 with kg shown, **When** the block is shown, **Then** a label "Rounded to 2.5 kg" appears next to the rounding selector, and each weight shown rounded carries a marker whose hover shows the exact stored value (for example 106.5 kg).
 
 ---
 
@@ -200,7 +200,7 @@ A trainee loads plates in 2.5 kg steps, so they set their weight rounding to 2.5
 - 001 FR-016: block notes are labeled "Coach Notes" (FR-019).
 - 001 FR-021 and US4 scenario 8: weights are stored in kg; lbs and kg are a per-user display choice that defaults to the program's unit system (FR-006 to FR-012). The program's unit system becomes the default display unit only.
 - 002 FR-024 / FR-025: for a user with rounding on in a block with %1RM, the percentage is always the source and the weight is not typeable by that user (FR-028).
-- 002 assumption "calculated weight is rounded to one decimal": still applies to stored values and when rounding is None.
+- 002 assumption "calculated weight is rounded to one decimal": still applies when rounding is None, now to the value shown in the viewer's unit; stored computed weights keep full precision so lbs viewers see the same round results as before.
 - 003 FR-027 / FR-028: set notes become "Failure reason" (FR-023); a new always-visible set Notes field is added (FR-020 to FR-025).
 - 003 Key Entities, Set: gains set Notes alongside the failure reason.
 
