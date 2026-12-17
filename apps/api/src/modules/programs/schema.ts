@@ -1,7 +1,9 @@
 export {
   calcPreviewInput,
+  createExerciseInput,
   createProgramInput,
   exerciseSearchQuery,
+  exerciseSlug,
   oneRepMaxInput,
   saveProgramInput,
   weightIssues,
@@ -10,6 +12,7 @@ export type {
   CalcPreviewInput,
   CalcPreviewResult,
   Cell,
+  CreateExerciseInput,
   CreateProgramInput,
   ExerciseDetail,
   ExerciseSummary,

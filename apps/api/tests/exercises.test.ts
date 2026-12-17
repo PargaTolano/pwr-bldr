@@ -1,6 +1,6 @@
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { app, close, loggedIn, reset, seedExercises } from "./helpers";
+import { app, close, loggedIn, reset, seedExercises, SQUAT } from "./helpers";
 
 beforeEach(async () => {
   await reset();
@@ -11,12 +11,13 @@ afterAll(close);
 describe("exercise details", () => {
   it("returns the detail shape", async () => {
     const agent = await loggedIn();
-    const res = await agent.get("/api/exercises/Barbell_Squat").expect(200);
+    const res = await agent.get(`/api/exercises/${SQUAT}`).expect(200);
     expect(res.body).toMatchObject({
       name: "Barbell Squat",
       instructions: ["Step one"],
       images: ["/api/exercise-images/Barbell_Squat/0.jpg"],
       equipment: "barbell",
+      custom: false,
     });
     await agent.get("/api/exercises/unknown").expect(404);
   });

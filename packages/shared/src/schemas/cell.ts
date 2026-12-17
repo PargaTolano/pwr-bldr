@@ -1,8 +1,6 @@
 import { z } from "zod";
 
 export const COLUMN_TYPES = [
-  "EXERCISE",
-  "SETS",
   "REPS",
   "WEIGHT",
   "PERCENTAGE",
@@ -27,12 +25,13 @@ const isWhole = (n: number, min: number) => Number.isInteger(n) && n >= min && n
 /** Returns the message for an invalid cell, or null when the cell is valid for the type. */
 export function cellError(type: ColumnType, cell: Cell): string | null {
   const { value, source } = cell;
-  // Only computed weight and RPE cells may be empty (for example when a 1RM is missing).
+  // Only computed cells may be empty (for example when a 1RM is missing).
   if (value === null) {
-    return source === "computed" && (type === "WEIGHT" || type === "RPE") ? null : "Enter a value.";
+    return source === "computed" && (type === "WEIGHT" || type === "PERCENTAGE" || type === "RPE")
+      ? null
+      : "Enter a value.";
   }
   switch (type) {
-    case "SETS":
     case "REPS":
       return isWhole(value, 1) ? null : "Enter a whole number of 1 or more.";
     case "PERCENTAGE":
@@ -45,8 +44,6 @@ export function cellError(type: ColumnType, cell: Cell): string | null {
         : "RPE must be 1 to 10, in steps of 0.5.";
     case "RIR":
       return isWhole(value, 0) ? null : "RIR must be a whole number of 0 or more.";
-    case "EXERCISE":
-      return "The exercise column does not take a value.";
   }
 }
 

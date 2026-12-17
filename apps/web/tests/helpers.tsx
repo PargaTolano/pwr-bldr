@@ -18,7 +18,7 @@ export function mockApi(handlers: Record<string, Handler>) {
     calls.push(key);
     const handler = handlers[key];
     const { status = 200, body } = handler
-      ? handler(init.body ? JSON.parse(init.body as string) : undefined)
+      ? handler(typeof init.body === "string" ? JSON.parse(init.body) : init.body)
       : { status: 404, body: { message: "Not found." } };
     return new Response(status === 204 ? null : JSON.stringify(body), { status });
   });
@@ -48,13 +48,12 @@ export const block = (over: Partial<Block> = {}): Block => ({
   title: "Main lift",
   notes: "",
   columns: [
-    { clientId: uid(1), name: "Exercise", type: "EXERCISE" },
     { clientId: uid(2), name: "Reps", type: "REPS" },
     { clientId: uid(3), name: "%1RM", type: "PERCENTAGE" },
-    { clientId: uid(4), name: "Weight", type: "WEIGHT", boundPercentageColumnClientId: uid(3) },
+    { clientId: uid(4), name: "Weight", type: "WEIGHT" },
     { clientId: uid(5), name: "RPE", type: "RPE" },
   ],
-  rows: [],
+  exercises: [],
   ...over,
 });
 
@@ -79,9 +78,12 @@ export const program = (over: Partial<ProgramContent> = {}): ProgramContent => (
   ...over,
 });
 
-export const withRows = (rows: Block["rows"], over: Partial<ProgramContent> = {}) =>
+export const SQUAT = uid(901);
+export const PLANK = uid(902);
+
+export const withExercises = (exercises: Block["exercises"], over: Partial<ProgramContent> = {}) =>
   program({
-    weeks: [{ id: uid(20), days: [{ id: uid(21), type: "TRAINING", blocks: [block({ rows })] }] }],
+    weeks: [{ id: uid(20), days: [{ id: uid(21), type: "TRAINING", blocks: [block({ exercises })] }] }],
     ...over,
   });
 

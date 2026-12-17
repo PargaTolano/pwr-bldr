@@ -1,21 +1,34 @@
 import type { Block, UnitSystem } from "@pwr-bldr/shared";
 import { useId, useState } from "react";
+import { BlockColumns } from "./BlockColumns";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { type Editing, ProgramTable } from "./ProgramTable";
+import type { Editing } from "./editing";
+import { ExerciseCard } from "./ExerciseCard";
+import { type Sort, SortableList } from "./SortableList";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Textarea } from "./ui/textarea";
 
-export function BlockCard({ block, unitSystem, editing }: { block: Block; unitSystem: UnitSystem; editing?: Editing }) {
+interface Props {
+  block: Block;
+  unitSystem: UnitSystem;
+  editing?: Editing;
+  sort?: Sort;
+}
+
+export function BlockCard({ block, unitSystem, editing, sort }: Props) {
   const [deleting, setDeleting] = useState(false);
   const notesId = useId();
 
   return (
-    <Card role="article" className="gap-3 p-4">
+    <Card ref={sort?.ref} style={sort?.style} role="article" className="gap-3 p-4">
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <h4 className="font-semibold">{block.title}</h4>
-          {block.description && <p className="text-sm text-muted-foreground">{block.description}</p>}
+        <div className="flex items-start gap-1">
+          {sort?.handle}
+          <div>
+            <h4 className="font-semibold">{block.title}</h4>
+            {block.description && <p className="text-sm text-muted-foreground">{block.description}</p>}
+          </div>
         </div>
         {editing && (
           <Button size="sm" variant="destructive" aria-label={`Delete block ${block.title}`} onClick={() => setDeleting(true)}>
@@ -24,7 +37,31 @@ export function BlockCard({ block, unitSystem, editing }: { block: Block; unitSy
         )}
       </div>
 
-      <ProgramTable block={block} unitSystem={unitSystem} editing={editing} />
+      {editing && <BlockColumns block={block} unitSystem={unitSystem} editing={editing} />}
+      {block.exercises.length === 0 && <p className="text-sm text-muted-foreground">No exercises yet.</p>}
+      <SortableList
+        items={block.exercises}
+        onMove={editing ? (from, to) => editing.dispatch({ type: "moveExercise", ...editing.at, from, to }) : undefined}
+        label={(exercise) => exercise.exerciseName ?? "new exercise"}
+      >
+        {(exercise, e, exerciseSort) => (
+          <ExerciseCard
+            block={block}
+            exercise={exercise}
+            index={e}
+            unitSystem={unitSystem}
+            editing={editing}
+            sort={exerciseSort}
+          />
+        )}
+      </SortableList>
+      {editing && (
+        <div>
+          <Button size="sm" variant="outline" disabled={block.exercises.length >= 100} onClick={() => editing.dispatch({ type: "addExercise", ...editing.at })}>
+            Add exercise
+          </Button>
+        </div>
+      )}
 
       <div className="border-t border-border pt-3">
         {editing ? (

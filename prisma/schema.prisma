@@ -34,8 +34,6 @@ enum Weekday {
 }
 
 enum ColumnType {
-  EXERCISE
-  SETS
   REPS
   WEIGHT
   PERCENTAGE
@@ -51,6 +49,7 @@ model User {
   updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt    DateTime? @db.Timestamptz(3)
   programs     Program[]
+  exercises    Exercise[]
 }
 
 model Program {
@@ -102,39 +101,52 @@ model Block {
   description String?
   notes       String   @default("")
   columns     Column[]
-  rows        Row[]
+  exercises   BlockExercise[]
 
   @@index([dayId])
 }
 
 model Column {
-  id                      String     @id @db.Uuid
-  blockId                 String     @db.Uuid
-  block                   Block      @relation(fields: [blockId], references: [id], onDelete: Cascade)
-  position                Int
-  name                    String
-  type                    ColumnType
-  boundPercentageColumnId String?    @db.Uuid
-  boundPercentageColumn   Column?    @relation("Binding", fields: [boundPercentageColumnId], references: [id], onDelete: SetNull)
-  boundBy                 Column[]   @relation("Binding")
+  id       String     @id @db.Uuid
+  blockId  String     @db.Uuid
+  block    Block      @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  position Int
+  name     String
+  type     ColumnType
 
   @@index([blockId])
 }
 
-model Row {
-  id         String   @id @db.Uuid
-  blockId    String   @db.Uuid
-  block      Block    @relation(fields: [blockId], references: [id], onDelete: Cascade)
+model BlockExercise {
+  id         String        @id @db.Uuid
+  blockId    String        @db.Uuid
+  block      Block         @relation(fields: [blockId], references: [id], onDelete: Cascade)
   position   Int
-  exerciseId String
-  exercise   Exercise @relation(fields: [exerciseId], references: [id])
-  values     Json
+  exerciseId String        @db.Uuid
+  exercise   Exercise      @relation(fields: [exerciseId], references: [id])
+  sets       ExerciseSet[]
 
   @@unique([blockId, exerciseId])
 }
 
+model ExerciseSet {
+  id              String        @id @db.Uuid
+  blockExerciseId String        @db.Uuid
+  blockExercise   BlockExercise @relation(fields: [blockExerciseId], references: [id], onDelete: Cascade)
+  position        Int
+  values          Json
+
+  @@index([blockExerciseId])
+}
+
 model Exercise {
-  id               String             @id
+  id               String             @id @default(uuid()) @db.Uuid
+  /// Name-derived id in the dataset's format. Unique among seeded rows only (partial index).
+  slug             String
+  /// Null for seeded exercises. Custom ones are visible to their creator only.
+  createdById      String?            @db.Uuid
+  createdBy        User?              @relation(fields: [createdById], references: [id])
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
   name             String
   instructions     String[]
   images           String[]
@@ -145,17 +157,18 @@ model Exercise {
   mechanic         String?
   primaryMuscles   String[]
   secondaryMuscles String[]
-  rows             Row[]
+  blockExercises   BlockExercise[]
   oneRepMaxes      ProgramOneRepMax[]
 
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([slug])
 }
 
 model ProgramOneRepMax {
   id           String   @id @default(uuid()) @db.Uuid
   programId    String   @db.Uuid
   program      Program  @relation(fields: [programId], references: [id])
-  exerciseId   String
+  exerciseId   String   @db.Uuid
   exercise     Exercise @relation(fields: [exerciseId], references: [id])
   value        Decimal  @db.Decimal(7, 1)
   sourceWeight Decimal? @db.Decimal(8, 2)

@@ -9,6 +9,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import type { PageEditing } from "../components/DayCard";
 import { type ExerciseRef, OneRepMaxPanel } from "../components/OneRepMaxPanel";
 import { ReauthDialog } from "../components/ReauthDialog";
+import { SortableList } from "../components/SortableList";
 import { UnsavedChangesGuard } from "../components/UnsavedChangesGuard";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -159,9 +160,15 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
           No weeks yet.{!draft && " Choose Edit to build the program."}
         </p>
       )}
-      {program.weeks.map((week, w) => (
-        <WeekView key={week.id ?? w} program={program} week={week} index={w} editing={editing} />
-      ))}
+      <SortableList
+        items={program.weeks}
+        onMove={draft ? (from, to) => dispatch({ type: "moveWeek", from, to }) : undefined}
+        label={(_, w) => `Week ${w + 1}`}
+      >
+        {(week, w, sort) => (
+          <WeekView program={program} week={week} index={w} editing={editing} sort={sort} />
+        )}
+      </SortableList>
       {draft && (
         <Button variant="outline" onClick={() => dispatch({ type: "addWeek" })}>
           Add week

@@ -11,8 +11,6 @@ import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 
 export const COLUMN_TYPE_NAMES: Record<ColumnType, string> = {
-  EXERCISE: "Exercise",
-  SETS: "Sets",
   REPS: "Reps",
   WEIGHT: "Weight",
   PERCENTAGE: "Percentage of 1RM",
@@ -31,8 +29,7 @@ interface Props {
 export function ColumnDialog({ block, column, onClose, onSubmit }: Props) {
   const others = block.columns.filter((c) => c.clientId !== column?.clientId);
   const used = new Set(others.map((c) => c.type));
-  const types = column?.type === "EXERCISE" ? ["EXERCISE" as const] : COLUMN_TYPES.filter((t) => !used.has(t));
-  const percentage = others.find((c) => c.type === "PERCENTAGE");
+  const types = COLUMN_TYPES.filter((t) => !used.has(t));
   const takenNames = new Set(others.map((c) => c.name.trim().toLowerCase()));
   const [pending, setPending] = useState<ColumnInput | null>(null);
 
@@ -44,10 +41,8 @@ export function ColumnDialog({ block, column, onClose, onSubmit }: Props) {
   });
   const form = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { name: column?.name ?? "", type: column?.type ?? types[0] ?? "SETS" },
+    defaultValues: { name: column?.name ?? "", type: column?.type ?? types[0] ?? "REPS" },
   });
-  const [bound, setBound] = useState(!!column?.boundPercentageColumnClientId);
-  const type = form.watch("type");
 
   const finish = (input: ColumnInput) => {
     onSubmit(input);
@@ -55,16 +50,12 @@ export function ColumnDialog({ block, column, onClose, onSubmit }: Props) {
   };
 
   const submit = form.handleSubmit((values) => {
-    const input: ColumnInput = {
-      ...values,
-      boundPercentageColumnClientId:
-        values.type === "WEIGHT" && bound ? (percentage?.clientId ?? null) : null,
-    };
+    const input: ColumnInput = values;
     const loses =
       column &&
       values.type !== column.type &&
-      block.rows.some((row) => {
-        const cell = row.values[column.clientId];
+      block.exercises.flatMap((exercise) => exercise.sets).some((set) => {
+        const cell = set.values[column.clientId];
         return cell && !keepsValue(values.type, cell);
       });
     if (loses) setPending(input);
@@ -88,12 +79,6 @@ export function ColumnDialog({ block, column, onClose, onSubmit }: Props) {
             </NativeSelect>
           )}
         </Field>
-        {type === "WEIGHT" && percentage && (
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={bound} onChange={(e) => setBound(e.target.checked)} />
-            Calculate from “{percentage.name}” and the 1RM
-          </label>
-        )}
         <Button type="submit">{column ? "Apply" : "Add column"}</Button>
       </form>
       <ConfirmDialog

@@ -26,12 +26,16 @@ services:
       DATABASE_URL_TEST: postgresql://pwr:pwr@db:5432/pwr_bldr_test
       SESSION_SECRET: development-only-secret
       EXERCISE_DATA_DIR: /opt/exercise-data
+      UPLOADS_DIR: /uploads
+    volumes:
+      - uploads:/uploads
     command:
       - sh
       - -c
       - >-
         pnpm exec prisma migrate deploy &&
         pnpm --filter @pwr-bldr/api exec tsx ../../prisma/seed.ts &&
+        pnpm --filter @pwr-bldr/api exec tsx ../../prisma/convertHistory.ts &&
         pnpm --filter @pwr-bldr/api start
     ports:
       - "3000:3000"
@@ -52,3 +56,4 @@ services:
 
 volumes:
   db-data:
+  uploads:

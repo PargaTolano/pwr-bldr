@@ -1,5 +1,6 @@
 import {
   type Block,
+  type BlockExercise,
   type CalcPreviewResult,
   type Cell,
   cellError,
@@ -8,9 +9,10 @@ import {
   type Day,
   type DayLabeling,
   type DayType,
+  type ExerciseSet,
+  linkAnchor,
   type OneRepMax,
   type ProgramContent,
-  type Row,
   type Weekday,
   WEEKDAYS,
 } from "@pwr-bldr/shared";
@@ -24,10 +26,19 @@ export interface BlockAt {
   block: number;
 }
 
+export interface ExerciseAt extends BlockAt {
+  exercise: number;
+}
+
+/** A drag within one parent list. */
+export interface Move {
+  from: number;
+  to: number;
+}
+
 export interface ColumnInput {
   name: string;
   type: ColumnType;
-  boundPercentageColumnClientId?: string | null;
 }
 
 export type DraftAction =
@@ -48,15 +59,46 @@ export type DraftAction =
   | ({ type: "updateColumn"; columnId: string; column: ColumnInput } & BlockAt)
   | ({ type: "moveColumn"; columnId: string; offset: -1 | 1 } & BlockAt)
   | ({ type: "removeColumn"; columnId: string } & BlockAt)
-  | ({ type: "addRow" } & BlockAt)
-  | ({ type: "setExercise"; row: number; exerciseId: string; exerciseName: string } & BlockAt)
-  | ({ type: "setCell"; row: number; columnId: string; cell: Cell | null } & BlockAt)
-  | ({ type: "removeRow"; row: number } & BlockAt)
+  | ({ type: "addExercise" } & BlockAt)
+  | ({ type: "setExercise"; exerciseId: string; exerciseName: string } & ExerciseAt)
+  | ({ type: "removeExercise" } & ExerciseAt)
+  | ({ type: "addSet" } & ExerciseAt)
+  | ({ type: "duplicateSet"; set: number } & ExerciseAt)
+  | ({ type: "removeSet"; set: number } & ExerciseAt)
+  | ({ type: "setCell"; set: number; columnId: string; cell: Cell | null } & ExerciseAt)
+  | ({ type: "moveWeek" } & Move)
+  | ({ type: "moveDay"; week: number } & Move)
+  | ({ type: "moveBlock"; week: number; day: number } & Move)
+  | ({ type: "moveExercise" } & BlockAt & Move)
+  | ({ type: "moveSet" } & ExerciseAt & Move)
   | { type: "setOneRepMax"; oneRepMax: OneRepMax }
   | { type: "removeOneRepMax"; exerciseId: string }
   | { type: "applyCalc"; results: CalcPreviewResult[] };
 
-export const calcKey = (block: Block, row: Row) => `${block.id}|${row.id}`;
+export const calcKey = (block: Block, exercise: BlockExercise, set: ExerciseSet) =>
+  `${block.id}|${exercise.id}|${set.id}`;
+
+const autoCell = (): Cell => ({ value: null, source: "computed" });
+
+/** A new set calculates its RPE unless one is typed (FR-026). */
+const newSet = (block: Block): ExerciseSet => {
+  const rpe = block.columns.find((c) => c.type === "RPE");
+  return { id: newId(), values: rpe ? { [rpe.clientId]: autoCell() } : {} };
+};
+
+/** Gives every set without an RPE a calculated one. */
+const autoRpe = (exercises: BlockExercise[], columnId: string) =>
+  mapSets(exercises, (set) =>
+    set.values[columnId] ? set : { ...set, values: { ...set.values, [columnId]: autoCell() } },
+  );
+
+/** The column linked to this one, when the block has both weight and percentage. */
+function partnerOf(columns: Column[], columnId: string): Column | undefined {
+  const weight = columns.find((c) => c.type === "WEIGHT");
+  const percentage = columns.find((c) => c.type === "PERCENTAGE");
+  if (columnId === weight?.clientId) return percentage;
+  return columnId === percentage?.clientId ? weight : undefined;
+}
 
 /** Weekday labeling allows at most seven days a week. */
 export const canUseWeekdays = (program: ProgramContent) =>
@@ -66,6 +108,13 @@ const replaceAt = <T>(items: T[], index: number, next: (item: T) => T): T[] =>
   items.map((item, i) => (i === index ? next(item) : item));
 
 const removeAt = <T>(items: T[], index: number): T[] => items.filter((_, i) => i !== index);
+
+/** Returns the same array when there is nothing to move. */
+function moved<T>(items: T[], { from, to }: Move): T[] {
+  const valid = (i: number) => Number.isInteger(i) && i >= 0 && i < items.length;
+  if (from === to || !valid(from) || !valid(to)) return items;
+  return items.toSpliced(from, 1).toSpliced(to, 0, items[from]!);
+}
 
 function updateDay(
   state: ProgramContent,
@@ -85,17 +134,34 @@ const updateBlock = (state: ProgramContent, at: BlockAt, next: (block: Block) =>
     blocks: replaceAt(day.blocks, at.block, next),
   }));
 
-/** Turns a column's computed cells into typed values, dropping empty ones. */
-function makeManual(rows: Row[], columnId: string): Row[] {
-  return rows.map((row) => {
-    const cell = row.values[columnId];
-    if (!cell) return row;
-    const values = { ...row.values };
-    if (cell.value === null) delete values[columnId];
-    else values[columnId] = { value: cell.value, source: "manual" };
-    return { ...row, values };
-  });
+const updateExercise = (
+  state: ProgramContent,
+  at: ExerciseAt,
+  next: (exercise: BlockExercise) => BlockExercise,
+) =>
+  updateBlock(state, at, (block) => ({
+    ...block,
+    exercises: replaceAt(block.exercises, at.exercise, next),
+  }));
+
+const mapSets = (
+  exercises: BlockExercise[],
+  next: (set: ExerciseSet) => ExerciseSet,
+): BlockExercise[] =>
+  exercises.map((exercise) => ({ ...exercise, sets: exercise.sets.map(next) }));
+
+/** Turns one set's computed cell into a typed value, dropping an empty one. */
+function manualCell(set: ExerciseSet, columnId: string): ExerciseSet {
+  const cell = set.values[columnId];
+  if (!cell) return set;
+  const values = { ...set.values };
+  if (cell.value === null) delete values[columnId];
+  else values[columnId] = { value: cell.value, source: "manual" };
+  return { ...set, values };
 }
+
+const makeManual = (exercises: BlockExercise[], columnId: string) =>
+  mapSets(exercises, (set) => manualCell(set, columnId));
 
 /** Whether a cell can be kept when its column changes type. */
 export const keepsValue = (type: ColumnType, cell: Cell) =>
@@ -104,78 +170,60 @@ export const keepsValue = (type: ColumnType, cell: Cell) =>
 function updateColumn(block: Block, columnId: string, input: ColumnInput): Block {
   const old = block.columns.find((c) => c.clientId === columnId);
   if (!old) return block;
-  // The exercise column can be renamed but never retyped (FR-019a).
-  const type = old.type === "EXERCISE" ? "EXERCISE" : input.type;
-  const bound = type === "WEIGHT" ? (input.boundPercentageColumnClientId ?? null) : null;
+  const type = input.type;
 
-  let rows = block.rows;
+  let exercises = block.exercises;
   if (type !== old.type) {
-    rows = rows.map((row) => {
-      const cell = row.values[columnId];
-      if (!cell) return row;
-      const values = { ...row.values };
+    // The link ends here: the other column keeps its calculated values as typed ones.
+    const partner = partnerOf(block.columns, columnId);
+    if (partner) exercises = makeManual(exercises, partner.clientId);
+    exercises = mapSets(exercises, (set) => {
+      const cell = set.values[columnId];
+      if (!cell) return set;
+      const values = { ...set.values };
       if (keepsValue(type, cell)) values[columnId] = { value: cell.value };
       else delete values[columnId];
-      return { ...row, values };
+      return { ...set, values };
     });
-  } else if (old.boundPercentageColumnClientId && !bound) {
-    rows = makeManual(rows, columnId);
+    if (type === "RPE") exercises = autoRpe(exercises, columnId);
   }
 
-  let columns: Column[] = block.columns.map((c) =>
-    c.clientId === columnId
-      ? { ...c, name: input.name, type, boundPercentageColumnClientId: bound }
-      : c,
+  const columns = block.columns.map((c) =>
+    c.clientId === columnId ? { ...c, name: input.name, type } : c,
   );
-  // The percentage column changed type: unbind the weight that depended on it.
-  if (old.type === "PERCENTAGE" && type !== "PERCENTAGE") {
-    for (const column of columns) {
-      if (column.boundPercentageColumnClientId === columnId) {
-        rows = makeManual(rows, column.clientId);
-      }
-    }
-    columns = columns.map((c) =>
-      c.boundPercentageColumnClientId === columnId
-        ? { ...c, boundPercentageColumnClientId: null }
-        : c,
-    );
-  }
-  return { ...block, columns, rows };
+  return { ...block, columns, exercises };
 }
 
 function removeColumn(block: Block, columnId: string): Block {
-  const target = block.columns.find((c) => c.clientId === columnId);
-  if (!target || target.type === "EXERCISE") return block;
-  let rows = block.rows.map((row) => {
-    const values = { ...row.values };
+  const partner = partnerOf(block.columns, columnId);
+  let exercises = mapSets(block.exercises, (set) => {
+    const values = { ...set.values };
     delete values[columnId];
-    return { ...row, values };
+    return { ...set, values };
   });
-  const columns = block.columns
-    .filter((c) => c.clientId !== columnId)
-    .map((column) => {
-      if (column.boundPercentageColumnClientId !== columnId) return column;
-      rows = makeManual(rows, column.clientId);
-      return { ...column, boundPercentageColumnClientId: null };
-    });
-  return { ...block, columns, rows };
+  if (partner) exercises = makeManual(exercises, partner.clientId);
+  return { ...block, columns: block.columns.filter((c) => c.clientId !== columnId), exercises };
 }
 
-function setCell(block: Block, rowIndex: number, columnId: string, cell: Cell | null): Block {
-  const weight = block.columns.find((c) => c.type === "WEIGHT");
-  return {
-    ...block,
-    rows: replaceAt(block.rows, rowIndex, (row) => {
-      const values = { ...row.values };
-      if (cell) values[columnId] = cell;
-      else delete values[columnId];
-      const next = { ...row, values };
-      // Clearing a bound percentage hands the weight back to the user.
-      return !cell && weight?.boundPercentageColumnClientId === columnId
-        ? makeManual([next], weight.clientId)[0]!
-        : next;
-    }),
-  };
+function setCell(block: Block, set: ExerciseSet, columnId: string, cell: Cell | null): ExerciseSet {
+  const values = { ...set.values };
+  const partner = partnerOf(block.columns, columnId);
+  if (partner) {
+    const old = values[columnId];
+    if (!cell) {
+      // Nothing left to calculate the other value from.
+      delete values[columnId];
+      delete values[partner.clientId];
+    } else {
+      values[columnId] = { value: cell.value, source: "manual" };
+      const unchanged = old && old.source !== "computed" && old.value === cell.value;
+      if (!unchanged) values[partner.clientId] = autoCell();
+    }
+  } else if (cell) values[columnId] = cell;
+  else if (block.columns.find((c) => c.clientId === columnId)?.type === "RPE") {
+    values[columnId] = autoCell();
+  } else delete values[columnId];
+  return { ...set, values };
 }
 
 function applyCalc(state: ProgramContent, results: CalcPreviewResult[]): ProgramContent {
@@ -184,15 +232,18 @@ function applyCalc(state: ProgramContent, results: CalcPreviewResult[]): Program
 
   const calculate = (block: Block): Block => {
     const weight = block.columns.find((c) => c.type === "WEIGHT");
+    const percentage = block.columns.find((c) => c.type === "PERCENTAGE");
     const rpe = block.columns.find((c) => c.type === "RPE");
-    const rows = block.rows.map((row) => {
-      const result = byKey.get(calcKey(block, row));
-      if (!result) return row;
-      const values = { ...row.values };
+    const calculateSet = (exercise: BlockExercise, set: ExerciseSet): ExerciseSet => {
+      const result = byKey.get(calcKey(block, exercise, set));
+      if (!result) return set;
+      const values = { ...set.values };
       const missing = result.missingOneRepMax ? { missingOneRepMax: true } : {};
       const write = (columnId: string, value: number | null) => {
         const next: Cell = { value, source: "computed", ...missing };
         const old = values[columnId];
+        // Without a 1RM, a value typed earlier is kept rather than emptied.
+        if (value === null && old && old.source !== "computed" && old.value !== null) return;
         if (
           old?.value !== next.value ||
           old.source !== "computed" ||
@@ -202,13 +253,26 @@ function applyCalc(state: ProgramContent, results: CalcPreviewResult[]): Program
           changed = true;
         }
       };
-      if (weight && result.weight !== undefined) write(weight.clientId, result.weight);
+      // Only the value that was not typed may be written.
+      const anchor = linkAnchor(block, set);
+      if (weight && anchor === "percentage" && result.weight !== undefined) {
+        write(weight.clientId, result.weight);
+      }
+      if (percentage && anchor === "weight" && result.percentage !== undefined) {
+        write(percentage.clientId, result.percentage);
+      }
       if (rpe && values[rpe.clientId]?.source === "computed" && result.rpe !== undefined) {
         write(rpe.clientId, result.rpe);
       }
-      return { ...row, values };
-    });
-    return { ...block, rows };
+      return { ...set, values };
+    };
+    return {
+      ...block,
+      exercises: block.exercises.map((exercise) => ({
+        ...exercise,
+        sets: exercise.sets.map((set) => calculateSet(exercise, set)),
+      })),
+    };
   };
 
   const weeks = state.weeks.map((week) => ({
@@ -284,8 +348,8 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
             title: action.title,
             description: action.description || null,
             notes: "",
-            columns: [{ clientId: newId(), name: "Exercise", type: "EXERCISE" }],
-            rows: [],
+            columns: [],
+            exercises: [],
           },
         ],
       }));
@@ -297,10 +361,15 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
     case "setNotes":
       return updateBlock(state, action, (block) => ({ ...block, notes: action.notes }));
     case "addColumn":
-      return updateBlock(state, action, (block) => ({
-        ...block,
-        columns: [...block.columns, { ...action.column, clientId: newId() }],
-      }));
+      return updateBlock(state, action, (block) => {
+        const column = { ...action.column, clientId: newId() };
+        return {
+          ...block,
+          columns: [...block.columns, column],
+          exercises:
+            column.type === "RPE" ? autoRpe(block.exercises, column.clientId) : block.exercises,
+        };
+      });
     case "updateColumn":
       return updateBlock(state, action, (block) =>
         updateColumn(block, action.columnId, action.column),
@@ -316,29 +385,89 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
       });
     case "removeColumn":
       return updateBlock(state, action, (block) => removeColumn(block, action.columnId));
-    case "addRow":
+    case "addExercise":
       return updateBlock(state, action, (block) => ({
         ...block,
-        rows: [...block.rows, { id: newId(), exerciseId: "", values: {} }],
+        exercises: [...block.exercises, { id: newId(), exerciseId: "", sets: [newSet(block)] }],
       }));
     case "setExercise":
+      return updateExercise(state, action, (exercise) => ({
+        ...exercise,
+        exerciseId: action.exerciseId,
+        exerciseName: action.exerciseName,
+      }));
+    case "removeExercise":
       return updateBlock(state, action, (block) => ({
         ...block,
-        rows: replaceAt(block.rows, action.row, (row) => ({
-          ...row,
-          exerciseId: action.exerciseId,
-          exerciseName: action.exerciseName,
+        exercises: removeAt(block.exercises, action.exercise),
+      }));
+    case "addSet":
+      return updateBlock(state, action, (block) => ({
+        ...block,
+        exercises: replaceAt(block.exercises, action.exercise, (exercise) => ({
+          ...exercise,
+          sets: [...exercise.sets, newSet(block)],
         })),
       }));
+    case "duplicateSet":
+      return updateExercise(state, action, (exercise) => {
+        const source = exercise.sets[action.set];
+        if (!source) return exercise;
+        const copy = { id: newId(), values: structuredClone(source.values) };
+        return { ...exercise, sets: exercise.sets.toSpliced(action.set + 1, 0, copy) };
+      });
+    case "removeSet":
+      return updateExercise(state, action, (exercise) => ({
+        ...exercise,
+        sets: removeAt(exercise.sets, action.set),
+      }));
     case "setCell":
-      return updateBlock(state, action, (block) =>
-        setCell(block, action.row, action.columnId, action.cell),
-      );
-    case "removeRow":
       return updateBlock(state, action, (block) => ({
         ...block,
-        rows: removeAt(block.rows, action.row),
+        exercises: replaceAt(block.exercises, action.exercise, (exercise) => ({
+          ...exercise,
+          sets: replaceAt(exercise.sets, action.set, (set) =>
+            setCell(block, set, action.columnId, action.cell),
+          ),
+        })),
       }));
+    case "moveWeek": {
+      const weeks = moved(state.weeks, action);
+      return weeks === state.weeks ? state : { ...state, weeks };
+    }
+    case "moveDay": {
+      const week = state.weeks[action.week];
+      const days = week && moved(week.days, action);
+      if (!week || !days || days === week.days) return state;
+      // Weekdays stay where they are; the day contents move between them (FR-010).
+      const kept = days.map((day, i) => ({ ...day, weekday: week.days[i]!.weekday }));
+      return { ...state, weeks: replaceAt(state.weeks, action.week, (w) => ({ ...w, days: kept })) };
+    }
+    case "moveBlock": {
+      const blocks = state.weeks[action.week]?.days[action.day]?.blocks;
+      if (!blocks || moved(blocks, action) === blocks) return state;
+      return updateDay(state, action.week, action.day, (day) => ({
+        ...day,
+        blocks: moved(day.blocks, action),
+      }));
+    }
+    case "moveExercise": {
+      const list = state.weeks[action.week]?.days[action.day]?.blocks[action.block]?.exercises;
+      if (!list || moved(list, action) === list) return state;
+      return updateBlock(state, action, (block) => ({
+        ...block,
+        exercises: moved(block.exercises, action),
+      }));
+    }
+    case "moveSet": {
+      const block = state.weeks[action.week]?.days[action.day]?.blocks[action.block];
+      const sets = block?.exercises[action.exercise]?.sets;
+      if (!sets || moved(sets, action) === sets) return state;
+      return updateExercise(state, action, (exercise) => ({
+        ...exercise,
+        sets: moved(exercise.sets, action),
+      }));
+    }
     case "setOneRepMax": {
       const others = state.oneRepMaxes.filter(
         (orm) => orm.exerciseId !== action.oneRepMax.exerciseId,

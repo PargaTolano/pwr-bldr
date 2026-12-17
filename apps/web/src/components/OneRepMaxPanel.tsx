@@ -23,8 +23,8 @@ export interface ExerciseRef {
 /** Every exercise the program uses or has a 1RM for. */
 function programExercises(program: ProgramContent): ExerciseRef[] {
   const names = new Map<string, string>();
-  const rows = program.weeks.flatMap((w) => w.days).flatMap((d) => d.blocks).flatMap((b) => b.rows);
-  for (const item of [...rows, ...program.oneRepMaxes]) {
+  const used = program.weeks.flatMap((w) => w.days).flatMap((d) => d.blocks).flatMap((b) => b.exercises);
+  for (const item of [...used, ...program.oneRepMaxes]) {
     if (item.exerciseId) names.set(item.exerciseId, item.exerciseName ?? item.exerciseId);
   }
   return [...names]

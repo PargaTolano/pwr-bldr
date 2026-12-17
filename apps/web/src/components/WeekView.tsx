@@ -2,7 +2,8 @@ import type { ProgramContent, Week } from "@pwr-bldr/shared";
 import { useState } from "react";
 import { AddDayDialog, weekdaysAfter } from "./AddDayDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { DayCard, type PageEditing } from "./DayCard";
+import { dayLabel, DayCard, type PageEditing } from "./DayCard";
+import { type Sort, SortableList } from "./SortableList";
 import { Button } from "./ui/button";
 
 interface Props {
@@ -10,9 +11,10 @@ interface Props {
   week: Week;
   index: number;
   editing?: PageEditing;
+  sort?: Sort;
 }
 
-export function WeekView({ program, week, index, editing }: Props) {
+export function WeekView({ program, week, index, editing, sort }: Props) {
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState(false);
   const useWeekdays = program.dayLabeling === "WEEKDAYS";
@@ -20,9 +22,12 @@ export function WeekView({ program, week, index, editing }: Props) {
   const title = `Week ${index + 1}`;
 
   return (
-    <section aria-label={title} className="space-y-4">
+    <section ref={sort?.ref} style={sort?.style} aria-label={title} className="space-y-4">
       <div className="flex items-center justify-between border-b border-border pb-1">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <div className="flex items-center gap-1">
+          {sort?.handle}
+          <h2 className="text-lg font-semibold">{title}</h2>
+        </div>
         {editing && (
           <Button size="sm" variant="ghost" aria-label={`Remove ${title}`} onClick={() => setRemoving(true)}>
             Remove week
@@ -30,9 +35,15 @@ export function WeekView({ program, week, index, editing }: Props) {
         )}
       </div>
       {week.days.length === 0 && <p className="text-sm text-muted-foreground">No days yet.</p>}
-      {week.days.map((day, d) => (
-        <DayCard key={day.id ?? d} program={program} day={day} week={index} index={d} editing={editing} />
-      ))}
+      <SortableList
+        items={week.days}
+        onMove={editing ? (from, to) => editing.dispatch({ type: "moveDay", week: index, from, to }) : undefined}
+        label={(day, d) => dayLabel(program, day, d)}
+      >
+        {(day, d, daySort) => (
+          <DayCard program={program} day={day} week={index} index={d} editing={editing} sort={daySort} />
+        )}
+      </SortableList>
       {editing && (
         <div className="space-y-1">
           <Button size="sm" variant="outline" disabled={full} onClick={() => setAdding(true)}>

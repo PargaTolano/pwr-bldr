@@ -1,10 +1,12 @@
 <!--
 Sync Impact Report
-- Version change: (blank template) → 1.0.0
-- Modified principles: none (initial adoption; source: CONSTITUTION.md)
-- Added sections: Core Principles (I–V), Domain Rules (R-01–R-19), Technology Stack,
-  Code Structure and Style, Error Handling and Validation, AI Agent Behavior (SDD), Governance
+- Version change: 1.0.0 → 1.1.0 (MINOR: materially expands technology guidance)
+- Modified principles: none
+- Modified sections: Technology Stack (File storage: "None" → local storage in /uploads)
+- Added sections: none
 - Removed sections: none
+- Rationale: exercise image uploads need server-side files; no bucket or media server exists
+- Follow-up: root CONSTITUTION.md still says "File storage: None" (not edited by this command)
 - Deferred TODOs: none
 -->
 # pwr-bldr Constitution
@@ -80,7 +82,9 @@ These rules are immutable. The AI agent MUST follow them strictly.
 - **Language:** TypeScript for all code, in strict mode. Zod validates all external input.
 - **Monorepo tooling:** pnpm workspaces. No build orchestrator is used.
 - **Authentication:** Email and password.
-- **File storage:** None.
+- **File storage:** Local files only, in the `/uploads` directory of the server. The directory and
+  its persistence MUST be provided by the Docker Compose setup (R-01). Cloud storage and other
+  external storage services MUST NOT be used.
 - **Container orchestration:** Docker Compose.
 
 ## Code Structure and Style
@@ -206,4 +210,4 @@ for AI agents: they MUST NOT be altered, relaxed or worked around by implementat
 - **Pending revisits:** R-12 awaits a legally reviewed rule; R-14 MUST be revisited when the
   authentication system is extended.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
+**Version**: 1.1.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-16

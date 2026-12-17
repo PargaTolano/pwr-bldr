@@ -9,13 +9,18 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  // Uploads send FormData: the browser sets its content type, and the API wants the header.
+  const form = body instanceof FormData;
+  const headers: Record<string, string> = form
+    ? { "X-Requested-With": "pwr-bldr" }
+    : { "Content-Type": "application/json" };
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
       credentials: "include",
-      headers: method === "GET" ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: method === "GET" ? undefined : headers,
+      body: form ? body : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0);

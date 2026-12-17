@@ -1,10 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
 import { estimateOneRepMax } from "../../lib/calc/oneRepMax";
-import { notFound } from "../../middleware/errorHandler";
+import { badRequest, notFound } from "../../middleware/errorHandler";
 import { userId } from "../../middleware/requireAuth";
+import { exerciseUpload } from "../../middleware/upload";
 import {
   calcPreviewInput,
+  createExerciseInput,
   createProgramInput,
   exerciseSearchQuery,
   oneRepMaxInput,
@@ -16,6 +18,20 @@ const programId = (value: unknown): string => {
   const parsed = z.uuid().safeParse(value);
   if (!parsed.success) throw notFound("Program not found.");
   return parsed.data;
+};
+
+const exerciseId = (value: unknown): string => {
+  const parsed = z.uuid().safeParse(value);
+  if (!parsed.success) throw notFound(service.EXERCISE_NOT_FOUND);
+  return parsed.data;
+};
+
+const json = (text: unknown): unknown => {
+  try {
+    return JSON.parse(String(text));
+  } catch {
+    throw badRequest("The request could not be read.");
+  }
 };
 
 export const programsRouter = Router();
@@ -55,9 +71,23 @@ programsRouter.post("/calc/preview", (req, res) => {
 
 programsRouter.get("/exercises", async (req, res) => {
   const { query, limit } = exerciseSearchQuery.parse(req.query);
-  res.json(await service.searchExercises(query, limit));
+  res.json(await service.searchExercises(userId(req), query, limit));
 });
 
 programsRouter.get("/exercises/:id", async (req, res) => {
-  res.json(await service.getExercise(req.params.id));
+  res.json(await service.getExercise(userId(req), exerciseId(req.params.id)));
+});
+
+programsRouter.post("/exercises", exerciseUpload, async (req, res) => {
+  const input = createExerciseInput.parse(json(req.body?.data));
+  const files = Array.isArray(req.files) ? req.files.map((file) => file.buffer) : [];
+  res.status(201).json(await service.createExercise(userId(req), input, files));
+});
+
+programsRouter.get("/uploads/exercises/:exerciseId/:file", async (req, res, next) => {
+  const file = String(req.params.file);
+  const root = await service.findExerciseImage(userId(req), exerciseId(req.params.exerciseId), file);
+  res.sendFile(file, { root, headers: { "X-Content-Type-Options": "nosniff" } }, (error) => {
+    if (error) next(res.headersSent ? error : notFound());
+  });
 });

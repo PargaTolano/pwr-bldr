@@ -1,46 +1,84 @@
+import type { BlockExercise } from "@pwr-bldr/shared";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { mockApi, openEditor, PID, renderAt, session, uid, withRows } from "./helpers";
+import { mockApi, openEditor, PID, renderAt, session, SQUAT, uid, withExercises } from "./helpers";
 
-const rows = (rpe: number) => [
-  { id: uid(30), exerciseId: "Barbell_Squat", exerciseName: "Barbell Squat", values: { [uid(5)]: { value: rpe, source: "manual" as const } } },
+const squat = (...rpes: number[]): BlockExercise[] => [
+  {
+    id: uid(30),
+    exerciseId: SQUAT,
+    exerciseName: "Barbell Squat",
+    sets: rpes.map((value, i) => ({ id: uid(40 + i), values: { [uid(5)]: { value, source: "manual" as const } } })),
+  },
 ];
+const button = (name: string) => screen.getByRole("button", { name });
+const rpe = (set: number) => screen.getByLabelText(`RPE, Barbell Squat, set ${set}`);
 
-describe("block table", () => {
+describe("set tables", () => {
   it("shows RPE with @, the unit in the header, and is read-only in view mode", async () => {
-    mockApi({ ...session, [`GET /programs/${PID}`]: () => ({ body: withRows(rows(7.5)) }) });
+    mockApi({ ...session, [`GET /programs/${PID}`]: () => ({ body: withExercises(squat(7.5)) }) });
     renderAt(`/programs/${PID}`);
     expect(await screen.findByText("@7.5")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Weight (kg)" })).toBeInTheDocument();
     expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add row" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Add|Duplicate|Delete|Drag/ })).not.toBeInTheDocument();
   });
 
   it("shows lbs for imperial programs", async () => {
-    mockApi({ ...session, [`GET /programs/${PID}`]: () => ({ body: withRows(rows(8), { unitSystem: "IMPERIAL" }) }) });
+    mockApi({ ...session, [`GET /programs/${PID}`]: () => ({ body: withExercises(squat(8), { unitSystem: "IMPERIAL" }) }) });
     renderAt(`/programs/${PID}`);
     expect(await screen.findByRole("columnheader", { name: "Weight (lbs)" })).toBeInTheDocument();
   });
 
   it("highlights invalid cells and blocks Save", async () => {
-    const { user } = await openEditor(withRows(rows(8)));
-    const input = screen.getByLabelText("RPE, row 1");
-    await user.clear(input);
-    await user.type(input, "11");
+    const { user } = await openEditor(withExercises(squat(8)));
+    await user.clear(rpe(1));
+    await user.type(rpe(1), "11");
     expect(screen.getByText("RPE must be 1 to 10, in steps of 0.5.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(button("Save")).toBeDisabled();
   });
 
-  it("requires an exercise on a new row", async () => {
-    const { user } = await openEditor(withRows([]));
-    await user.click(screen.getByRole("button", { name: "Add row" }));
+  it("gives a new exercise one empty set and requires an exercise", async () => {
+    const { user } = await openEditor(withExercises([]));
+    await user.click(button("Add exercise"));
+    expect(screen.getByRole("button", { name: "Duplicate set 1 of new exercise" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Duplicate set 2 of new exercise" })).not.toBeInTheDocument();
     expect(screen.getByText("Choose an exercise.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(button("Save")).toBeDisabled();
+  });
+
+  it("adds, duplicates and deletes sets, renumbering them", async () => {
+    const { user } = await openEditor(withExercises(squat(7, 9)));
+    await user.click(button("Duplicate set 1 of Barbell Squat"));
+    expect(rpe(2)).toHaveValue(7);
+    expect(rpe(3)).toHaveValue(9);
+    await user.clear(rpe(2));
+    await user.type(rpe(2), "8");
+    expect(rpe(1)).toHaveValue(7);
+    await user.click(button("Delete set 1 of Barbell Squat"));
+    expect(rpe(1)).toHaveValue(8);
+    expect(rpe(2)).toHaveValue(9);
+    await user.click(button("Add set to Barbell Squat"));
+    expect(rpe(3)).toHaveValue(null);
+    for (const set of [3, 2, 1]) await user.click(button(`Delete set ${set} of Barbell Squat`));
+    expect(screen.getByText("No sets yet.")).toBeInTheDocument();
+    expect(button("Save")).toBeEnabled();
+  });
+
+  it("adds a column to every set table", async () => {
+    const two = [...squat(8), { id: uid(31), exerciseId: uid(902), exerciseName: "Plank", sets: [{ id: uid(50), values: {} }] }];
+    const { user } = await openEditor(withExercises(two));
+    expect(screen.queryByRole("columnheader", { name: "RIR" })).not.toBeInTheDocument();
+    await user.click(button("Add column"));
+    const dialog = screen.getByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Column name"), "RIR");
+    await user.click(within(dialog).getByRole("button", { name: "Add column" }));
+    expect(await screen.findAllByRole("columnheader", { name: "RIR" })).toHaveLength(2);
   });
 
   it("rejects a duplicate column name", async () => {
-    const { user } = await openEditor(withRows([]));
-    await user.click(screen.getByRole("button", { name: "Add column" }));
+    const { user } = await openEditor(withExercises([]));
+    await user.click(button("Add column"));
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText("Column name"), "reps");
     await user.click(within(dialog).getByRole("button", { name: "Add column" }));
@@ -48,11 +86,11 @@ describe("block table", () => {
   });
 
   it("disables exercises already in the block", async () => {
-    const { user } = await openEditor(withRows(rows(8)), {
-      "GET /exercises": () => ({ body: [{ id: "Barbell_Squat", name: "Barbell Squat", equipment: "barbell" }] }),
+    const { user } = await openEditor(withExercises(squat(8)), {
+      "GET /exercises": () => ({ body: [{ id: SQUAT, name: "Barbell Squat", equipment: "barbell", custom: false }] }),
     });
-    await user.click(screen.getByRole("button", { name: "Add row" }));
-    await user.click(screen.getByRole("button", { name: "Choose exercise" }));
+    await user.click(button("Add exercise"));
+    await user.click(button("Choose exercise"));
     expect(await screen.findByRole("button", { name: /already in this block/ })).toBeDisabled();
   });
 });
