@@ -36,10 +36,10 @@ async function seed(sets: number) {
 }
 
 /** Prisma runs a migration file as one transaction. */
-async function migrate() {
+async function migrate(name = "0002_sets_custom_exercises") {
   await client.query("BEGIN");
   try {
-    await client.query(sql("0002_sets_custom_exercises"));
+    await client.query(sql(name));
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -83,5 +83,35 @@ describe("migration 0002", () => {
     await seed(101);
     await expect(migrate()).rejects.toThrow(ids.rowA);
     expect(await query(`SELECT count(*)::int AS n FROM "Row"`)).toEqual([{ n: 2 }]);
+  });
+});
+
+describe("migration 0004", () => {
+  it("adds feedback fields with defaults and keeps one active share per recipient", async () => {
+    await seed(2);
+    await migrate();
+    await migrate("0003_linked_weight_percentage");
+    await client.query(`UPDATE "Program" SET "version" = 5`);
+    await migrate("0004_sharing_feedback");
+
+    const sets = await query(`SELECT "status", "notes", "performed", "feedbackMeta" FROM "ExerciseSet"`);
+    expect(sets.length).toBeGreaterThan(0);
+    for (const set of sets) {
+      expect(set).toEqual({ status: "PENDING", notes: "", performed: {}, feedbackMeta: {} });
+    }
+    const columns = await query(`SELECT "feedbackable" FROM "Column"`);
+    expect(columns.every((c) => c.feedbackable === false)).toBe(true);
+    expect(await query(`SELECT "version", "editVersion" FROM "Program"`)).toEqual([{ version: 5, editVersion: 5 }]);
+
+    const recipient = randomUUID();
+    await client.query(`INSERT INTO "User" VALUES ($1, 'r@example.com', 'x', now(), now(), NULL)`, [recipient]);
+    const share = (revoked: boolean) =>
+      client.query(
+        `INSERT INTO "ProgramShare" ("id","programId","recipientId","sharedById","level","revokedAt") VALUES ($1,$2,$3,$4,'FULL',$5)`,
+        [randomUUID(), ids.program, recipient, ids.user, revoked ? new Date() : null],
+      );
+    await share(true);
+    await share(false);
+    await expect(share(false)).rejects.toThrow(/ProgramShare_active_key/);
   });
 });

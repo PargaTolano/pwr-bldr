@@ -5,8 +5,10 @@ import { logger } from "./middleware/logger";
 import { requireAuth } from "./middleware/requireAuth";
 import { requireJson } from "./middleware/requireJson";
 import { createSession } from "./middleware/session";
+import { coachingRouter } from "./modules/coaching/routes";
 import { historyRouter } from "./modules/history/routes";
 import { programsRouter } from "./modules/programs/routes";
+import { sharesRouter } from "./modules/shares/routes";
 import { authRouter } from "./modules/users/routes";
 
 export function createApp() {
@@ -30,6 +32,8 @@ export function createApp() {
   );
   api.use(programsRouter);
   api.use(historyRouter);
+  api.use(sharesRouter);
+  api.use(coachingRouter);
   app.use("/api", api);
 
   app.use(() => {

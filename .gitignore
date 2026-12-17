@@ -10,3 +10,5 @@ prisma/generated/
 .DS_Store
 .vscode/
 .idea/
+TODO.md
+*backup.sql

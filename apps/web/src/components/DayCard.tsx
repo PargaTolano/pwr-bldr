@@ -1,6 +1,6 @@
 import { type Day, type ProgramContent, type Weekday, WEEKDAYS } from "@pwr-bldr/shared";
-import { useState } from "react";
-import type { DraftAction } from "../lib/draftReducer";
+import { useId, useState } from "react";
+import { type DraftAction, LIMITS, nextFreeWeekday } from "../lib/draftReducer";
 import type { Errors } from "../lib/validation";
 import { AddBlockDialog } from "./AddBlockDialog";
 import { WEEKDAY_NAMES } from "./AddDayDialog";
@@ -38,6 +38,10 @@ export function DayCard({ program, day, week, index, editing, sort }: Props) {
   const rest = day.type === "REST";
 
   const toRest = () => editing?.dispatch({ type: "setDayType", week, day: index, dayType: "REST" });
+  const days = program.weeks[week]?.days ?? [];
+  const noWeekday = useWeekdays && nextFreeWeekday(days, index) === null;
+  const cannotDuplicate = noWeekday || days.length >= LIMITS.days;
+  const reasonId = useId();
 
   return (
     <section ref={sort?.ref} style={sort?.style} aria-label={label} className="space-y-3 border-l-2 border-border pl-4">
@@ -74,6 +78,21 @@ export function DayCard({ program, day, week, index, editing, sort }: Props) {
             >
               {rest ? "Make training day" : "Make rest day"}
             </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={`Duplicate ${label}`}
+              aria-describedby={cannotDuplicate ? reasonId : undefined}
+              disabled={cannotDuplicate}
+              onClick={() => editing.dispatch({ type: "duplicateDay", week, day: index })}
+            >
+              Duplicate day
+            </Button>
+            {cannotDuplicate && (
+              <span id={reasonId} className="text-xs text-muted-foreground">
+                {noWeekday ? "This week has no free weekday after this day." : "This week is full."}
+              </span>
+            )}
             <Button size="sm" variant="ghost" aria-label={`Remove ${label}`} onClick={() => setConfirm("remove")}>
               Remove day
             </Button>
@@ -99,6 +118,7 @@ export function DayCard({ program, day, week, index, editing, sort }: Props) {
                 ...editing,
                 at: { week, day: index, block: b },
                 path: `${path}blocks.${b}.`,
+                dayBlocks: day.blocks.length,
               }
             }
           />

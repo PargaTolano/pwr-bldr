@@ -1,10 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type Block, COLUMN_TYPES, type Column, type ColumnType, columnSchema } from "@pwr-bldr/shared";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { type ColumnInput, keepsValue } from "../lib/draftReducer";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Button } from "./ui/button";
+import { Checkbox } from "./ui/checkbox";
+import { Label } from "./ui/label";
 import { Modal } from "./Modal";
 import { Field } from "./Field";
 import { Input } from "./ui/input";
@@ -33,7 +35,7 @@ export function ColumnDialog({ block, column, onClose, onSubmit }: Props) {
   const takenNames = new Set(others.map((c) => c.name.trim().toLowerCase()));
   const [pending, setPending] = useState<ColumnInput | null>(null);
 
-  const schema = columnSchema.pick({ name: true, type: true }).extend({
+  const schema = columnSchema.pick({ name: true, type: true, feedbackable: true }).extend({
     name: columnSchema.shape.name.refine(
       (name) => !takenNames.has(name.toLowerCase()),
       "Column names must be unique in the block.",
@@ -41,7 +43,11 @@ export function ColumnDialog({ block, column, onClose, onSubmit }: Props) {
   });
   const form = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { name: column?.name ?? "", type: column?.type ?? types[0] ?? "REPS" },
+    defaultValues: {
+      name: column?.name ?? "",
+      type: column?.type ?? types[0] ?? "REPS",
+      feedbackable: column?.feedbackable ?? false,
+    },
   });
 
   const finish = (input: ColumnInput) => {
@@ -79,6 +85,26 @@ export function ColumnDialog({ block, column, onClose, onSubmit }: Props) {
             </NativeSelect>
           )}
         </Field>
+        <Controller
+          control={form.control}
+          name="feedbackable"
+          render={({ field }) => (
+            <div className="flex items-start gap-2">
+              <Checkbox
+                id="column-feedbackable"
+                checked={!!field.value}
+                onCheckedChange={(checked) => field.onChange(checked === true)}
+                aria-describedby="column-feedbackable-hint"
+              />
+              <div className="space-y-0.5">
+                <Label htmlFor="column-feedbackable">Feedbackable</Label>
+                <p id="column-feedbackable-hint" className="text-xs text-muted-foreground">
+                  Trainees can record what they performed in this column.
+                </p>
+              </div>
+            </div>
+          )}
+        />
         <Button type="submit">{column ? "Apply" : "Add column"}</Button>
       </form>
       <ConfirmDialog

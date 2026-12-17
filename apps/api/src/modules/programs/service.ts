@@ -10,7 +10,16 @@ import {
   removeExerciseImages,
   saveExerciseImages,
 } from "../../lib/uploads/images";
-import { badRequest, conflict, notFound, toFieldErrors } from "../../middleware/errorHandler";
+import {
+  CAN_COPY,
+  CAN_EDIT,
+  CAN_FEEDBACK,
+  getProgramAccess,
+  OWNER_ONLY,
+  PROGRAM_NOT_FOUND,
+  requireRole,
+} from "../../lib/access/programAccess";
+import { badRequest, conflict, forbidden, notFound, toFieldErrors } from "../../middleware/errorHandler";
 import { IMAGE_MESSAGE } from "../../middleware/upload";
 import { appendHistory } from "../history/service";
 import {
@@ -20,6 +29,11 @@ import {
   type CreateExerciseInput,
   type CreateProgramInput,
   type ExerciseDetail,
+  type ExerciseSet,
+  type FeedbackInput,
+  feedbackFields,
+  feedbackKey,
+  performedError,
   type ExerciseSummary,
   type Program,
   type ProgramContent,
@@ -29,32 +43,80 @@ import {
 } from "./schema";
 import { exerciseSlug } from "./schema";
 
-const PROGRAM_NOT_FOUND = "Program not found.";
 export const EXERCISE_NOT_FOUND = "Exercise not found.";
 const CHECK_FIELDS = "Please check the highlighted fields.";
+const NOTES_ONLY_ATTEMPTED = "Set notes are only for attempted sets.";
 
-const owned = (userId: string, id: string) => ({ id, ownerId: userId, deletedAt: null });
-/** The catalog a user can see: seeded exercises plus their own. */
+/** Per-field bookkeeping for R-18 (research R5). Never part of snapshots or responses. */
+export type FeedbackMeta = Record<string, { version: number; byTrainee: boolean }>;
+type StoredContent = Omit<ProgramContent, "access">;
+
+/** The catalog a user can find in search: seeded exercises plus their own. */
 const visibleTo = (userId: string) => ({ OR: [{ createdById: null }, { createdById: userId }] });
+/** Programs a user can open: owned, or reached through an active share. */
+const openableBy = (userId: string): Prisma.ProgramWhereInput => ({
+  deletedAt: null,
+  OR: [{ ownerId: userId }, { shares: { some: { recipientId: userId, revokedAt: null } } }],
+});
+const usedIn = (program: Prisma.ProgramWhereInput): Prisma.ExerciseWhereInput[] => [
+  { blockExercises: { some: { block: { day: { week: { program } } } } } },
+  { oneRepMaxes: { some: { program } } },
+];
+const setsOf = (programId: string): Prisma.ExerciseSetWhereInput => ({
+  blockExercise: { block: { day: { week: { programId } } } },
+});
 
 export async function listPrograms(userId: string): Promise<ProgramListItem[]> {
-  const programs = await prisma.program.findMany({
-    where: { ownerId: userId, deletedAt: null },
-    orderBy: { updatedAt: "desc" },
-  });
-  return programs.map((p) => ({
-    id: p.id,
-    name: p.name,
-    unitSystem: p.unitSystem,
-    trainee: null,
-    coach: null,
-    updatedAt: p.updatedAt.toISOString(),
-  }));
+  const activeTrainee = { where: { revokedAt: null, level: "TRAINEE" as const } };
+  const [owned, shared] = await Promise.all([
+    prisma.program.findMany({
+      where: { ownerId: userId, deletedAt: null },
+      include: {
+        owner: { select: { email: true } },
+        shares: { ...activeTrainee, include: { recipient: { select: { email: true } } } },
+      },
+    }),
+    prisma.programShare.findMany({
+      where: { recipientId: userId, revokedAt: null, program: { deletedAt: null } },
+      include: {
+        recipient: { select: { email: true } },
+        program: { include: { owner: { select: { email: true } } } },
+      },
+    }),
+  ]);
+  const items: ProgramListItem[] = [
+    ...owned.map((p): ProgramListItem => {
+      const coaching = p.shares[0];
+      return {
+        id: p.id,
+        name: p.name,
+        unitSystem: p.unitSystem,
+        relation: coaching ? "COACHED" : "OWNED",
+        level: null,
+        trainee: coaching?.recipient.email ?? null,
+        coach: coaching ? p.owner.email : null,
+        updatedAt: p.updatedAt.toISOString(),
+      };
+    }),
+    ...shared.map(
+      (share): ProgramListItem => ({
+        id: share.program.id,
+        name: share.program.name,
+        unitSystem: share.program.unitSystem,
+        relation: "SHARED",
+        level: share.level,
+        trainee: share.level === "TRAINEE" ? share.recipient.email : null,
+        coach: share.level === "TRAINEE" ? share.program.owner.email : null,
+        updatedAt: share.program.updatedAt.toISOString(),
+      }),
+    ),
+  ];
+  return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 const byPosition = { orderBy: { position: "asc" } } as const;
 
-async function loadContent(tx: Tx, where: Prisma.ProgramWhereInput): Promise<ProgramContent> {
+export async function loadContent(tx: Tx, where: Prisma.ProgramWhereInput): Promise<StoredContent> {
   const program = await tx.program.findFirst({
     where,
     include: {
@@ -89,6 +151,7 @@ async function loadContent(tx: Tx, where: Prisma.ProgramWhereInput): Promise<Pro
   return {
     id: program.id,
     version: program.version,
+    editVersion: program.editVersion,
     createdAt: program.createdAt.toISOString(),
     updatedAt: program.updatedAt.toISOString(),
     name: program.name,
@@ -117,12 +180,19 @@ async function loadContent(tx: Tx, where: Prisma.ProgramWhereInput): Promise<Pro
             id: column.id,
             name: column.name,
             type: column.type,
+            feedbackable: column.feedbackable,
           })),
           exercises: block.exercises.map((entry) => ({
             id: entry.id,
             exerciseId: entry.exerciseId,
             exerciseName: entry.exercise.name,
-            sets: entry.sets.map((set) => ({ id: set.id, values: set.values as Record<string, Cell> })),
+            sets: entry.sets.map((set) => ({
+              id: set.id,
+              values: set.values as Record<string, Cell>,
+              status: set.status,
+              notes: set.notes,
+              performed: set.performed as Record<string, number>,
+            })),
           })),
         })),
       })),
@@ -131,48 +201,67 @@ async function loadContent(tx: Tx, where: Prisma.ProgramWhereInput): Promise<Pro
 }
 
 /** The content fields recorded in history: no display names, ids of the program or timestamps. */
-function toSnapshot(content: ProgramContent) {
+export function toSnapshot(content: Program) {
   return {
     name: content.name,
     unitSystem: content.unitSystem,
     dayLabeling: content.dayLabeling,
     oneRepMaxes: content.oneRepMaxes.map(({ exerciseName: _, ...orm }) => orm),
     weeks: content.weeks.map((week) => ({
-      ...week,
+      id: week.id,
       days: week.days.map((day) => ({
         ...day,
         blocks: day.blocks.map((block) => ({
           ...block,
-          exercises: block.exercises.map(({ exerciseName: _, ...entry }) => entry),
+          columns: block.columns.map((column) => ({
+            ...column,
+            feedbackable: column.feedbackable ?? false,
+          })),
+          exercises: block.exercises.map(({ exerciseName: _, ...entry }) => ({
+            ...entry,
+            sets: entry.sets.map((set) => ({
+              ...set,
+              status: set.status ?? "PENDING",
+              notes: set.notes ?? "",
+              performed: set.performed ?? {},
+            })),
+          })),
         })),
       })),
     })),
   };
 }
 
-export function getProgram(userId: string, id: string): Promise<ProgramContent> {
-  return loadContent(prisma, owned(userId, id));
+export async function getProgram(userId: string, id: string): Promise<ProgramContent> {
+  const access = await getProgramAccess(prisma, userId, id);
+  const content = await loadContent(prisma, { id });
+  return { ...content, access: { role: access.role, coach: access.coach, trainee: access.trainee } };
 }
+
+const ownerAccess = { role: "OWNER" as const, coach: null, trainee: null };
 
 export function createProgram(userId: string, input: CreateProgramInput): Promise<ProgramContent> {
   return prisma.$transaction(async (tx) => {
     const { id } = await tx.program.create({ data: { ...input, ownerId: userId } });
-    const content = await loadContent(tx, owned(userId, id));
+    const content = await loadContent(tx, { id });
     await appendHistory(tx, id, userId, toSnapshot(content));
-    return content;
+    return { ...content, access: ownerAccess };
   });
 }
 
 /** Logical deletion only (R-10). */
 export async function deleteProgram(userId: string, id: string): Promise<void> {
-  const { count } = await prisma.program.updateMany({
-    where: owned(userId, id),
-    data: { deletedAt: new Date() },
-  });
-  if (count === 0) throw notFound(PROGRAM_NOT_FOUND);
+  requireRole(await getProgramAccess(prisma, userId, id), OWNER_ONLY);
+  await prisma.program.update({ where: { id }, data: { deletedAt: new Date() } });
 }
 
-async function assertExercisesExist(tx: Tx, userId: string, program: Program): Promise<void> {
+/** An exercise may be used if it can be found in search or the stored program already uses it. */
+async function assertExercisesExist(
+  tx: Tx,
+  userId: string,
+  programId: string,
+  program: Program,
+): Promise<void> {
   const uses: { id: string; path: string }[] = program.oneRepMaxes.map((orm, i) => ({
     id: orm.exerciseId,
     path: `program.oneRepMaxes.${i}.exerciseId`,
@@ -190,7 +279,10 @@ async function assertExercisesExist(tx: Tx, userId: string, program: Program): P
     ),
   );
   const found = await tx.exercise.findMany({
-    where: { id: { in: uses.map((use) => use.id) }, ...visibleTo(userId) },
+    where: {
+      id: { in: uses.map((use) => use.id) },
+      OR: [...visibleTo(userId).OR, ...usedIn({ id: programId })],
+    },
     select: { id: true },
   });
   const known = new Set(found.map((exercise) => exercise.id));
@@ -203,8 +295,45 @@ async function assertExercisesExist(tx: Tx, userId: string, program: Program): P
   }
 }
 
+/** Gives every item without an id one, so several writes of the same tree keep their ids. */
+function withIds(program: Program): Program {
+  return {
+    ...program,
+    weeks: program.weeks.map((week) => ({
+      ...week,
+      id: week.id ?? randomUUID(),
+      days: week.days.map((day) => ({
+        ...day,
+        id: day.id ?? randomUUID(),
+        blocks: day.blocks.map((block) => ({
+          ...block,
+          id: block.id ?? randomUUID(),
+          exercises: block.exercises.map((entry) => ({
+            ...entry,
+            id: entry.id ?? randomUUID(),
+            sets: entry.sets.map((set) => ({ ...set, id: set.id ?? randomUUID() })),
+          })),
+        })),
+      })),
+    })),
+  };
+}
+
+async function loadMeta(tx: Tx, programId: string): Promise<Map<string, FeedbackMeta>> {
+  const sets = await tx.exerciseSet.findMany({
+    where: setsOf(programId),
+    select: { id: true, feedbackMeta: true },
+  });
+  return new Map(sets.map((set) => [set.id, set.feedbackMeta as FeedbackMeta]));
+}
+
 /** Replaces the whole tree. Positions come from array order. */
-async function writeTree(tx: Tx, programId: string, program: Program): Promise<void> {
+async function writeTree(
+  tx: Tx,
+  programId: string,
+  program: Program,
+  meta: Map<string, FeedbackMeta> = new Map(),
+): Promise<void> {
   await tx.week.deleteMany({ where: { programId } });
   await tx.programOneRepMax.deleteMany({ where: { programId } });
 
@@ -237,6 +366,7 @@ async function writeTree(tx: Tx, programId: string, program: Program): Promise<v
           description: block.description || null,
           notes: block.notes,
         });
+        const columnIds = new Set(block.columns.map((column) => column.clientId));
         block.columns.forEach((column, position) =>
           columns.push({
             id: column.clientId,
@@ -244,19 +374,29 @@ async function writeTree(tx: Tx, programId: string, program: Program): Promise<v
             position,
             name: column.name,
             type: column.type,
+            feedbackable: column.feedbackable ?? false,
           }),
         );
         block.exercises.forEach((entry, position) => {
           const blockExerciseId = entry.id ?? randomUUID();
           exercises.push({ id: blockExerciseId, blockId, position, exerciseId: entry.exerciseId });
-          entry.sets.forEach((set, setPosition) =>
+          entry.sets.forEach((set, setPosition) => {
+            const id = set.id ?? randomUUID();
+            // Performed values of deleted columns go with them.
+            const performed = Object.fromEntries(
+              Object.entries(set.performed ?? {}).filter(([columnId]) => columnIds.has(columnId)),
+            );
             sets.push({
-              id: set.id ?? randomUUID(),
+              id,
               blockExerciseId,
               position: setPosition,
               values: set.values as Prisma.InputJsonValue,
-            }),
-          );
+              status: set.status ?? "PENDING",
+              notes: set.notes ?? "",
+              performed,
+              feedbackMeta: (meta.get(id) ?? {}) as Prisma.InputJsonValue,
+            });
+          });
         });
       });
     });
@@ -279,6 +419,122 @@ async function writeTree(tx: Tx, programId: string, program: Program): Promise<v
   });
 }
 
+/** Locks the program row so versions and history stay linear. */
+const lockProgram = (tx: Tx, id: string) =>
+  tx.$queryRaw`SELECT id FROM "Program" WHERE id = ${id}::uuid FOR UPDATE`;
+
+async function bumpAndRecord(
+  tx: Tx,
+  programId: string,
+  ownerId: string,
+  data: { edit: boolean; touch: boolean },
+): Promise<StoredContent> {
+  await tx.program.update({
+    where: { id: programId },
+    data: {
+      version: { increment: 1 },
+      ...(data.edit ? { editVersion: { increment: 1 } } : {}),
+      ...(data.touch ? { updatedAt: new Date() } : {}),
+    },
+  });
+  const content = await loadContent(tx, { id: programId });
+  await appendHistory(tx, programId, ownerId, toSnapshot(content));
+  return content;
+}
+
+const getField = (set: ExerciseSet, field: string): unknown => feedbackFields(set)[field];
+
+function setField(set: ExerciseSet, field: string, value: unknown): ExerciseSet {
+  if (field === "status") return { ...set, status: value as ExerciseSet["status"] };
+  if (field === "notes") return { ...set, notes: value as string };
+  const columnId = field.slice("performed.".length);
+  const performed = { ...set.performed };
+  if (value === undefined || value === null) delete performed[columnId];
+  else performed[columnId] = value as number;
+  return { ...set, performed };
+}
+
+interface StoredSet {
+  set: ExerciseSet;
+  meta: FeedbackMeta;
+}
+
+async function loadStoredSets(tx: Tx, programId: string): Promise<Map<string, StoredSet>> {
+  const rows = await tx.exerciseSet.findMany({ where: setsOf(programId) });
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        set: {
+          id: row.id,
+          values: row.values as Record<string, Cell>,
+          status: row.status,
+          notes: row.notes,
+          performed: row.performed as Record<string, number>,
+        },
+        meta: row.feedbackMeta as FeedbackMeta,
+      },
+    ]),
+  );
+}
+
+const mapSets = (program: Program, map: (set: ExerciseSet) => ExerciseSet): Program => ({
+  ...program,
+  weeks: program.weeks.map((week) => ({
+    ...week,
+    days: week.days.map((day) => ({
+      ...day,
+      blocks: day.blocks.map((block) => ({
+        ...block,
+        exercises: block.exercises.map((entry) => ({ ...entry, sets: entry.sets.map(map) })),
+      })),
+    })),
+  })),
+});
+
+/**
+ * Merges stored feedback into a draft (FR-029a, research R5). Fields the draft did not change keep
+ * their stored value. A changed field that a trainee changed after the draft was loaded is
+ * returned in `restore`: the draft's value is saved first, then the trainee's (R-18).
+ */
+function mergeFeedback(
+  draft: Program,
+  stored: Map<string, StoredSet>,
+  changes: Set<string>,
+  draftVersion: number,
+  newVersion: number,
+) {
+  const meta = new Map<string, FeedbackMeta>();
+  const restore = new Map<string, Record<string, unknown>>();
+  const merged = mapSets(draft, (set) => {
+    const before = set.id ? stored.get(set.id) : undefined;
+    if (!before || !set.id) return set;
+    const id = set.id;
+    let next = set;
+    const setMeta: FeedbackMeta = { ...before.meta };
+    const fields = new Set([
+      ...Object.keys(feedbackFields(set)),
+      ...Object.keys(feedbackFields(before.set)),
+    ]);
+    for (const field of fields) {
+      const storedValue = getField(before.set, field);
+      if (!changes.has(feedbackKey(id, field))) {
+        next = setField(next, field, storedValue);
+        continue;
+      }
+      const last = before.meta[field];
+      if (last?.byTrainee && last.version > draftVersion && getField(set, field) !== storedValue) {
+        (restore.get(id) ?? restore.set(id, {}).get(id)!)[field] = storedValue;
+      } else if (getField(set, field) !== storedValue) {
+        setMeta[field] = { version: newVersion, byTrainee: false };
+      }
+    }
+    meta.set(id, setMeta);
+    return next;
+  });
+  return { merged, meta, restore };
+}
+
 export async function saveContent(
   userId: string,
   id: string,
@@ -287,11 +543,11 @@ export async function saveContent(
   try {
     return await prisma.$transaction(
       async (tx) => {
-        // Serialize concurrent saves of one program so versions and history stay linear.
-        await tx.$queryRaw`SELECT id FROM "Program" WHERE id = ${id}::uuid FOR UPDATE`;
-        const current = await tx.program.findFirst({ where: owned(userId, id) });
-        if (!current) throw notFound(PROGRAM_NOT_FOUND);
-        if (current.version !== input.baseVersion) {
+        await lockProgram(tx, id);
+        const access = await getProgramAccess(tx, userId, id);
+        requireRole(access, CAN_EDIT);
+        const current = await tx.program.findUniqueOrThrow({ where: { id } });
+        if (current.editVersion !== input.baseVersion) {
           throw conflict("This program changed since you started editing. Reload to continue.");
         }
         if (current.unitSystem !== input.program.unitSystem) {
@@ -299,31 +555,49 @@ export async function saveContent(
         }
 
         // Stored 1RMs have one decimal; calculate from the same value that is stored.
-        const program = applyCalculations({
-          ...input.program,
-          oneRepMaxes: input.program.oneRepMaxes.map((orm) => ({
-            ...orm,
-            value: Math.round(orm.value * 10) / 10,
-          })),
-        });
+        const program = withIds(
+          applyCalculations({
+            ...input.program,
+            oneRepMaxes: input.program.oneRepMaxes.map((orm) => ({
+              ...orm,
+              value: Math.round(orm.value * 10) / 10,
+            })),
+          }),
+        );
         const issues = weightIssues(program);
         if (issues.length > 0) {
           throw badRequest(CHECK_FIELDS, toFieldErrors(issues, "program."));
         }
-        await assertExercisesExist(tx, userId, program);
-        await writeTree(tx, id, program);
+        await assertExercisesExist(tx, userId, id, program);
+
+        const { merged, meta, restore } = mergeFeedback(
+          program,
+          await loadStoredSets(tx, id),
+          new Set(input.feedbackChanges ?? []),
+          input.version ?? current.version,
+          current.version + 1,
+        );
+        await writeTree(tx, id, merged, meta);
         await tx.program.update({
           where: { id },
-          data: {
-            name: program.name,
-            dayLabeling: program.dayLabeling,
-            version: { increment: 1 },
-            updatedAt: new Date(),
-          },
+          data: { name: program.name, dayLabeling: program.dayLabeling },
         });
-        const content = await loadContent(tx, owned(userId, id));
-        await appendHistory(tx, id, userId, toSnapshot(content));
-        return content;
+        let content = await bumpAndRecord(tx, id, access.program.ownerId, { edit: true, touch: true });
+        if (restore.size > 0) {
+          for (const [setId, fields] of restore) {
+            const row = content.weeks
+              .flatMap((w) => w.days.flatMap((d) => d.blocks.flatMap((b) => b.exercises.flatMap((e) => e.sets))))
+              .find((set) => set.id === setId)!;
+            let set = row;
+            for (const [field, value] of Object.entries(fields)) set = setField(set, field, value);
+            await tx.exerciseSet.update({
+              where: { id: setId },
+              data: { status: set.status, notes: set.notes, performed: set.performed ?? {} },
+            });
+          }
+          content = await bumpAndRecord(tx, id, access.program.ownerId, { edit: false, touch: true });
+        }
+        return { ...content, access: { role: access.role, coach: access.coach, trainee: access.trainee } };
       },
       { timeout: 20_000 },
     );
@@ -333,6 +607,171 @@ export async function saveContent(
     }
     throw error;
   }
+}
+
+/**
+ * Records feedback outside editing mode (FR-026). A coach writing over a trainee change they had
+ * not seen is recorded first, then the trainee's value is restored and recorded (R-18).
+ */
+export async function writeFeedback(
+  userId: string,
+  programId: string,
+  setId: string,
+  input: FeedbackInput,
+): Promise<ProgramContent> {
+  return prisma.$transaction(
+    async (tx) => {
+      await lockProgram(tx, programId);
+      const access = await getProgramAccess(tx, userId, programId);
+      requireRole(access, CAN_FEEDBACK);
+      const row = await tx.exerciseSet.findFirst({
+        where: { id: setId, ...setsOf(programId) },
+        include: { blockExercise: { include: { block: { include: { columns: true } } } } },
+      });
+      if (!row) throw notFound("Set not found.");
+      const trainee = access.role === "TRAINEE";
+      const columns = new Map(row.blockExercise.block.columns.map((column) => [column.id, column]));
+
+      const errors: Record<string, string[]> = {};
+      for (const [columnId, value] of Object.entries(input.performed ?? {})) {
+        const column = columns.get(columnId);
+        if (!column) {
+          errors[`performed.${columnId}`] = ["Unknown column."];
+          continue;
+        }
+        if (trainee && !column.feedbackable) {
+          throw forbidden("You can only record results in feedbackable columns.");
+        }
+        const message = value === null ? null : performedError(column.type, value);
+        if (message) errors[`performed.${columnId}`] = [message];
+      }
+      const status = input.status ?? row.status;
+      if (input.notes !== undefined && status !== "ATTEMPTED") errors.notes = [NOTES_ONLY_ATTEMPTED];
+      if (Object.keys(errors).length > 0) throw badRequest(CHECK_FIELDS, errors);
+
+      const before: ExerciseSet = {
+        id: row.id,
+        values: row.values as Record<string, Cell>,
+        status: row.status,
+        notes: row.notes,
+        performed: row.performed as Record<string, number>,
+      };
+      const changes: [string, unknown][] = [
+        ...(input.status !== undefined ? [["status", input.status] as [string, unknown]] : []),
+        ...(input.notes !== undefined ? [["notes", input.notes] as [string, unknown]] : []),
+        ...Object.entries(input.performed ?? {}).map(
+          ([columnId, value]) => [`performed.${columnId}`, value] as [string, unknown],
+        ),
+      ];
+      const meta = { ...(row.feedbackMeta as FeedbackMeta) };
+      const newVersion = access.program.version + 1;
+      let after = before;
+      const restore: [string, unknown][] = [];
+      for (const [field, value] of changes) {
+        after = setField(after, field, value);
+        const last = meta[field];
+        if (!trainee && last?.byTrainee && last.version > input.version) {
+          restore.push([field, getField(before, field)]);
+        } else {
+          meta[field] = { version: newVersion, byTrainee: trainee };
+        }
+      }
+
+      const write = (set: ExerciseSet) =>
+        tx.exerciseSet.update({
+          where: { id: setId },
+          data: {
+            status: set.status,
+            notes: set.notes,
+            performed: set.performed ?? {},
+            feedbackMeta: meta as Prisma.InputJsonValue,
+          },
+        });
+      const ownerId = access.program.ownerId;
+      await write(after);
+      let content = await bumpAndRecord(tx, programId, ownerId, { edit: false, touch: true });
+      if (restore.length > 0) {
+        for (const [field, value] of restore) after = setField(after, field, value);
+        await write(after);
+        content = await bumpAndRecord(tx, programId, ownerId, { edit: false, touch: true });
+      }
+      return { ...content, access: { role: access.role, coach: access.coach, trainee: access.trainee } };
+    },
+    { timeout: 20_000 },
+  );
+}
+
+/**
+ * Makes an independent copy for a new owner (research R7): new ids everywhere, feedback reset,
+ * feedbackable flags and 1RMs kept. The copy starts its own history.
+ */
+export async function copyProgram(tx: Tx, sourceId: string, newOwnerId: string): Promise<string> {
+  const source = await loadContent(tx, { id: sourceId });
+  const copy: Program = {
+    name: source.name,
+    unitSystem: source.unitSystem,
+    dayLabeling: source.dayLabeling,
+    oneRepMaxes: source.oneRepMaxes,
+    weeks: source.weeks.map((week) => ({
+      id: randomUUID(),
+      days: week.days.map((day) => ({
+        id: randomUUID(),
+        type: day.type,
+        weekday: day.weekday,
+        blocks: day.blocks.map((block) => {
+          const ids = new Map(block.columns.map((column) => [column.clientId, randomUUID()]));
+          return {
+            id: randomUUID(),
+            title: block.title,
+            description: block.description,
+            notes: block.notes,
+            columns: block.columns.map((column) => ({
+              clientId: ids.get(column.clientId)!,
+              name: column.name,
+              type: column.type,
+              feedbackable: column.feedbackable ?? false,
+            })),
+            exercises: block.exercises.map((entry) => ({
+              id: randomUUID(),
+              exerciseId: entry.exerciseId,
+              sets: entry.sets.map((set) => ({
+                id: randomUUID(),
+                values: Object.fromEntries(
+                  Object.entries(set.values).map(([columnId, cell]) => [ids.get(columnId) ?? columnId, cell]),
+                ),
+                status: "PENDING" as const,
+                notes: "",
+                performed: {},
+              })),
+            })),
+          };
+        }),
+      })),
+    })),
+  };
+  const { id } = await tx.program.create({
+    data: {
+      ownerId: newOwnerId,
+      name: copy.name,
+      unitSystem: copy.unitSystem,
+      dayLabeling: copy.dayLabeling,
+      copiedFromId: sourceId,
+    },
+  });
+  await writeTree(tx, id, copy);
+  await appendHistory(tx, id, newOwnerId, toSnapshot(await loadContent(tx, { id })));
+  return id;
+}
+
+/** "Copy to my programs" (FR-006). */
+export function copyToMyPrograms(userId: string, programId: string): Promise<{ id: string }> {
+  return prisma.$transaction(
+    async (tx) => {
+      requireRole(await getProgramAccess(tx, userId, programId), CAN_COPY);
+      return { id: await copyProgram(tx, programId, userId) };
+    },
+    { timeout: 20_000 },
+  );
 }
 
 export function previewCalculations(input: CalcPreviewInput): CalcPreviewResult[] {
@@ -376,8 +815,13 @@ export async function searchExercises(
 const imageUrl = (base: string, path: string) =>
   `${base}/${path.split("/").map(encodeURIComponent).join("/")}`;
 
+/** Seeded, own, or used in a program the user can open (FR-011). Search stays seeded plus own. */
+const viewableBy = (userId: string): Prisma.ExerciseWhereInput => ({
+  OR: [...visibleTo(userId).OR, ...usedIn(openableBy(userId))],
+});
+
 export async function getExercise(userId: string, id: string): Promise<ExerciseDetail> {
-  const exercise = await prisma.exercise.findFirst({ where: { id, ...visibleTo(userId) } });
+  const exercise = await prisma.exercise.findFirst({ where: { id, ...viewableBy(userId) } });
   if (!exercise) throw notFound(EXERCISE_NOT_FOUND);
   return {
     ...summary(exercise),
@@ -428,10 +872,10 @@ export async function createExercise(
   return getExercise(userId, id);
 }
 
-/** Where an uploaded image is, for its creator only. */
+/** Where an uploaded image is, for anyone who may view the exercise. */
 export async function findExerciseImage(userId: string, id: string, file: string): Promise<string> {
   const exercise = await prisma.exercise.findFirst({
-    where: { id, createdById: userId },
+    where: { id, createdById: { not: null }, ...viewableBy(userId) },
     select: { images: true },
   });
   if (!exercise?.images.includes(file)) throw notFound();
@@ -454,11 +898,14 @@ export async function appendConversionEntries(): Promise<number> {
           orderBy: { sequence: "desc" },
         });
         if (!last) return;
-        const content = applyCalculations(await loadContent(tx, { id })) as ProgramContent;
+        const content = applyCalculations(await loadContent(tx, { id }));
         if (canonicalJson(toSnapshot(content)) === canonicalJson(last.snapshot)) return;
-        await writeTree(tx, id, content);
+        await writeTree(tx, id, content, await loadMeta(tx, id));
         // updatedAt is left alone: the user did not edit anything.
-        await tx.program.update({ where: { id }, data: { version: { increment: 1 } } });
+        await tx.program.update({
+          where: { id },
+          data: { version: { increment: 1 }, editVersion: { increment: 1 } },
+        });
         await appendHistory(tx, id, ownerId, toSnapshot(await loadContent(tx, { id })));
         converted += 1;
       },

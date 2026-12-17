@@ -33,6 +33,18 @@ enum Weekday {
   SUN
 }
 
+enum ShareLevel {
+  FULL
+  VIEW_COPY
+  TRAINEE
+}
+
+enum SetStatus {
+  PENDING
+  COMPLETED
+  ATTEMPTED
+}
+
 enum ColumnType {
   REPS
   WEIGHT
@@ -42,30 +54,38 @@ enum ColumnType {
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  email        String    @unique
-  passwordHash String
-  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
-  deletedAt    DateTime? @db.Timestamptz(3)
-  programs     Program[]
-  exercises    Exercise[]
+  id             String         @id @default(uuid()) @db.Uuid
+  email          String         @unique
+  passwordHash   String
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
+  deletedAt      DateTime?      @db.Timestamptz(3)
+  programs       Program[]
+  exercises      Exercise[]
+  sharesReceived ProgramShare[] @relation("ShareRecipient")
+  sharesMade     ProgramShare[] @relation("ShareSharedBy")
 }
 
 model Program {
-  id          String             @id @default(uuid()) @db.Uuid
-  ownerId     String             @db.Uuid
-  owner       User               @relation(fields: [ownerId], references: [id])
-  name        String
-  unitSystem  UnitSystem
-  dayLabeling DayLabeling        @default(NUMBERED)
-  version     Int                @default(1)
-  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime           @default(now()) @db.Timestamptz(3)
-  deletedAt   DateTime?          @db.Timestamptz(3)
-  weeks       Week[]
-  oneRepMaxes ProgramOneRepMax[]
-  history     ProgramHistory[]
+  id           String             @id @default(uuid()) @db.Uuid
+  ownerId      String             @db.Uuid
+  owner        User               @relation(fields: [ownerId], references: [id])
+  name         String
+  unitSystem   UnitSystem
+  dayLabeling  DayLabeling        @default(NUMBERED)
+  version      Int                @default(1)
+  /// Bumped by every write except feedback; editing saves are checked against it.
+  editVersion  Int                @default(1)
+  copiedFromId String?            @db.Uuid
+  copiedFrom   Program?           @relation("ProgramCopies", fields: [copiedFromId], references: [id])
+  copies       Program[]          @relation("ProgramCopies")
+  shares       ProgramShare[]
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime           @default(now()) @db.Timestamptz(3)
+  deletedAt    DateTime?          @db.Timestamptz(3)
+  weeks        Week[]
+  oneRepMaxes  ProgramOneRepMax[]
+  history      ProgramHistory[]
 
   @@index([ownerId, updatedAt])
 }
@@ -93,13 +113,13 @@ model Day {
 }
 
 model Block {
-  id          String   @id @db.Uuid
-  dayId       String   @db.Uuid
-  day         Day      @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  id          String          @id @db.Uuid
+  dayId       String          @db.Uuid
+  day         Day             @relation(fields: [dayId], references: [id], onDelete: Cascade)
   position    Int
   title       String
   description String?
-  notes       String   @default("")
+  notes       String          @default("")
   columns     Column[]
   exercises   BlockExercise[]
 
@@ -107,12 +127,13 @@ model Block {
 }
 
 model Column {
-  id       String     @id @db.Uuid
-  blockId  String     @db.Uuid
-  block    Block      @relation(fields: [blockId], references: [id], onDelete: Cascade)
-  position Int
-  name     String
-  type     ColumnType
+  id           String     @id @db.Uuid
+  blockId      String     @db.Uuid
+  block        Block      @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  position     Int
+  name         String
+  type         ColumnType
+  feedbackable Boolean    @default(false)
 
   @@index([blockId])
 }
@@ -135,6 +156,11 @@ model ExerciseSet {
   blockExercise   BlockExercise @relation(fields: [blockExerciseId], references: [id], onDelete: Cascade)
   position        Int
   values          Json
+  status          SetStatus     @default(PENDING)
+  notes           String        @default("")
+  performed       Json          @default("{}")
+  /// Internal bookkeeping for R-18; never part of history snapshots or API responses.
+  feedbackMeta    Json          @default("{}")
 
   @@index([blockExerciseId])
 }
@@ -175,6 +201,26 @@ model ProgramOneRepMax {
   sourceReps   Int?
 
   @@unique([programId, exerciseId])
+}
+
+/// Never deleted (R-10): revokedAt ends a share. A share of level TRAINEE sits on a coached
+/// copy and is the coaching link (R-15). The migration adds the partial unique index
+/// "ProgramShare_active_key" on (programId, recipientId) WHERE "revokedAt" IS NULL,
+/// which Prisma cannot express.
+model ProgramShare {
+  id          String     @id @default(uuid()) @db.Uuid
+  programId   String     @db.Uuid
+  program     Program    @relation(fields: [programId], references: [id])
+  recipientId String     @db.Uuid
+  recipient   User       @relation("ShareRecipient", fields: [recipientId], references: [id])
+  sharedById  String     @db.Uuid
+  sharedBy    User       @relation("ShareSharedBy", fields: [sharedById], references: [id])
+  level       ShareLevel
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  revokedAt   DateTime?  @db.Timestamptz(3)
+
+  @@index([recipientId, revokedAt])
+  @@index([programId])
 }
 
 /// Append-only (R-08). No cascade delete from Program.

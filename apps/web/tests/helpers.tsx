@@ -60,6 +60,8 @@ export const block = (over: Partial<Block> = {}): Block => ({
 export const program = (over: Partial<ProgramContent> = {}): ProgramContent => ({
   id: PID,
   version: 1,
+  editVersion: 1,
+  access: { role: "OWNER", coach: null, trainee: null },
   createdAt: "2026-12-01T10:00:00.000Z",
   updatedAt: "2026-12-01T10:00:00.000Z",
   name: "Strength",

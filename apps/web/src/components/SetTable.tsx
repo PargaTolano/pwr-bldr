@@ -4,12 +4,17 @@ import {
   type Cell,
   type Column,
   type ExerciseSet,
+  type FeedbackChange,
   formatRpe,
+  performedError,
   type UnitSystem,
 } from "@pwr-bldr/shared";
+import { useEffect, useState } from "react";
 import type { ExerciseAt } from "../lib/draftReducer";
 import { columnLabel } from "./columnLabel";
 import type { Editing } from "./editing";
+import { canGiveFeedback, useViewFeedback } from "./feedback";
+import { SetStatusCell } from "./SetStatusCell";
 import { SortableList } from "./SortableList";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -26,6 +31,16 @@ interface Props {
 export function SetTable({ block, exercise, index, unitSystem, editing }: Props) {
   const at: ExerciseAt | undefined = editing && { ...editing.at, exercise: index };
   const name = exercise.exerciseName ?? "new exercise";
+  const view = useViewFeedback();
+  /** Where a set's feedback goes: the draft while editing, else saved at once (FR-026). */
+  const feedbackFor = (set: ExerciseSet, s: number): ((change: FeedbackChange) => void) | undefined => {
+    if (editing && at) return (change) => editing.dispatch({ type: "setFeedback", ...at, set: s, change });
+    if (!editing && view && canGiveFeedback(view.role) && set.id) {
+      const id = set.id;
+      return (change) => view.record(id, change);
+    }
+    return undefined;
+  };
 
   return (
     <div className="space-y-2">
@@ -35,6 +50,7 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
         <Table aria-label={`Sets of ${name}`} className="w-full text-left text-sm">
           <TableHeader>
             <TableRow className="border-b border-border text-muted-foreground">
+              <TableHead className="p-2 font-medium">Status</TableHead>
               <TableHead className="w-12 p-2 font-medium">Set</TableHead>
               {block.columns.map((column) => (
                 <TableHead key={column.clientId} className="p-2 font-medium whitespace-nowrap">
@@ -56,8 +72,13 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
             >
               {(set, s, sort) => {
                 const errorAt = `${editing?.path}exercises.${index}.sets.${s}.values.`;
+                const onFeedback = feedbackFor(set, s);
+                const of = `${name}, set ${s + 1}`;
                 return (
                   <TableRow ref={sort?.ref} style={sort?.style} className="border-b border-border">
+                    <TableCell className="p-2 align-top">
+                      <SetStatusCell set={set} of={of} readOnly={!onFeedback} onChange={(change) => onFeedback?.(change)} />
+                    </TableCell>
                     <TableCell className="p-2 align-top">
                       <span className="flex items-center gap-1">
                         {sort?.handle}
@@ -77,6 +98,17 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
                             at && editing?.dispatch({ type: "setCell", ...at, set: s, columnId: column.clientId, cell })
                           }
                         />
+                        {column.feedbackable && (
+                          <PerformedValue
+                            column={column}
+                            of={of}
+                            value={set.performed?.[column.clientId] ?? null}
+                            onChange={
+                              onFeedback &&
+                              ((value) => onFeedback({ performed: { [column.clientId]: value } }))
+                            }
+                          />
+                        )}
                       </TableCell>
                     ))}
                     {editing && at && (
@@ -189,6 +221,49 @@ function ValueCell({
         </Button>
       )}
       {error && !needsMax && <p className="text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+/** What was actually done, next to the prescription, in a feedbackable column (FR-008b). */
+function PerformedValue({
+  column,
+  of,
+  value,
+  onChange,
+}: {
+  column: Column;
+  of: string;
+  value: number | null;
+  onChange?: (value: number | null) => void;
+}) {
+  const [text, setText] = useState(value === null ? "" : String(value));
+  useEffect(() => setText(value === null ? "" : String(value)), [value]);
+  const parsed = text.trim() === "" ? null : Number(text);
+  const error = parsed === null ? null : Number.isNaN(parsed) ? "Enter a number." : performedError(column.type, parsed);
+  const label = `${column.name} performed, ${of}`;
+
+  if (!onChange) {
+    return value === null ? null : (
+      <p className="text-xs text-muted-foreground" aria-label={label}>
+        Done: {column.type === "RPE" ? formatRpe(value) : value}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-1">
+      <Input
+        type="number"
+        className="h-7 w-24 text-xs"
+        aria-label={label}
+        aria-invalid={!!error}
+        placeholder="Done"
+        step={column.type === "RPE" ? 0.5 : "any"}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => !error && parsed !== value && onChange(parsed)}
+      />
+      {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }

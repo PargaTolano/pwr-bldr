@@ -10,6 +10,7 @@ import {
   type DayLabeling,
   type DayType,
   type ExerciseSet,
+  type FeedbackChange,
   linkAnchor,
   type OneRepMax,
   type ProgramContent,
@@ -39,6 +40,8 @@ export interface Move {
 export interface ColumnInput {
   name: string;
   type: ColumnType;
+  /** Trainees may record performed values in this column (FR-008a). */
+  feedbackable?: boolean;
 }
 
 export type DraftAction =
@@ -47,6 +50,9 @@ export type DraftAction =
   | { type: "rename"; name: string }
   | { type: "setLabeling"; labeling: DayLabeling }
   | { type: "addWeek" }
+  | { type: "duplicateWeek"; week: number }
+  | { type: "duplicateDay"; week: number; day: number }
+  | ({ type: "duplicateBlock" } & BlockAt)
   | { type: "removeWeek"; week: number }
   | { type: "addDay"; week: number; dayType: DayType; weekday?: Weekday | null }
   | { type: "removeDay"; week: number; day: number }
@@ -66,6 +72,7 @@ export type DraftAction =
   | ({ type: "duplicateSet"; set: number } & ExerciseAt)
   | ({ type: "removeSet"; set: number } & ExerciseAt)
   | ({ type: "setCell"; set: number; columnId: string; cell: Cell | null } & ExerciseAt)
+  | ({ type: "setFeedback"; set: number; change: FeedbackChange } & ExerciseAt)
   | ({ type: "moveWeek" } & Move)
   | ({ type: "moveDay"; week: number } & Move)
   | ({ type: "moveBlock"; week: number; day: number } & Move)
@@ -81,9 +88,12 @@ export const calcKey = (block: Block, exercise: BlockExercise, set: ExerciseSet)
 const autoCell = (): Cell => ({ value: null, source: "computed" });
 
 /** A new set calculates its RPE unless one is typed (FR-026). */
+/** Where a new, duplicated or copied set starts (FR-023). */
+export const noFeedback = { status: "PENDING", notes: "", performed: {} } as const satisfies Partial<ExerciseSet>;
+
 const newSet = (block: Block): ExerciseSet => {
   const rpe = block.columns.find((c) => c.type === "RPE");
-  return { id: newId(), values: rpe ? { [rpe.clientId]: autoCell() } : {} };
+  return { id: newId(), values: rpe ? { [rpe.clientId]: autoCell() } : {}, ...noFeedback, performed: {} };
 };
 
 /** Gives every set without an RPE a calculated one. */
@@ -98,6 +108,47 @@ function partnerOf(columns: Column[], columnId: string): Column | undefined {
   const percentage = columns.find((c) => c.type === "PERCENTAGE");
   if (columnId === weight?.clientId) return percentage;
   return columnId === percentage?.clientId ? weight : undefined;
+}
+
+/**
+ * A copy of a block for duplication (FR-019): new ids everywhere, values re-keyed to the new
+ * column ids, feedbackable flags kept, and feedback reset.
+ */
+export function cloneBlock(block: Block): Block {
+  const ids = new Map(block.columns.map((column) => [column.clientId, newId()]));
+  const rekey = <T>(map: Record<string, T>) =>
+    Object.fromEntries(Object.entries(map).map(([id, value]) => [ids.get(id) ?? id, value]));
+  return {
+    ...structuredClone(block),
+    id: newId(),
+    columns: block.columns.map((column) => ({ ...column, clientId: ids.get(column.clientId)!, id: undefined } as Column)),
+    exercises: block.exercises.map((exercise) => ({
+      ...exercise,
+      id: newId(),
+      sets: exercise.sets.map((set) => ({
+        id: newId(),
+        values: rekey(structuredClone(set.values)),
+        ...noFeedback,
+        performed: {},
+      })),
+    })),
+  };
+}
+
+const cloneDay = (day: Day): Day => ({ ...day, id: newId(), blocks: day.blocks.map(cloneBlock) });
+
+/** Most items a parent may hold, as the content schema allows. */
+export const LIMITS = { weeks: 104, days: 31, blocks: 20 } as const;
+
+/**
+ * The weekday a duplicate of a day takes in weekday labeling: the first one after the original
+ * that still comes before the next day, or null when there is none (FR-021).
+ */
+export function nextFreeWeekday(days: Day[], index: number): Weekday | null {
+  const from = WEEKDAYS.indexOf(days[index]?.weekday as Weekday);
+  const next = days[index + 1]?.weekday;
+  const until = next ? WEEKDAYS.indexOf(next) : WEEKDAYS.length;
+  return from >= 0 && from + 1 < until ? WEEKDAYS[from + 1]! : null;
 }
 
 /** Weekday labeling allows at most seven days a week. */
@@ -185,13 +236,37 @@ function updateColumn(block: Block, columnId: string, input: ColumnInput): Block
       else delete values[columnId];
       return { ...set, values };
     });
+    // Performed values were recorded for the old type.
+    exercises = mapSets(exercises, (set) => withoutPerformed(set, columnId));
     if (type === "RPE") exercises = autoRpe(exercises, columnId);
   }
 
   const columns = block.columns.map((c) =>
-    c.clientId === columnId ? { ...c, name: input.name, type } : c,
+    c.clientId === columnId
+      ? { ...c, name: input.name, type, feedbackable: input.feedbackable ?? c.feedbackable ?? false }
+      : c,
   );
   return { ...block, columns, exercises };
+}
+
+function withoutPerformed(set: ExerciseSet, columnId: string): ExerciseSet {
+  if (!set.performed || !(columnId in set.performed)) return set;
+  const { [columnId]: _, ...performed } = set.performed;
+  return { ...set, performed };
+}
+
+/** Applies a status, set notes or performed values change to a set (FR-025 to FR-027). */
+export function applyFeedback(set: ExerciseSet, change: FeedbackChange): ExerciseSet {
+  let next = { ...set };
+  if (change.status !== undefined) next.status = change.status;
+  if (change.notes !== undefined) next.notes = change.notes;
+  for (const [columnId, value] of Object.entries(change.performed ?? {})) {
+    next =
+      value === null
+        ? withoutPerformed(next, columnId)
+        : { ...next, performed: { ...next.performed, [columnId]: value } };
+  }
+  return next;
 }
 
 function removeColumn(block: Block, columnId: string): Block {
@@ -199,7 +274,7 @@ function removeColumn(block: Block, columnId: string): Block {
   let exercises = mapSets(block.exercises, (set) => {
     const values = { ...set.values };
     delete values[columnId];
-    return { ...set, values };
+    return withoutPerformed({ ...set, values }, columnId);
   });
   if (partner) exercises = makeManual(exercises, partner.clientId);
   return { ...block, columns: block.columns.filter((c) => c.clientId !== columnId), exercises };
@@ -306,6 +381,38 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
     }
     case "addWeek":
       return { ...state, weeks: [...state.weeks, { id: newId(), days: [] }] };
+    case "duplicateWeek": {
+      const week = state.weeks[action.week];
+      if (!week || state.weeks.length >= LIMITS.weeks) return state;
+      const copy = { ...week, id: newId(), days: week.days.map(cloneDay) };
+      return { ...state, weeks: state.weeks.toSpliced(action.week + 1, 0, copy) };
+    }
+    case "duplicateDay":
+      return {
+        ...state,
+        weeks: replaceAt(state.weeks, action.week, (week) => {
+          const day = week.days[action.day];
+          if (!day || week.days.length >= LIMITS.days) return week;
+          let weekday = day.weekday ?? null;
+          if (state.dayLabeling === "WEEKDAYS") {
+            weekday = nextFreeWeekday(week.days, action.day);
+            if (!weekday) return week;
+          }
+          return { ...week, days: week.days.toSpliced(action.day + 1, 0, { ...cloneDay(day), weekday }) };
+        }),
+      };
+    case "duplicateBlock":
+      return {
+        ...state,
+        weeks: replaceAt(state.weeks, action.week, (week) => ({
+          ...week,
+          days: replaceAt(week.days, action.day, (day) => {
+            const block = day.blocks[action.block];
+            if (!block || day.blocks.length >= LIMITS.blocks) return day;
+            return { ...day, blocks: day.blocks.toSpliced(action.block + 1, 0, cloneBlock(block)) };
+          }),
+        })),
+      };
     case "removeWeek":
       return { ...state, weeks: removeAt(state.weeks, action.week) };
     case "addDay":
@@ -362,7 +469,7 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
       return updateBlock(state, action, (block) => ({ ...block, notes: action.notes }));
     case "addColumn":
       return updateBlock(state, action, (block) => {
-        const column = { ...action.column, clientId: newId() };
+        const column = { ...action.column, clientId: newId(), feedbackable: action.column.feedbackable ?? false };
         return {
           ...block,
           columns: [...block.columns, column],
@@ -413,9 +520,14 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
       return updateExercise(state, action, (exercise) => {
         const source = exercise.sets[action.set];
         if (!source) return exercise;
-        const copy = { id: newId(), values: structuredClone(source.values) };
+        const copy = { id: newId(), values: structuredClone(source.values), ...noFeedback, performed: {} };
         return { ...exercise, sets: exercise.sets.toSpliced(action.set + 1, 0, copy) };
       });
+    case "setFeedback":
+      return updateExercise(state, action, (exercise) => ({
+        ...exercise,
+        sets: replaceAt(exercise.sets, action.set, (set) => applyFeedback(set, action.change)),
+      }));
     case "removeSet":
       return updateExercise(state, action, (exercise) => ({
         ...exercise,

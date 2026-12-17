@@ -89,7 +89,7 @@ describe("calculations", () => {
     const { user } = await openEditor(saved, { "POST /calc/preview": preview });
     await user.click(screen.getByRole("button", { name: "Add column" }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("checkbox", { name: /calculat/i })).not.toBeInTheDocument();
     await user.type(within(dialog).getByLabelText("Column name"), "RPE");
     await user.selectOptions(within(dialog).getByLabelText("Data type"), "RPE");
     await user.click(within(dialog).getByRole("button", { name: "Add column" }));

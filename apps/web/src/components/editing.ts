@@ -8,6 +8,8 @@ export interface Editing {
   errors: Errors;
   /** Error path of this block, ending in a dot. */
   path: string;
+  /** How many blocks the block's day holds, for the duplicate limit. */
+  dayBlocks: number;
   dispatch: (action: DraftAction) => void;
   onSetOneRepMax: (exercise: ExerciseRef) => void;
 }
