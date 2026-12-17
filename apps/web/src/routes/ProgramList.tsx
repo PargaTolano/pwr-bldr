@@ -1,4 +1,4 @@
-import type { ProgramListItem } from "@pwr-bldr/shared";
+import type { ProgramListItem, ProgramRelation } from "@pwr-bldr/shared";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -7,7 +7,48 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { CreateProgramDialog } from "../components/CreateProgramDialog";
 import { Button } from "../components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { friendlyMessage } from "../lib/errorMessages";
+
+type Tab = "all" | "owned" | "shared" | "coached";
+
+/** The predefined filters (FR-014). No other filter exists. */
+const TABS: {
+  value: Tab;
+  label: string;
+  relation?: ProgramRelation;
+  empty: string;
+}[] = [
+  {
+    value: "all",
+    label: "All",
+    empty: "No programs yet. Create your first one.",
+  },
+  {
+    value: "owned",
+    label: "Owned",
+    relation: "OWNED",
+    empty: "You have no programs of your own yet.",
+  },
+  {
+    value: "shared",
+    label: "Shared",
+    relation: "SHARED",
+    empty: "Nobody has shared a program with you yet.",
+  },
+  {
+    value: "coached",
+    label: "Coached",
+    relation: "COACHED",
+    empty: "You are not coaching anyone yet.",
+  },
+];
+
+const LEVELS: Record<NonNullable<ProgramListItem["level"]>, string> = {
+  FULL: "Full",
+  VIEW_COPY: "View and copy",
+  TRAINEE: "Trainee",
+};
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -17,6 +58,9 @@ export function ProgramList() {
   const remove = useDeleteProgram();
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<ProgramListItem | null>(null);
+  const [tab, setTab] = useState<Tab>("all");
+  const current = TABS.find((t) => t.value === tab)!;
+  const shown = programs.data?.filter((p) => !current.relation || p.relation === current.relation);
 
   return (
     <div className="space-y-4">
@@ -29,12 +73,21 @@ export function ProgramList() {
       {programs.isError && (
         <p role="alert">{friendlyMessage(programs.error, "load your programs")}</p>
       )}
-      {programs.data?.length === 0 && (
+      <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
+        <TabsList aria-label="Filter programs">
+          {TABS.map((t) => (
+            <TabsTrigger key={t.value} value={t.value}>
+              {t.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      {shown?.length === 0 && (
         <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
-          No programs yet. Create your first one.
+          {current.empty}
         </p>
       )}
-      {programs.data && programs.data.length > 0 && (
+      {shown && shown.length > 0 && (
         <div>
           <Table className="w-full text-left text-sm">
             <TableHeader className="text-muted-foreground">
@@ -49,25 +102,32 @@ export function ProgramList() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {programs.data.map((program) => (
+              {shown.map((program) => (
                 <TableRow key={program.id} className="border-b border-border">
                   <TableCell className="p-2">
                     <Link className="font-medium underline" to={`/programs/${program.id}`}>
                       {program.name}
                     </Link>
+                    {program.level && (
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        {LEVELS[program.level]}
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell className="p-2">{program.trainee ?? "—"}</TableCell>
                   <TableCell className="p-2">{program.coach ?? "—"}</TableCell>
                   <TableCell className="p-2 whitespace-nowrap">{formatDate(program.updatedAt)}</TableCell>
                   <TableCell className="p-2 text-right">
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      aria-label={`Delete ${program.name}`}
-                      onClick={() => setDeleting(program)}
-                    >
-                      Delete
-                    </Button>
+                    {program.relation !== "SHARED" && (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        aria-label={`Delete ${program.name}`}
+                        onClick={() => setDeleting(program)}
+                      >
+                        Delete
+                      </Button>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

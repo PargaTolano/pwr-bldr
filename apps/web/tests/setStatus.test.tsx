@@ -1,0 +1,104 @@
+import type { ExerciseSet, ProgramContent, ProgramRole } from "@pwr-bldr/shared";
+import { screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { block, mockApi, openEditor, PID, program, renderAt, session, SQUAT, uid } from "./helpers";
+
+const OF = "Barbell Squat, set 1";
+const REPS = uid(2);
+
+function withSet(set: Partial<ExerciseSet>, role: ProgramRole = "OWNER", feedbackable = true): ProgramContent {
+  const b = block({
+    exercises: [{ id: uid(30), exerciseId: SQUAT, exerciseName: "Barbell Squat", sets: [{ id: uid(40), values: { [REPS]: { value: 5 } }, ...set }] }],
+  });
+  b.columns = b.columns.map((c) => (c.clientId === REPS ? { ...c, feedbackable } : c));
+  return program({
+    access: { role, coach: null, trainee: null },
+    weeks: [{ id: uid(20), days: [{ id: uid(21), type: "TRAINING", blocks: [b] }] }],
+  });
+}
+
+/** Opens a program in viewing mode and records every feedback request. */
+function view(saved: ProgramContent) {
+  const sent: unknown[] = [];
+  mockApi({
+    ...session,
+    [`GET /programs/${PID}`]: () => ({ body: saved }),
+    [`PATCH /programs/${PID}/sets/${uid(40)}/feedback`]: (body) => {
+      sent.push(body);
+      return { body: saved };
+    },
+  });
+  return { ...renderAt(`/programs/${PID}`), sent };
+}
+
+describe("set status (FR-023 to FR-027)", () => {
+  it("shows Status as the first column with no column controls", async () => {
+    const { user } = await openEditor(withSet({}));
+    const table = screen.getByRole("table", { name: "Sets of Barbell Squat" });
+    expect(within(table).getAllByRole("columnheader")[0]).toHaveTextContent("Status");
+    expect(screen.queryByRole("button", { name: /Edit column Status/ })).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(`Status, ${OF}`), "COMPLETED");
+    expect(screen.getByLabelText(`Status, ${OF}`)).toHaveValue("COMPLETED");
+  });
+
+  it.each(["OWNER", "FULL", "TRAINEE"] as const)("saves at once in viewing mode for %s", async (role) => {
+    const { user, sent } = view(withSet({}, role));
+    await user.selectOptions(await screen.findByLabelText(`Status, ${OF}`), "COMPLETED");
+    expect(sent).toEqual([{ version: 1, status: "COMPLETED" }]);
+  });
+
+  it("is read-only for view-and-copy recipients", async () => {
+    view(withSet({ status: "ATTEMPTED", notes: "failed" }, "VIEW_COPY"));
+    await screen.findByRole("heading", { name: "Strength" });
+    expect(screen.queryByLabelText(`Status, ${OF}`)).not.toBeInTheDocument();
+    expect(screen.getByText("Attempted")).toBeInTheDocument();
+    expect(screen.getByText("failed")).toBeInTheDocument();
+  });
+
+  it("offers set notes only for attempted sets and keeps them", async () => {
+    const { user } = await openEditor(withSet({ status: "ATTEMPTED", notes: "failed last rep" }));
+    expect(screen.getByLabelText(`Set notes, ${OF}`)).toHaveValue("failed last rep");
+    await user.selectOptions(screen.getByLabelText(`Status, ${OF}`), "COMPLETED");
+    expect(screen.queryByLabelText(`Set notes, ${OF}`)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(`Status, ${OF}`), "ATTEMPTED");
+    expect(screen.getByLabelText(`Set notes, ${OF}`)).toHaveValue("failed last rep");
+  });
+
+  it("sends notes on blur in viewing mode", async () => {
+    const { user, sent } = view(withSet({ status: "ATTEMPTED" }, "TRAINEE"));
+    await user.type(await screen.findByLabelText(`Set notes, ${OF}`), "back pain");
+    await user.tab();
+    expect(sent).toEqual([{ version: 1, notes: "back pain" }]);
+  });
+});
+
+describe("performed values (FR-008a, FR-008b)", () => {
+  it("lets a trainee record what they did in feedbackable columns only", async () => {
+    const { user, sent } = view(withSet({}, "TRAINEE"));
+    const input = await screen.findByLabelText(`Reps performed, ${OF}`);
+    expect(screen.queryByLabelText(`Weight performed, ${OF}`)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(`Reps, ${OF}`)).not.toBeInTheDocument();
+    await user.type(input, "2.5");
+    expect(screen.getByText("Enter a whole number of 1 or more.")).toBeInTheDocument();
+    await user.clear(input);
+    await user.type(input, "4");
+    await user.tab();
+    expect(sent).toEqual([{ version: 1, performed: { [REPS]: 4 } }]);
+  });
+
+  it("hides performed values when the column is not feedbackable", async () => {
+    view(withSet({ performed: { [REPS]: 4 } }, "TRAINEE", false));
+    await screen.findByRole("heading", { name: "Strength" });
+    expect(screen.queryByLabelText(`Reps performed, ${OF}`)).not.toBeInTheDocument();
+  });
+
+  it("lets the coach mark a column feedbackable", async () => {
+    const { user } = await openEditor(withSet({}, "OWNER", false));
+    await user.click(screen.getByRole("button", { name: "Edit column Reps" }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("checkbox", { name: "Feedbackable" }));
+    await user.click(within(dialog).getByRole("button", { name: "Apply" }));
+    expect(screen.getByText("feedback")).toBeInTheDocument();
+    expect(screen.getByLabelText(`Reps performed, ${OF}`)).toBeInTheDocument();
+  });
+});

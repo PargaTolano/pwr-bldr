@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address."));
+export const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address."));
 
 export const registerInput = z.object({
   email,

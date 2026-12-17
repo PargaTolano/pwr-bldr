@@ -5,6 +5,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import type { Editing } from "./editing";
 import { ExerciseCard } from "./ExerciseCard";
 import { type Sort, SortableList } from "./SortableList";
+import { LIMITS } from "../lib/draftReducer";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Textarea } from "./ui/textarea";
@@ -31,9 +32,20 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
           </div>
         </div>
         {editing && (
-          <Button size="sm" variant="destructive" aria-label={`Delete block ${block.title}`} onClick={() => setDeleting(true)}>
-            Delete block
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={`Duplicate block ${block.title}`}
+              disabled={editing.dayBlocks >= LIMITS.blocks}
+              onClick={() => editing.dispatch({ type: "duplicateBlock", ...editing.at })}
+            >
+              Duplicate block
+            </Button>
+            <Button size="sm" variant="destructive" aria-label={`Delete block ${block.title}`} onClick={() => setDeleting(true)}>
+              Delete block
+            </Button>
+          </div>
         )}
       </div>
 

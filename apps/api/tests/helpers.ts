@@ -15,7 +15,7 @@ export async function close() {
 
 export async function reset() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "User", "Program", "Week", "Day", "Block", "Column", "BlockExercise", "ExerciseSet", "Exercise", "ProgramOneRepMax", "ProgramHistory", "session" CASCADE',
+    'TRUNCATE "User", "Program", "Week", "Day", "Block", "Column", "BlockExercise", "ExerciseSet", "Exercise", "ProgramOneRepMax", "ProgramHistory", "ProgramShare", "session" CASCADE',
   );
 }
 
@@ -49,9 +49,50 @@ export async function createProgram(agent: Agent, name = "Strength", unitSystem 
   return res.body as ProgramContent;
 }
 
-export function save(agent: Agent, program: ProgramContent, baseVersion = program.version) {
-  return agent.put(`/api/programs/${program.id}/content`).send({ baseVersion, program });
+export function save(
+  agent: Agent,
+  program: ProgramContent,
+  baseVersion = program.editVersion,
+  extra: { version?: number; feedbackChanges?: string[] } = {},
+) {
+  return agent.put(`/api/programs/${program.id}/content`).send({ baseVersion, program, ...extra });
 }
+
+export async function getProgram(agent: Agent, id: string) {
+  return (await agent.get(`/api/programs/${id}`).expect(200)).body as ProgramContent;
+}
+
+export function shareProgram(
+  agent: Agent,
+  programId: string,
+  email: string,
+  level: "FULL" | "VIEW_COPY" | "TRAINEE",
+) {
+  return agent.post(`/api/programs/${programId}/shares`).send({ email, level });
+}
+
+export function feedback(
+  agent: Agent,
+  programId: string,
+  setId: string,
+  body: { version: number; status?: string; notes?: string; performed?: Record<string, number | null> },
+) {
+  return agent.patch(`/api/programs/${programId}/sets/${setId}/feedback`).send(body);
+}
+
+/** Logged-in agents for an owner and two other users. */
+export async function users() {
+  const owner = await loggedIn("owner@example.com");
+  const ana = await loggedIn("ana@example.com");
+  const ben = await loggedIn("ben@example.com");
+  return { owner, ana, ben };
+}
+
+/** The ids of every set of a program, in order. */
+export const setIds = (program: ProgramContent) =>
+  program.weeks.flatMap((w) =>
+    w.days.flatMap((d) => d.blocks.flatMap((b) => b.exercises.flatMap((e) => e.sets.map((s) => s.id!)))),
+  );
 
 /** A block with every column type, so weight and percentage are linked. */
 export function fullBlock() {
@@ -77,3 +118,21 @@ export const withBlock = (program: ProgramContent, block: Block): ProgramContent
   ...program,
   weeks: [{ days: [{ type: "TRAINING", blocks: [block] }, { type: "REST", blocks: [] }] }],
 });
+
+/** A saved program with one block (every column type) and a squat with two sets. */
+export async function savedProgram(agent: Agent, name = "Block A") {
+  const program = await createProgram(agent, name);
+  const { ids, block } = fullBlock();
+  block.exercises = [
+    {
+      id: randomUUID(),
+      exerciseId: SQUAT,
+      sets: [
+        { id: randomUUID(), values: { [ids.reps]: { value: 5 }, [ids.weight]: { value: 100, source: "manual" } } },
+        { id: randomUUID(), values: { [ids.reps]: { value: 3 }, [ids.weight]: { value: 110, source: "manual" } } },
+      ],
+    },
+  ];
+  const res = await save(agent, withBlock(program, block)).expect(200);
+  return { program: res.body as ProgramContent, ids };
+}

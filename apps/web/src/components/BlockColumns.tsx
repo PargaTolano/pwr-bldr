@@ -17,6 +17,9 @@ export function BlockColumns({ block, unitSystem, editing }: { block: Block; uni
       {block.columns.map((column, index) => (
         <span key={column.clientId} className="flex items-center rounded-md border border-border pl-2">
           {columnLabel(column, unitSystem)}
+          {column.feedbackable && (
+            <span className="ml-1 rounded bg-muted px-1 text-xs text-muted-foreground">feedback</span>
+          )}
           <Button size="sm" variant="ghost" aria-label={`Edit column ${column.name}`} onClick={() => setColumnDialog({ column })}>
             ✎
           </Button>

@@ -9,6 +9,7 @@ import {
   createExerciseInput,
   createProgramInput,
   exerciseSearchQuery,
+  feedbackInput,
   oneRepMaxInput,
   saveProgramInput,
 } from "./schema";
@@ -53,6 +54,18 @@ programsRouter.put("/programs/:id/content", async (req, res) => {
   const id = programId(req.params.id);
   const input = saveProgramInput.parse(req.body);
   res.json(await service.saveContent(userId(req), id, input));
+});
+
+programsRouter.patch("/programs/:id/sets/:setId/feedback", async (req, res) => {
+  const id = programId(req.params.id);
+  const parsed = z.uuid().safeParse(req.params.setId);
+  if (!parsed.success) throw notFound("Set not found.");
+  const input = feedbackInput.parse(req.body);
+  res.json(await service.writeFeedback(userId(req), id, parsed.data, input));
+});
+
+programsRouter.post("/programs/:id/copy", async (req, res) => {
+  res.status(201).json(await service.copyToMyPrograms(userId(req), programId(req.params.id)));
 });
 
 programsRouter.delete("/programs/:id", async (req, res) => {

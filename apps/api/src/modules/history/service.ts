@@ -1,6 +1,6 @@
 import { Prisma, prisma, type Tx } from "../../db";
 import { historyHash } from "../../lib/hash/historyHash";
-import { notFound } from "../../middleware/errorHandler";
+import { getProgramAccess, OWNER_ONLY, requireRole } from "../../lib/access/programAccess";
 
 /** Insert only: there is deliberately no way to update or delete an entry (R-08). */
 export async function appendHistory(
@@ -28,11 +28,7 @@ export async function appendHistory(
 }
 
 async function assertOwned(userId: string, programId: string): Promise<void> {
-  const program = await prisma.program.findFirst({
-    where: { id: programId, ownerId: userId, deletedAt: null },
-    select: { id: true },
-  });
-  if (!program) throw notFound("Program not found.");
+  requireRole(await getProgramAccess(prisma, userId, programId), OWNER_ONLY);
 }
 
 export async function listHistory(userId: string, programId: string) {

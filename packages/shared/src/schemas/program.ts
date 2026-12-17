@@ -18,12 +18,17 @@ export type UnitSystem = z.infer<typeof unitSystem>;
 export type DayLabeling = z.infer<typeof dayLabeling>;
 export type CreateProgramInput = z.infer<typeof createProgramInput>;
 
+export type ProgramRelation = "OWNED" | "COACHED" | "SHARED";
+
 export interface ProgramListItem {
   id: string;
   name: string;
   unitSystem: UnitSystem;
-  trainee: null;
-  coach: null;
+  relation: ProgramRelation;
+  /** The caller's share level; null unless the relation is SHARED. */
+  level: "FULL" | "VIEW_COPY" | "TRAINEE" | null;
+  trainee: string | null;
+  coach: string | null;
   updatedAt: string;
 }
 

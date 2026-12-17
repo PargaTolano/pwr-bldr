@@ -76,10 +76,11 @@ from [plan.md](./plan.md), [data-model.md](./data-model.md) and [contracts/api.m
     value is final and its entry comes second.
   - Coach (owner or full) writes on top of a trainee change they had not seen: the server
     appends the coach's value as one entry, then restores the trainee's value as a second entry.
-  - An editing save (FR-029a) whose draft differs from the stored value of a feedback field
-    that a trainee changed after the draft's `version`: same two-entry rule, where the first
-    entry is the draft as sent and the second is the merged program. With no such field, the
-    save is one entry of the merged program.
+  - An editing save (FR-029a) lists the feedback fields the draft changed (`feedbackChanges`).
+    Unlisted fields keep their stored value: the server cannot tell an unchanged stale value
+    from a deliberate one, so the browser says which fields it changed. A listed field that a
+    trainee changed after the draft's `version` follows the two-entry rule: first the draft's
+    value, then the trainee's. Otherwise the save is one entry of the merged program.
   - Sets the draft deleted lose their feedback with them. Earlier entries keep it.
 
   `feedbackMeta` is bookkeeping. It is not part of the history snapshot or the API.

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { cellError, cellSchema, columnType } from "./cell";
 import { dayLabeling, programName, unitSystem } from "./program";
+import { type ProgramRole, setNotes, setStatus } from "./share";
 
 export const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] as const;
 export const weekday = z.enum(WEEKDAYS);
@@ -14,11 +15,17 @@ export const columnSchema = z.object({
   clientId: id,
   name: z.string().trim().min(1, "Name the column.").max(50, "Use at most 50 characters."),
   type: columnType,
+  /** Trainees may record performed values in this column (FR-008a). Missing means false. */
+  feedbackable: z.boolean().optional(),
 });
 
 export const setSchema = z.object({
   id: id.optional(),
   values: z.record(z.string(), cellSchema),
+  /** Feedback (FR-023 to FR-027). Missing means Pending, no notes, no performed values. */
+  status: setStatus.optional(),
+  notes: setNotes.optional(),
+  performed: z.record(z.string(), z.number()).optional(),
 });
 
 export const blockExerciseSchema = z.object({
@@ -151,9 +158,23 @@ function blockIssues(
         const message = cellError(column.type, cell);
         if (message) add(valuePath, message);
       }
+      for (const [columnId, value] of Object.entries(set.performed ?? {})) {
+        const performedPath = [...exercisePath, "sets", s, "performed", columnId];
+        const column = block.columns.find((other) => other.clientId === columnId);
+        if (!column) {
+          add(performedPath, "Unknown column.");
+          continue;
+        }
+        const message = performedError(column.type, value);
+        if (message) add(performedPath, message);
+      }
     });
   });
 }
+
+/** Performed values are always typed, so they follow the rules of a typed cell (research R6). */
+export const performedError = (type: Column["type"], value: number): string | null =>
+  cellError(type, { value, source: "manual" });
 
 /**
  * Which of a set's linked values was typed, and so decides the other (FR-024, FR-025). When both
@@ -223,15 +244,46 @@ export const programContentSchema = programShape.superRefine((program, ctx) =>
 );
 
 export const saveProgramInput = z.object({
+  /** The editVersion the draft started from (research R3). */
   baseVersion: z.number().int().min(1),
+  /** The version the draft was loaded at: decides which stored feedback is newer (research R5). */
+  version: z.number().int().min(1).optional(),
+  /**
+   * Feedback fields the draft changed, as `feedbackKey(setId, field)`. Other feedback fields of
+   * stored sets keep their stored value on save (FR-029a).
+   */
+  feedbackChanges: z.array(z.string().max(100)).max(50_000).optional(),
   program: programStructureSchema,
 });
 
 export type SaveProgramInput = z.infer<typeof saveProgramInput>;
 
+/** A feedback field of a set: `status`, `notes` or `performed.<columnId>`. */
+export const feedbackKey = (setId: string, field: string) => `${setId}:${field}`;
+
+/** The feedback fields a set has, for comparing and merging. */
+export function feedbackFields(set: ExerciseSet): Record<string, unknown> {
+  const fields: Record<string, unknown> = {
+    status: set.status ?? "PENDING",
+    notes: set.notes ?? "",
+  };
+  for (const [columnId, value] of Object.entries(set.performed ?? {})) {
+    fields[`performed.${columnId}`] = value;
+  }
+  return fields;
+}
+
+export interface ProgramAccess {
+  role: ProgramRole;
+  coach: string | null;
+  trainee: string | null;
+}
+
 export type ProgramContent = Program & {
   id: string;
   version: number;
+  editVersion: number;
+  access: ProgramAccess;
   createdAt: string;
   updatedAt: string;
 };

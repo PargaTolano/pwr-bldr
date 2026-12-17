@@ -4,3 +4,4 @@ export * from "./schemas/cell";
 export * from "./schemas/content";
 export * from "./schemas/calc";
 export * from "./schemas/exercise";
+export * from "./schemas/share";

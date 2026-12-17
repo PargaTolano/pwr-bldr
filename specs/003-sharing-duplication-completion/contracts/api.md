@@ -35,8 +35,14 @@ sets[]:    { …, status: "PENDING" | "COMPLETED" | "ATTEMPTED", notes: string,
 ## `PUT /api/programs/:id/content`
 
 OWNER or FULL. `baseVersion` is now compared with `editVersion`. The request also sends
-`version` (the full version the draft was loaded at), used only to decide which stored feedback
-is newer than the draft.
+`version` (the full version the draft was loaded at) and `feedbackChanges`: the feedback fields
+the draft changed on already-saved sets, as `"<setId>:status"`, `"<setId>:notes"` or
+`"<setId>:performed.<columnId>"`.
+
+- Feedback fields not listed keep their stored value, so feedback recorded while the draft was
+  open is never overwritten by the draft's stale copy.
+- A listed field that a trainee changed after `version` is saved twice: the draft's value as one
+  history entry, then the trainee's value as a second (R-18).
 
 - Sets and columns accept the new fields above. Feedback fields of sets that exist in storage
   are merged per [research R5](../research.md#r5-coach-first-trainee-second-r-18-fr-029-fr-029a).

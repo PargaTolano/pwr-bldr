@@ -1,6 +1,22 @@
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { app, close, loggedIn, reset, seedExercises, SQUAT } from "./helpers";
+import { randomUUID } from "node:crypto";
+import {
+  app,
+  close,
+  createProgram,
+  fullBlock,
+  getProgram,
+  loggedIn,
+  reset,
+  save,
+  seedExercises,
+  shareProgram,
+  SQUAT,
+  users,
+  withBlock,
+} from "./helpers";
+import { create } from "./upload";
 
 beforeEach(async () => {
   await reset();
@@ -28,5 +44,34 @@ describe("exercise details", () => {
     const agent = await loggedIn();
     await agent.get(url).expect(200).expect("Content-Type", /image\/jpeg/);
     await agent.get("/api/exercise-images/..%2F..%2Fetc%2Fpasswd").expect(404);
+  });
+});
+
+describe("custom exercises in shared programs (FR-011)", () => {
+  const png = Buffer.concat([Buffer.from("\x89PNG\r\n\x1a\n", "latin1"), Buffer.alloc(20)]);
+
+  it("can be viewed and saved inside the shared program, but not searched", async () => {
+    const { owner, ana } = await users();
+    const custom = (await create(owner, { name: "Owner Lift" }, [[png, "a.png"]]).expect(201)).body;
+    const hidden = (await create(owner, { name: "Hidden Lift" }).expect(201)).body;
+    const program = await createProgram(owner);
+    const { block } = fullBlock();
+    block.exercises = [{ id: randomUUID(), exerciseId: custom.id, sets: [] }];
+    const saved = (await save(owner, withBlock(program, block)).expect(200)).body;
+
+    await ana.get(`/api/exercises/${custom.id}`).expect(404);
+    await shareProgram(owner, saved.id, "ana@example.com", "FULL").expect(201);
+    await ana.get(`/api/exercises/${custom.id}`).expect(200);
+    await ana.get(custom.images[0]).expect(200);
+    await ana.get(`/api/exercises/${hidden.id}`).expect(404);
+    const search = await ana.get("/api/exercises?query=Lift").expect(200);
+    expect(search.body).toEqual([]);
+
+    await save(ana, await getProgram(ana, saved.id)).expect(200);
+    // Adding another user's exercise that the program does not use yet is still refused.
+    const withHidden = await getProgram(ana, saved.id);
+    withHidden.weeks[0]!.days[0]!.blocks[0]!.exercises.push({ id: randomUUID(), exerciseId: hidden.id, sets: [] });
+    await save(ana, withHidden).expect(400);
+    void SQUAT;
   });
 });

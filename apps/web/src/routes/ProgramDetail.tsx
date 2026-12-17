@@ -1,14 +1,17 @@
 import { type DayLabeling, type ProgramContent, weightUnit } from "@pwr-bldr/shared";
 import { useEffect, useMemo, useReducer, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { ApiError } from "../api/client";
-import { useProgram, useSaveProgram } from "../api/programs";
+import { useFeedback, useProgram, useSaveProgram } from "../api/programs";
+import { useCopyProgram } from "../api/shares";
 import { useCalcPreview } from "../api/useCalcPreview";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { FeedbackContext, type ViewFeedback } from "../components/feedback";
 import type { PageEditing } from "../components/DayCard";
 import { type ExerciseRef, OneRepMaxPanel } from "../components/OneRepMaxPanel";
 import { ReauthDialog } from "../components/ReauthDialog";
+import { ShareDialog } from "../components/ShareDialog";
 import { SortableList } from "../components/SortableList";
 import { UnsavedChangesGuard } from "../components/UnsavedChangesGuard";
 import { Button } from "../components/ui/button";
@@ -17,8 +20,11 @@ import { NativeSelect } from "../components/ui/native-select";
 import { WeekView } from "../components/WeekView";
 import { canUseWeekdays, draftReducer } from "../lib/draftReducer";
 import { friendlyMessage } from "../lib/errorMessages";
+import { changedFeedback } from "../lib/feedback";
 import { stableStringify } from "../lib/utils";
 import { draftErrors, serverErrors, type Errors } from "../lib/validation";
+
+export const NO_ACCESS = "You no longer have access to this program.";
 
 export function ProgramDetail() {
   const { id = "" } = useParams();
@@ -33,7 +39,7 @@ function ProgramPage({ id }: { id: string }) {
   const notFound = query.error instanceof ApiError && query.error.status === 404;
   return (
     <div className="space-y-2">
-      <p role="alert">{notFound ? "Program not found." : friendlyMessage(query.error, "load the program")}</p>
+      <p role="alert">{notFound ? NO_ACCESS : friendlyMessage(query.error, "load the program")}</p>
       <Link className="underline" to="/programs">
         Back to programs
       </Link>
@@ -49,7 +55,42 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
   const [reauth, setReauth] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [target, setTarget] = useState<ExerciseRef | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const copy = useCopyProgram();
+  const recordFeedback = useFeedback(saved.id);
+  const navigate = useNavigate();
   useCalcPreview(draft, dispatch);
+  const { role, coach, trainee } = saved.access;
+  const canEdit = role === "OWNER" || role === "FULL";
+  const canCopy = role !== "TRAINEE";
+  const viewFeedback = useMemo<ViewFeedback>(
+    () => ({
+      role,
+      record: (setId, change) =>
+        recordFeedback.mutate(
+          { setId, change },
+          {
+            onError: (error) =>
+              toast.error(
+                error instanceof ApiError && error.status === 404
+                  ? NO_ACCESS
+                  : friendlyMessage(error, "save the set result"),
+              ),
+          },
+        ),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [role, recordFeedback.mutate],
+  );
+
+  const copyToMine = () =>
+    copy.mutate(saved.id, {
+      onSuccess: ({ id }) => {
+        toast.success("Copied to your programs.");
+        void navigate(`/programs/${id}`);
+      },
+      onError: (error) => toast.error(friendlyMessage(error, "copy the program")),
+    });
 
   const program = draft ?? saved;
   const baseline = useMemo(() => stableStringify(saved), [saved]);
@@ -69,7 +110,12 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
     if (!draft) return;
     setReauth(false);
     save.mutate(
-      { baseVersion: draft.version, program: draft },
+      {
+        baseVersion: draft.editVersion,
+        version: draft.version,
+        feedbackChanges: changedFeedback(saved, draft),
+        program: draft,
+      },
       {
         onSuccess: () => {
           stopEditing();
@@ -78,6 +124,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
         onError: (error) => {
           if (error instanceof ApiError && error.status === 401) return setReauth(true);
           if (error instanceof ApiError && error.status === 409) return setConflict(true);
+          if (error instanceof ApiError && error.status === 404) return void toast.error(NO_ACCESS);
           if (error instanceof ApiError) setRejected(serverErrors(error.fieldErrors));
           toast.error(friendlyMessage(error, "save the program"));
         },
@@ -90,6 +137,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
     : undefined;
 
   return (
+    <FeedbackContext.Provider value={draft ? null : viewFeedback}>
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
@@ -108,6 +156,13 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
             <h1 className="text-2xl font-semibold">{program.name}</h1>
           )}
           <p className="text-sm text-muted-foreground">Weights in {weightUnit(program.unitSystem)}</p>
+          {(coach || trainee) && (
+            <p className="text-sm text-muted-foreground">
+              {coach && <>Coach: {coach}</>}
+              {coach && trainee && " · "}
+              {trainee && <>Trainee: {trainee}</>}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {draft ? (
@@ -136,7 +191,19 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
               </Button>
             </>
           ) : (
-            <Button onClick={() => dispatch({ type: "start", program: saved })}>Edit</Button>
+            <>
+              {role === "OWNER" && (
+                <Button variant="outline" onClick={() => setSharing(true)}>
+                  Share
+                </Button>
+              )}
+              {canCopy && (
+                <Button variant="outline" onClick={copyToMine} disabled={copy.isPending}>
+                  Copy to my programs
+                </Button>
+              )}
+              {canEdit && <Button onClick={() => dispatch({ type: "start", program: saved })}>Edit</Button>}
+            </>
           )}
         </div>
       </div>
@@ -197,6 +264,14 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
         }}
       />
       {reauth && <ReauthDialog onClose={() => setReauth(false)} onSuccess={submit} />}
+      {sharing && (
+        <ShareDialog
+          programId={saved.id}
+          onClose={() => setSharing(false)}
+          onOwnershipLost={() => void navigate("/programs")}
+        />
+      )}
     </div>
+    </FeedbackContext.Provider>
   );
 }

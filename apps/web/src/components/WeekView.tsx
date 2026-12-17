@@ -4,6 +4,7 @@ import { AddDayDialog, weekdaysAfter } from "./AddDayDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { dayLabel, DayCard, type PageEditing } from "./DayCard";
 import { type Sort, SortableList } from "./SortableList";
+import { LIMITS } from "../lib/draftReducer";
 import { Button } from "./ui/button";
 
 interface Props {
@@ -29,9 +30,20 @@ export function WeekView({ program, week, index, editing, sort }: Props) {
           <h2 className="text-lg font-semibold">{title}</h2>
         </div>
         {editing && (
-          <Button size="sm" variant="ghost" aria-label={`Remove ${title}`} onClick={() => setRemoving(true)}>
-            Remove week
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={`Duplicate ${title}`}
+              disabled={program.weeks.length >= LIMITS.weeks}
+              onClick={() => editing.dispatch({ type: "duplicateWeek", week: index })}
+            >
+              Duplicate week
+            </Button>
+            <Button size="sm" variant="ghost" aria-label={`Remove ${title}`} onClick={() => setRemoving(true)}>
+              Remove week
+            </Button>
+          </div>
         )}
       </div>
       {week.days.length === 0 && <p className="text-sm text-muted-foreground">No days yet.</p>}

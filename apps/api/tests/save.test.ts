@@ -1,6 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { close, createProgram, fullBlock, loggedIn, PLANK, prisma, reset, save, seedExercises, SQUAT } from "./helpers";
+import type { ProgramContent } from "@pwr-bldr/shared";
+import {
+  close,
+  createProgram,
+  feedback,
+  fullBlock,
+  getProgram,
+  loggedIn,
+  PLANK,
+  prisma,
+  reset,
+  save,
+  savedProgram,
+  seedExercises,
+  shareProgram,
+  SQUAT,
+  users,
+} from "./helpers";
 
 beforeEach(reset);
 afterAll(close);
@@ -167,5 +184,109 @@ describe("linked weight and percentage", () => {
       ],
     }).expect(200);
     expect(res.body.results).toEqual([{ key: "w", percentage: 85 }, { key: "p", weight: 70 }]);
+  });
+});
+
+describe("saving a draft while feedback arrives (FR-029a, FR-029b)", () => {
+  const sets = (program: ProgramContent) => program.weeks[0]!.days[0]!.blocks[0]!.exercises[0]!.sets;
+  const key = (setId: string, field: string) => `${setId}:${field}`;
+
+  async function coached() {
+    await seedExercises();
+    const { owner, ana } = await users();
+    const { program } = await savedProgram(owner);
+    const res = await shareProgram(owner, program.id, "ana@example.com", "TRAINEE").expect(201);
+    const draft = await getProgram(owner, res.body.coachedCopyId);
+    return { owner, ana, draft };
+  }
+
+  it("saves and keeps feedback recorded during the draft", async () => {
+    const { owner, ana, draft } = await coached();
+    const [a, b] = sets(draft);
+    await feedback(ana, draft.id, b!.id!, { version: draft.version, status: "COMPLETED" }).expect(200);
+    a!.values = { ...a!.values };
+    draft.name = "Edited";
+    const res = await save(owner, draft, draft.editVersion, { version: draft.version, feedbackChanges: [] }).expect(200);
+    expect(res.body.name).toBe("Edited");
+    expect(sets(res.body)[1]!.status).toBe("COMPLETED");
+  });
+
+  it("records the coach's change then the trainee's on the same field (R-18)", async () => {
+    const { owner, ana, draft } = await coached();
+    const setId = sets(draft)[0]!.id!;
+    await feedback(ana, draft.id, setId, { version: draft.version, status: "ATTEMPTED" }).expect(200);
+    const before = await prisma.programHistory.count({ where: { programId: draft.id } });
+    sets(draft)[0]!.status = "COMPLETED";
+    const res = await save(owner, draft, draft.editVersion, {
+      version: draft.version,
+      feedbackChanges: [key(setId, "status")],
+    }).expect(200);
+    const added = await prisma.programHistory.findMany({
+      where: { programId: draft.id, sequence: { gt: before } },
+      orderBy: { sequence: "asc" },
+    });
+    const status = (e: { snapshot: unknown }) =>
+      (e.snapshot as { weeks: { days: { blocks: { exercises: { sets: { status: string }[] }[] }[] }[] }[] })
+        .weeks[0]!.days[0]!.blocks[0]!.exercises[0]!.sets[0]!.status;
+    expect(added.map(status)).toEqual(["COMPLETED", "ATTEMPTED"]);
+    expect(sets(res.body)[0]!.status).toBe("ATTEMPTED");
+  });
+
+  it("drops feedback with a deleted set, keeping it in history", async () => {
+    const { owner, ana, draft } = await coached();
+    const removed = sets(draft)[1]!.id!;
+    await feedback(ana, draft.id, removed, { version: draft.version, status: "COMPLETED" }).expect(200);
+    draft.weeks[0]!.days[0]!.blocks[0]!.exercises[0]!.sets.pop();
+    const res = await save(owner, draft, draft.editVersion, { version: draft.version, feedbackChanges: [] }).expect(200);
+    expect(sets(res.body)).toHaveLength(1);
+    const last = await prisma.programHistory.findMany({ where: { programId: draft.id }, orderBy: { sequence: "asc" } });
+    expect(JSON.stringify(last.at(-2)!.snapshot)).toContain("COMPLETED");
+  });
+
+  it("still conflicts on any other change since the draft started", async () => {
+    const { owner, draft } = await coached();
+    await save(owner, { ...draft, name: "Other tab" }).expect(200);
+    await save(owner, { ...draft, name: "Stale" }).expect(409);
+  });
+
+  it("records feedbackable flags in history (FR-008a)", async () => {
+    const { owner, draft } = await coached();
+    draft.weeks[0]!.days[0]!.blocks[0]!.columns[0]!.feedbackable = true;
+    const res = await save(owner, draft).expect(200);
+    expect(res.body.weeks[0].days[0].blocks[0].columns[0].feedbackable).toBe(true);
+    const last = await prisma.programHistory.findFirst({ where: { programId: draft.id }, orderBy: { sequence: "desc" } });
+    expect(JSON.stringify(last!.snapshot)).toContain('"feedbackable":true');
+  });
+});
+
+describe("saving duplicates (FR-020)", () => {
+  it("stores a duplicated week with new ids in one entry, leaving the original", async () => {
+    await seedExercises();
+    const agent = await loggedIn();
+    const { program } = await savedProgram(agent);
+    const original = program.weeks[0]!;
+    const clone = JSON.parse(JSON.stringify(original)) as typeof original;
+    clone.id = randomUUID();
+    for (const day of clone.days) {
+      day.id = randomUUID();
+      for (const block of day.blocks) {
+        block.id = randomUUID();
+        const ids = new Map(block.columns.map((c) => [c.clientId, randomUUID()]));
+        block.columns = block.columns.map((c) => ({ clientId: ids.get(c.clientId)!, name: c.name, type: c.type }));
+        for (const entry of block.exercises) {
+          entry.id = randomUUID();
+          entry.sets = entry.sets.map((set) => ({
+            id: randomUUID(),
+            values: Object.fromEntries(Object.entries(set.values).map(([k, v]) => [ids.get(k)!, v])),
+          }));
+        }
+      }
+    }
+    const before = await prisma.programHistory.count();
+    const res = await save(agent, { ...program, weeks: [original, clone] }).expect(200);
+    expect(await prisma.programHistory.count()).toBe(before + 1);
+    expect(res.body.weeks).toHaveLength(2);
+    expect(res.body.weeks[0]).toEqual(original);
+    expect(res.body.weeks[1].id).toBe(clone.id);
   });
 });
