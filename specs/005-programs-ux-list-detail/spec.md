@@ -14,6 +14,10 @@
 
 - Q: Status colors — follow the design (Mint / Amber pills, no row tint) or 004 (#2EA043 / #0969DA text and an 8% row tint)? → A: Follow the design. Completed is a Mint pill with a Check icon, Attempted an Amber pill with a Minus icon, Pending a neutral pill with a dot. Rows are not tinted. 004 FR-013 to FR-016 are replaced.
 - Q: Are the behaviors that only the design defines (program-name search, per-filter counts, Duplicate on list rows, collapsible sections, progress pills, "Make rest day") in scope? → A: All of them are in scope.
+- Q: Which program-list rows should offer the Duplicate action? → A: Every row the user may copy: owned, coached, and shared at Full or View and copy. Hidden on rows where the user is the trainee.
+- Q: What should a copy made with Duplicate or "Copy to my programs" be named? → A: Both actions name the copy "<name> (copy)"; "Copy to my programs" no longer keeps the original name.
+- Q: Which actions should the program header show to a trainee viewing their coached program? → A: No actions, plus a "Coached by <coach>" note in the header. The unit selectors stay. The design's "Program Trainee View Mode" frame is the owner's viewing mode.
+- Q: What should the "More" menu on an exercise header contain? → A: In editing mode only: "Exercise details" and "Remove exercise". It is hidden in every other mode.
 
 This feature restyles and reorganizes the program list and program detail screens to match the approved design. It builds on [001-program-builder-core](../001-program-builder-core/spec.md), [002-sets-sorting-custom-exercises](../002-sets-sorting-custom-exercises/spec.md), [003-sharing-duplication-completion](../003-sharing-duplication-completion/spec.md) and [004-metrics-status-notes-rounding](../004-metrics-status-notes-rounding/spec.md). Their requirements stay in force unless listed under "Changes to 001–004". The design constraints document, [programs-ux-list-detail.md](../../programs-ux-list-detail.md), is the visual reference for every requirement below; exact colors, sizes and spacing come from it.
 
@@ -65,21 +69,22 @@ A program opens with a header (program name, display unit selectors and the acti
 
 **Why this priority**: It frames every interaction with a program and makes the three permission modes visibly different, so users always know what they can change.
 
-**Independent Test**: Open the same program as owner in editing mode, as trainee, and as a view-and-copy recipient. Confirm that header actions, visible controls and read-only areas match the design for each mode. Collapse and expand a week, a day, a block and an exercise. Turn a training day into a rest day and back.
+**Independent Test**: Open the same program as owner in editing mode, as owner in viewing mode, as trainee on a coached copy, and as a view-and-copy recipient. Confirm that header actions, visible controls and read-only areas match the design for each mode. Collapse and expand a week, a day, a block and an exercise. Turn a training day into a rest day and back.
 
 **Acceptance Scenarios**:
 
 1. **Given** the owner or a full-permission user in editing mode, **When** the program header is shown, **Then** it offers the day-labeling choice, Discard and Save changes.
 2. **Given** a user with edit rights in viewing mode, **When** the program header is shown, **Then** it offers Share (owner only, as in 003), Copy to my programs and Edit.
 3. **Given** a view-and-copy recipient, **When** the program header is shown, **Then** it offers Copy to my programs only.
+3a. **Given** a trainee viewing their coached program, **When** the program header is shown, **Then** it offers no actions (no Share, Copy to my programs or Edit) and shows a "Coached by <coach email>" note.
 4. **Given** any mode, **When** the program header is shown, **Then** the Weight and Distance display-unit selectors are shown and usable (004 FR-007, FR-008).
 5. **Given** the 1RM panel, **When** it is shown, **Then** it lists each lift with its value and unit, and offers "Add lift" only in editing mode.
 6. **Given** a week header, **When** it is shown, **Then** it shows the week name, a summary such as "1 training day · 13 sets", a progress pill such as "13/13 sets" and, in editing mode, Duplicate week and Remove.
 7. **Given** a day header, **When** it is shown, **Then** it shows the day name, a "Training day" or "Rest day" tag, a summary such as "2 blocks · 7 exercises · 13 sets", a progress pill and, in editing mode, a drag handle, "Make rest day" (or "Make training day"), Duplicate day and Remove.
 8. **Given** a block header, **When** it is shown, **Then** it shows a Mint accent bar, the block name, the viewing user's rounding as a pill ("Rounding: none" or "Rounding: 2.5 kg"), a summary such as "4 exercises · 7 sets" and, in editing mode, a drag handle, Columns, Duplicate and Delete.
-9. **Given** an exercise header, **When** it is shown, **Then** it shows the exercise name, a summary of its sets such as "3 sets · 7 × 100.06 kg · RPE 7", a progress pill such as "3/3 done" and, in editing mode, a drag handle, Change and a More menu.
+9. **Given** an exercise header, **When** it is shown, **Then** it shows the exercise name, a summary of its sets such as "3 sets · 7 × 100.06 kg · RPE 7", a progress pill such as "3/3 done" and, in editing mode, a drag handle, Change and a More menu holding "Exercise details" and "Remove exercise". The More menu is hidden in every other mode.
 10. **Given** a block's Coach notes, **When** they are shown in editing mode, **Then** they are a text box with a 0/1000 counter; **When** shown in any other mode, **Then** they are plain text marked "Read only".
-11. **Given** viewing mode, **When** the program is shown, **Then** no drag handle, add, duplicate, remove, delete, Columns, Change or "Make rest day" control is shown.
+11. **Given** viewing mode, **When** the program is shown, **Then** no drag handle, add, duplicate, remove, delete, Columns, Change, More or "Make rest day" control is shown.
 12. **Given** a week, day, block or exercise header, **When** the user activates its chevron, **Then** its content collapses (chevron points right) or expands (chevron points down). Set tables are never collapsed into another form.
 13. **Given** a progress pill, **When** it is shown, **Then** it counts the Completed sets out of all sets in that week, day or exercise. It uses the Completed style when every set is Completed and the Pending style otherwise, and it updates as soon as a set's status changes.
 14. **Given** a training day in editing mode, **When** the user chooses "Make rest day", **Then** the day becomes a rest day; if it holds blocks, the user first confirms that they will be removed. **Given** a rest day in editing mode, **When** the user chooses "Make training day", **Then** it becomes an empty training day. Both changes are part of the editing draft.
@@ -103,7 +108,8 @@ A user lands on "Programs", sees how many programs they have, filters them by Al
 5. **Given** a row the user may delete, **When** it is shown, **Then** a Delete icon action is offered, with confirmation as today (003).
 6. **Given** a row, **When** the pointer is over it, **Then** it shows the design's hover state.
 7. **Given** text in "Search programs", **When** the user types, **Then** only programs in the selected filter whose name contains the text, ignoring case, are listed. The filter counts do not change.
-8. **Given** any row, **When** the user chooses its Duplicate icon action, **Then** a copy of that program is added to their own programs as "<name> (copy)", exactly as "Copy to my programs" does, and appears at the top of the list.
+8. **Given** a row the user may copy (owned, coached, or shared at Full or View and copy), **When** the user chooses its Duplicate icon action, **Then** a copy of that program is added to their own programs as "<name> (copy)", exactly as "Copy to my programs" does, and appears at the top of the list.
+9. **Given** a row for a program where the user is the trainee, **When** it is shown, **Then** it offers no Duplicate action.
 
 ---
 
@@ -132,7 +138,8 @@ A trainee logs a session on a phone. The same screens fit a 390 px-wide display:
 - A week or exercise with no sets shows "0/0" in the Pending style.
 - A filter with no programs shows its existing empty-state message (003). A search with no matches shows "No programs match ‘<term>’."
 - Duplicating from the list a program the user cannot copy fails with a friendly message and adds nothing; every program in the list can be opened, so this happens only if access was removed meanwhile.
-- Duplicating twice creates two copies, each named "<name> (copy)".
+- Duplicating twice creates two copies, each named "<name> (copy)". Copying a copy gives "<name> (copy) (copy)".
+- If "<name> (copy)" would exceed the program-name length limit, the original name is shortened so the suffix fits.
 - Collapsing a section never discards unsaved edits inside it, and a newly added week, day, block or exercise always starts expanded.
 - Undoing "Make rest day" with Discard restores the day's blocks; after Save, removed blocks remain in history (R-08).
 - In weekday labeling, switching a day between rest and training keeps its weekday.
@@ -169,13 +176,15 @@ A trainee logs a session on a phone. The same screens fit a 390 px-wide display:
 - **FR-013**: The list table MUST show Name with a role pill, Trainee, Coach, Last update (date, with the time below) and row actions, sorted by last update with the newest first.
 - **FR-014**: Activating a row MUST open the program, and rows MUST show a hover state. The Delete action MUST keep its existing rules and confirmation (003).
 - **FR-015**: The list MUST offer a "Search programs" field that, as the user types, narrows the selected filter to programs whose name contains the text, ignoring case. Filter counts MUST NOT change with the search. The search text and selected filter are view state: they are not saved and reset on the next visit.
-- **FR-015a**: Every row MUST offer a Duplicate icon action that copies the program into the user's own programs under the rules of "Copy to my programs" (003, R-07): the user owns the copy with full permissions, and nothing ever propagates between original and copy. The copy MUST be named "<name> (copy)".
+- **FR-015a**: Every row the user may copy (owned, coached, or shared at Full or View and copy) MUST offer a Duplicate icon action, and rows where the user is the trainee MUST NOT. The action copies the program into the user's own programs under the rules of "Copy to my programs" (003, R-07): the user owns the copy with full permissions, and nothing ever propagates between original and copy. The copy MUST be named "<name> (copy)".
+- **FR-015b**: "Copy to my programs" on the program page MUST also name the copy "<name> (copy)", so both ways of copying give the same result.
 
 **Program detail**
 
-- **FR-016**: The program header MUST show the "Program" eyebrow, the program name, the Weight and Distance display-unit selectors in every mode, and the actions for the user's mode. Editing mode: day labeling, Discard and Save changes. Viewing mode with edit rights: Share (owner only), Copy to my programs and Edit. View and copy: Copy to my programs.
+- **FR-016**: The program header MUST show the "Program" eyebrow, the program name, the Weight and Distance display-unit selectors in every mode, and the actions for the user's mode. Editing mode: day labeling, Discard and Save changes. Viewing mode with edit rights: Share (owner only), Copy to my programs and Edit. View and copy: Copy to my programs. Trainee on a coached program: no actions, and a "Coached by <coach email>" note. The design frame "Program Trainee View Mode" is the viewing mode of a user with edit rights.
 - **FR-017**: The 1RM panel MUST show the title "1RM", the hint "Used to work out %1RM in every set", each lift's exercise name and value with its unit, and "Add lift" in editing mode only.
 - **FR-018**: Week, day, block and exercise headers MUST show the names, summaries, tags and actions listed in User Story 3, scenarios 6–9. Editing actions MUST appear only in editing mode and only to users with edit permission (003 FR-022).
+- **FR-018a**: In editing mode, the exercise header's More menu MUST hold "Exercise details", which opens the existing exercise details dialog, and "Remove exercise", which removes the exercise as the current Remove action does (part of the editing draft). The More menu MUST NOT be shown in any other mode. The empty exercise header keeps its separate Remove icon action.
 - **FR-019**: Week, day, block and exercise headers MUST have a chevron that collapses and expands their content. Collapsed state is a view choice for the current visit: it MUST NOT modify the program, create a draft change or record history, and every section starts expanded on each visit.
 - **FR-019a**: Week, day and exercise headers MUST show a progress pill counting Completed sets out of all sets beneath them ("13/13 sets", "3/3 done"). It MUST use the Completed style when every set is Completed and the Pending style otherwise, and MUST update as soon as a status changes. Rest days show no pill.
 - **FR-019b**: In editing mode, the day header MUST offer "Make rest day" on a training day and "Make training day" on a rest day. Turning a day that holds blocks into a rest day MUST ask for confirmation and remove its blocks. The change is part of the editing draft: applied on Save and recorded in history (R-08), dropped on Discard. A day keeps its position and weekday.
@@ -204,7 +213,7 @@ A trainee logs a session on a phone. The same screens fit a 390 px-wide display:
 - 004 FR-019: the block notes label is written "Coach notes", in sentence case, as in the design.
 - 003 FR-008a: the feedbackable flag is labeled "Log actual" in the Columns menu, and performed-value columns are labeled "Done".
 - 003 FR-014 ("no other filter is added"): a program-name search is added next to the four filters, and each filter shows its count (FR-012, FR-015). No other filter is added.
-- 003 Copy to my programs: also reachable from each list row as Duplicate (FR-015a).
+- 003 Copy to my programs: also reachable from each list row as Duplicate (FR-015a), and the copy is now named "<name> (copy)" instead of keeping the original name (FR-015b). Coached copies made by a trainee share are not affected: they keep the original name.
 - 001 FR-011: an existing day can be switched between training day and rest day in editing mode (FR-019b).
 - 004 FR-013 to FR-016: replaced by FR-029. The success #2EA043 and info #0969DA colors, their text variants and the 8% row tint are removed; statuses use Mint, Amber and neutral pills.
 - 004 SC-005 ("tell statuses apart from the row color alone"): statuses are told apart by the pill's color and icon instead.
@@ -223,7 +232,7 @@ A trainee logs a session on a phone. The same screens fit a 390 px-wide display:
 - **SC-001**: In a side-by-side review, 100% of the design frames (program list, program editor, trainee view and view-and-copy, each on desktop and mobile; the status picker; the dialogs) match the built screens in layout, color, type and copy, differing only in real data.
 - **SC-002**: 100% of text and controls pass WCAG AA contrast, and 100% of interactive controls on a 390 px screen have touch targets of at least 44 × 44 px.
 - **SC-003**: A trainee can set a set's status and fill its Done values in 3 actions or fewer per set, on desktop and on a 390 px screen.
-- **SC-004**: In usability checks, users tell which mode they are in (editing, viewing with edit rights, or view and copy) within 5 seconds of opening a program, from the header actions alone.
+- **SC-004**: In usability checks, users tell which mode they are in (editing, viewing with edit rights, trainee, or view and copy) within 5 seconds of opening a program, from the header actions alone.
 - **SC-005**: Collapsing and expanding sections, changing filters and searching never add a history entry or an unsaved-changes prompt.
 - **SC-007**: A user finds a known program among 50 by typing part of its name in under 5 seconds, and duplicates it from the list in 1 action.
 - **SC-008**: Progress pills match the actual count of Completed sets in 100% of checked weeks, days and exercises, immediately after each status change.
@@ -238,5 +247,5 @@ A trainee logs a session on a phone. The same screens fit a 390 px-wide display:
 - **Role pill for shared programs** shows the share level (Full, Trainee, View and copy), as the current list does, next to the design's "Owner" and "Coaching".
 - **Desktop and 390 px are the two reference widths.** Between them, layouts adapt smoothly; no other widths are designed.
 - **Collapsed state is not remembered** between visits; every section opens expanded.
-- **List Duplicate reuses Copy to my programs**, so it is offered on every row, including shared and coached programs, and the copy follows R-07.
+- **List Duplicate reuses Copy to my programs**, so it follows the same permission (a trainee cannot copy their coached program) and the copy follows R-07.
 - No behavior, permission or data rule from 001–004 or the constitution changes, except those listed under "Changes to 001–004".
