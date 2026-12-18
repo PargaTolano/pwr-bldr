@@ -32,13 +32,13 @@ describe("calculations", () => {
     const { user } = await openEditor(withExercises(squat({})), { "POST /calc/preview": preview });
     await user.type(screen.getByLabelText(`%1RM, ${OF}`), "80");
     expect(await screen.findByText("1RM missing")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Set 1RM" }));
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText("One rep max (kg)"), "100");
     await user.click(within(dialog).getByRole("button", { name: "Use this 1RM" }));
     await waitFor(() => expect(screen.getByLabelText(WEIGHT)).toHaveValue(80));
-    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
   });
 
   it("marks computed RPE and keeps a manual one after the 1RM changes", async () => {
@@ -87,6 +87,7 @@ describe("calculations", () => {
     const target = saved.weeks[0]!.days[0]!.blocks[0]!;
     target.columns = target.columns.filter((c) => c.type !== "RPE");
     const { user } = await openEditor(saved, { "POST /calc/preview": preview });
+    await user.click(screen.getByRole("button", { name: "Table columns" }));
     await user.click(screen.getByRole("button", { name: "Add column" }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).queryByRole("checkbox", { name: /calculat/i })).not.toBeInTheDocument();
@@ -102,6 +103,7 @@ describe("calculations", () => {
       max100,
     );
     const { user } = await openEditor(saved, { "POST /calc/preview": preview });
+    await user.click(screen.getByRole("button", { name: "Table columns" }));
     await user.click(screen.getByRole("button", { name: "Remove column %1RM" }));
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove column" }));
     expect(screen.getByLabelText(WEIGHT)).toHaveValue(80);

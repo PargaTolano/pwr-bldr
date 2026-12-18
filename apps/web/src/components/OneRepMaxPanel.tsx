@@ -12,10 +12,10 @@ import { friendlyMessage } from "../lib/errorMessages";
 import { useUnits } from "../lib/displayPreferences";
 import { formatWeight, parseWeight } from "../lib/weightDisplay";
 import { Button } from "./ui/button";
-import { Card } from "./ui/card";
 import { Modal } from "./Modal";
 import { Field } from "./Field";
 import { Input } from "./ui/input";
+import { Icon } from "./Icon";
 
 export interface ExerciseRef {
   exerciseId: string;
@@ -52,21 +52,25 @@ export function OneRepMaxPanel({ program, editing, target, onTarget, onSet, onRe
   if (shown.length === 0 && !target) return null;
 
   return (
-    <Card role="region" aria-label="One rep maxes" className="gap-2 p-4">
-      <h2 className="font-semibold">1RM</h2>
+    <section role="region" aria-label="One rep maxes" className="flex flex-col gap-3 rounded-lg border border-border-color bg-surface p-4">
+      <div>
+        <h2 className="text-h3 text-text">1RM</h2>
+        <p className="text-body-sm text-text-muted">Used to work out %1RM in every set</p>
+      </div>
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((exercise) => {
           const max = maxOf(exercise.exerciseId);
           return (
-            <li key={exercise.exerciseId} className="flex items-center justify-between gap-2 text-sm">
-              <span>
-                {exercise.exerciseName}: {max ? `${formatWeight(max.value, unit, true)} ${unit}` : "not set"}
+            <li key={exercise.exerciseId} className="flex items-center justify-between gap-2 text-body">
+              <span className="text-body">
+                {exercise.exerciseName}:{" "}
+                <span className="text-code">{max ? `${formatWeight(max.value, unit, true)} ${unit}` : "not set"}</span>
               </span>
               {editing && (
                 <span className="flex gap-1">
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     aria-label={`Set 1RM for ${exercise.exerciseName}`}
                     onClick={() => onTarget(exercise)}
                   >
@@ -74,12 +78,12 @@ export function OneRepMaxPanel({ program, editing, target, onTarget, onSet, onRe
                   </Button>
                   {max && (
                     <Button
-                      size="sm"
+                      size="icon-sm"
                       variant="ghost"
                       aria-label={`Remove 1RM for ${exercise.exerciseName}`}
                       onClick={() => onRemove(exercise.exerciseId)}
                     >
-                      ✕
+                      <Icon.X />
                     </Button>
                   )}
                 </span>
@@ -97,7 +101,7 @@ export function OneRepMaxPanel({ program, editing, target, onTarget, onSet, onRe
           onSet={onSet}
         />
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -163,8 +167,8 @@ function OneRepMaxDialog({
           />
         )}
       </Field>
-      <fieldset className="space-y-2 rounded-md border border-border p-3">
-        <legend className="px-1 text-sm">Or estimate from a rep max</legend>
+      <fieldset className="space-y-2 rounded-md border border-border-color p-3">
+        <legend className="px-1 text-body">Or estimate from a rep max</legend>
         <div className="flex items-end gap-2">
           <Field label={`Weight (${unit})`}>
             {(props) => (
@@ -176,11 +180,11 @@ function OneRepMaxDialog({
               <Input {...props} type="number" value={reps} onChange={(e) => setReps(e.target.value)} />
             )}
           </Field>
-          <Button variant="outline" onClick={estimate}>
+          <Button variant="secondary" onClick={estimate}>
             Estimate
           </Button>
         </div>
-        {estimateError && <p className="text-sm text-destructive">{estimateError}</p>}
+        {estimateError && <p className="text-body text-danger">{estimateError}</p>}
       </fieldset>
       <Button onClick={save}>Use this 1RM</Button>
     </Modal>

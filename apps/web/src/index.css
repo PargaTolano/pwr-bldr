@@ -2,84 +2,133 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Design tokens (programs-ux-list-detail design file, data-model §3, research R1).
+ * The app ships one dark theme; shadcn variable names are kept as aliases.
+ */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.15 0.005 285);
-  --card: oklch(1 0 0);
-  --muted: oklch(0.96 0.003 285);
-  --muted-foreground: oklch(0.5 0.015 285);
-  --border: oklch(0.9 0.005 285);
-  --primary: oklch(0.21 0.006 285);
-  --primary-foreground: oklch(0.98 0 0);
-  --destructive: oklch(0.55 0.21 27);
-  --card-foreground: var(--foreground);
-  --popover: var(--card);
-  --popover-foreground: var(--foreground);
-  --secondary: var(--muted);
-  --secondary-foreground: var(--foreground);
-  --accent: var(--muted);
-  --accent-foreground: var(--foreground);
-  --input: var(--border);
-  --ring: oklch(0.6 0.015 285);
-  --radius: 0.625rem;
-  /* Status colors (004 FR-013, research R10). Text variants are readable in each theme. */
-  --success: #2ea043;
-  --info: #0969da;
-  --success-text: #1a7f37;
-  --info-text: #0969da;
-}
-
-.dark {
   color-scheme: dark;
-  --background: oklch(0.15 0.005 285);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.2 0.006 285);
-  --muted: oklch(0.27 0.006 285);
-  --muted-foreground: oklch(0.72 0.015 285);
-  --border: oklch(0.32 0.008 285);
-  --primary: oklch(0.92 0.004 285);
-  --primary-foreground: oklch(0.2 0.006 285);
-  --destructive: oklch(0.7 0.19 25);
-  --success: #2ea043;
-  --info: #0969da;
-  --success-text: #2ea043;
-  --info-text: #4493f8;
+
+  /* Palette */
+  --onyx: #06080a;
+  --midnight: #0a2233;
+  --deep-ocean: #0f405e;
+  --teal: #0f6a64;
+  --mint: #0fbf9b;
+  --coral: #e0505e;
+  --amber: #e0a23c;
+  --info-blue: #41aaef;
+
+  /* Surfaces and text */
+  --background: var(--onyx);
+  --surface: var(--midnight);
+  --surface-raised: #0c3046;
+  --surface-sunken: #08151f;
+  --text: #f4f5f7;
+  --text-muted: #b4bbc4;
+  --border-color: var(--deep-ocean);
+
+  /* Semantic */
+  --primary: var(--mint);
+  --primary-hover: #6ed0b4;
+  --on-primary: var(--onyx);
+  --focus: var(--mint);
+  --secondary: var(--teal);
+  --accent: var(--deep-ocean);
+  --success: var(--mint);
+  --success-subtle: #0fbf9b24;
+  --warning: var(--amber);
+  --warning-subtle: #e0a23c29;
+  --danger: var(--coral);
+  --danger-subtle: #e0505e29;
+  --info: var(--info-blue);
+
+  /* shadcn aliases */
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--text-muted);
+  --primary-foreground: var(--on-primary);
+  --secondary-foreground: var(--text);
+  --accent-foreground: var(--text);
+  --destructive: var(--danger);
+  --input: var(--border-color);
+  --ring: var(--focus);
+  --border: var(--border-color);
+
 }
 
 @theme inline {
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
+  --font-sans: "Inter Variable", sans-serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-border: var(--border-color);
+  --color-border-color: var(--border-color);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-focus: var(--focus);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
   --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
   --color-info: var(--info);
-  --color-success-text: var(--success-text);
-  --color-info-text: var(--info-text);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-destructive: var(--destructive);
+  /* Radii and elevation (literal values; inline theme cannot reference itself) */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-menu: 0 12px 28px -6px rgb(15 23 42 / 0.055);
+}
+
+/* Text styles (research R4) */
+@utility text-display { font-size: 32px; line-height: 40px; font-weight: 600; letter-spacing: -0.01em; }
+@utility text-h1 { font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.01em; }
+@utility text-h2 { font-size: 22px; line-height: 28px; font-weight: 600; }
+@utility text-h3 { font-size: 16px; line-height: 24px; font-weight: 600; }
+@utility text-body-lg { font-size: 16px; line-height: 24px; font-weight: 400; }
+@utility text-body { font-size: 14px; line-height: 20px; font-weight: 400; }
+@utility text-body-strong { font-size: 14px; line-height: 20px; font-weight: 600; }
+@utility text-body-sm { font-size: 12px; line-height: 16px; font-weight: 400; }
+@utility text-label { font-size: 13px; line-height: 16px; font-weight: 500; }
+@utility text-caption { font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.04em; }
+@utility text-code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 * {
-  border-color: var(--border);
+  border-color: var(--border-color);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  @apply font-sans text-body bg-background text-text;
 }

@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
-import { Link, Navigate, Outlet, useNavigate } from "react-router";
+import { Navigate, Outlet, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useLogout, useMe } from "../api/auth";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { Button } from "../components/ui/button";
+import { TopBar } from "../components/TopBar";
 import { friendlyMessage, UNEXPECTED } from "../lib/errorMessages";
 import { UnsavedContext } from "../lib/unsaved";
 
@@ -14,8 +14,8 @@ export function RequireAuth() {
   const unsaved = useRef(false);
   const [confirming, setConfirming] = useState(false);
 
-  if (me.isPending) return <p className="p-6">Loading…</p>;
-  if (me.isError) return <p className="p-6">{UNEXPECTED}</p>;
+  if (me.isPending) return <p className="p-8 text-body text-text-muted">Loading…</p>;
+  if (me.isError) return <p className="p-8 text-body text-text-muted">{UNEXPECTED}</p>;
   if (!me.data) return <Navigate to="/login" replace />;
 
   const logOut = () => {
@@ -29,22 +29,11 @@ export function RequireAuth() {
 
   return (
     <UnsavedContext.Provider value={unsaved}>
-      <header className="flex items-center justify-between border-b border-border px-6 py-3">
-        <Link to="/programs" className="font-semibold">
-          pwr-bldr · Programs
-        </Link>
-        <div className="flex items-center gap-3 text-sm">
-          <span className="hidden text-muted-foreground sm:inline">{me.data.email}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => (unsaved.current ? setConfirming(true) : logOut())}
-          >
-            Log out
-          </Button>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl p-4 sm:p-6">
+      <TopBar
+        email={me.data.email}
+        onLogOut={() => (unsaved.current ? setConfirming(true) : logOut())}
+      />
+      <main className="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-[132px] md:pb-16">
         <Outlet />
       </main>
       <ConfirmDialog

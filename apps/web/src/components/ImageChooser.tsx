@@ -1,3 +1,4 @@
+import { Icon } from "./Icon";
 import { Field } from "./Field";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -42,10 +43,10 @@ export function ImageChooser({ images, onChange, error, onError }: Props) {
       </Field>
       <ul className="space-y-1">
         {images.map((image, i) => (
-          <li key={i} className="flex items-center justify-between gap-2 text-sm">
+          <li key={i} className="flex items-center justify-between gap-2 text-body">
             <span className="truncate">{image.name}</span>
             <Button type="button" size="sm" variant="ghost" aria-label={`Remove image ${image.name}`} onClick={() => onChange(images.filter((_, other) => other !== i))}>
-              ✕
+              <Icon.X />
             </Button>
           </li>
         ))}

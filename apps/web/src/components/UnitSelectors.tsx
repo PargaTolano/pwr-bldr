@@ -10,7 +10,7 @@ export function UnitSelectors({ unitSystem }: { unitSystem: UnitSystem }) {
   const units = useUnits(unitSystem);
   const { setWeightUnit, setDistanceUnit } = useDisplayPreferences();
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-2 text-body text-text-muted">
       <span>Weight</span>
       <NativeSelect
         size="sm"

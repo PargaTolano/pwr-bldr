@@ -19,13 +19,20 @@ function withWeight(role: "OWNER" | "TRAINEE" = "OWNER"): ProgramContent {
   });
 }
 
+/** Opens the rounding pill and chooses a step (programs-ux FR-020). */
+async function chooseRounding(user: ReturnType<typeof import("@testing-library/user-event").default.setup>, label: string) {
+  await user.click(await screen.findByRole("button", { name: /^Rounding: / }));
+  await user.click(await screen.findByRole("menuitemradio", { name: label }));
+}
+
 describe("weight rounding (004 FR-026 to FR-031)", () => {
   it("offers the rounding steps on a block with a weight column", async () => {
     const { user } = await openEditor(withWeight());
-    const select = screen.getByLabelText("Weight rounding");
-    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["None", "1", "1.5", "2", "2.5", "5"]);
-    await user.selectOptions(select, "2.5");
-    expect(screen.getByText("Rounded to 2.5 kg")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Rounding: none" }));
+    const items = (await screen.findAllByRole("menuitemradio")).map((o) => o.textContent);
+    expect(items).toEqual(["None", "1", "1.5", "2", "2.5", "5"]);
+    await user.click(screen.getByRole("menuitemradio", { name: "2.5" }));
+    expect(screen.getByRole("button", { name: "Rounding: 2.5 kg" })).toBeInTheDocument();
   });
 
   it("marks a rounded weight and gives its exact value on hover", async () => {
@@ -34,22 +41,22 @@ describe("weight rounding (004 FR-026 to FR-031)", () => {
       [`GET /programs/${PID}`]: () => ({ body: withWeight("TRAINEE") }),
     });
     const { user } = renderAt(`/programs/${PID}`);
-    await user.selectOptions(await screen.findByLabelText("Weight rounding"), "2.5");
+    await chooseRounding(user, "2.5");
     expect(screen.getByLabelText("Rounded from 106.5 kg")).toHaveTextContent("≈");
   });
 
   it("sends nothing to the server when the rounding changes", async () => {
     const { calls } = await openEditor(withWeight());
-    await screen.findByLabelText("Weight rounding");
+    await screen.findByRole("button", { name: /^Rounding: / });
     expect(calls.filter((c) => !c.startsWith("GET "))).toEqual([]);
   });
 
   it("keeps the rounding for the viewer's device and returns to None", async () => {
     const { user } = await openEditor(withWeight());
-    await user.selectOptions(screen.getByLabelText("Weight rounding"), "5");
-    expect(screen.getByText("Rounded to 5 kg")).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText("Weight rounding"), "none");
-    expect(screen.queryByText(/Rounded to/)).not.toBeInTheDocument();
+    await chooseRounding(user, "5");
+    expect(screen.getByRole("button", { name: "Rounding: 5 kg" })).toBeInTheDocument();
+    await chooseRounding(user, "None");
+    expect(screen.getByRole("button", { name: "Rounding: none" })).toBeInTheDocument();
   });
 
   it("shows the selector to a trainee in viewing mode too", async () => {
@@ -58,6 +65,6 @@ describe("weight rounding (004 FR-026 to FR-031)", () => {
       [`GET /programs/${PID}`]: () => ({ body: withWeight("TRAINEE") }),
     });
     renderAt(`/programs/${PID}`);
-    expect(await screen.findByLabelText("Weight rounding")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Rounding: / })).toBeInTheDocument();
   });
 });

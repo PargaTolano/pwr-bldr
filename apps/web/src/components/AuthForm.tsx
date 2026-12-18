@@ -40,7 +40,7 @@ export function AuthForm({ mode, onSuccess }: { mode: "login" | "signup"; onSucc
         )}
       </Field>
       {submit.error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-body text-danger">
           {friendlyMessage(submit.error, action)}
         </p>
       )}

@@ -17,7 +17,7 @@ export function DragHandle({ label, setRef, attributes, listeners }: Props) {
       {...attributes}
       {...listeners}
       aria-label={`Drag ${label}`}
-      className="shrink-0 cursor-grab touch-none rounded p-1 text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+      className="shrink-0 cursor-grab touch-none rounded p-1 text-text-muted hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
     >
       <GripVerticalIcon className="size-4" aria-hidden />
     </button>

@@ -8,7 +8,12 @@ import { BlockCard } from "./BlockCard";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { type Sort, SortableList } from "./SortableList";
 import type { ExerciseRef } from "./OneRepMaxPanel";
+import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { CollapsibleSection } from "./ui/collapsible-section";
+import { Icon } from "./Icon";
+import { useSection } from "./collapse";
+import { dayProgress, daySummary, progressTone } from "../lib/programSummary";
 import { NativeSelect } from "./ui/native-select";
 
 export interface PageEditing {
@@ -43,64 +48,84 @@ export function DayCard({ program, day, week, index, editing, sort }: Props) {
   const cannotDuplicate = noWeekday || days.length >= LIMITS.days;
   const reasonId = useId();
 
+  const sectionId = day.id ?? `day-${week}-${index}`;
+  const { open, toggle } = useSection(sectionId);
+  const progress = dayProgress(day);
+
   return (
-    <section ref={sort?.ref} style={sort?.style} aria-label={label} className="space-y-3 border-l-2 border-border pl-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {sort?.handle}
-        <h3 className="font-medium">{label}</h3>
-        <span className="rounded bg-muted px-2 text-xs">{rest ? "Rest day" : "Training day"}</span>
-        {editing && (
-          <>
-            {useWeekdays && (
-              <NativeSelect
-                className="h-7 w-36"
-                aria-label={`Weekday of ${label}`}
-                value={day.weekday ?? ""}
-                onChange={(e) =>
-                  editing.dispatch({ type: "setWeekday", week, day: index, weekday: e.target.value as Weekday })
-                }
-              >
-                {WEEKDAYS.map((weekday) => (
-                  <option key={weekday} value={weekday}>
-                    {WEEKDAY_NAMES[weekday]}
-                  </option>
-                ))}
-              </NativeSelect>
+    <section ref={sort?.ref} style={sort?.style} aria-label={label} className="flex flex-col gap-3 border-l-2 border-border-color pl-4">
+      <CollapsibleSection
+        name={label}
+        open={open}
+        onOpenChange={toggle}
+        header={
+          <div className="flex flex-wrap items-center gap-2">
+            {sort?.handle}
+            <h3 className="text-h3 text-text">{label}</h3>
+            <Badge tone="neutral">{rest ? "Rest day" : "Training day"}</Badge>
+            <span className="text-body-sm text-text-muted max-md:hidden">{rest ? "" : daySummary(day)}</span>
+            <span className="flex-1" />
+            {progress && (
+              <Badge tone={progressTone(progress)} className="max-md:hidden">
+                {progress.done}/{progress.total} sets
+              </Badge>
             )}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                if (rest) editing.dispatch({ type: "setDayType", week, day: index, dayType: "TRAINING" });
-                else if (day.blocks.length > 0) setConfirm("rest");
-                else toRest();
-              }}
-            >
-              {rest ? "Make training day" : "Make rest day"}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={`Duplicate ${label}`}
-              aria-describedby={cannotDuplicate ? reasonId : undefined}
-              disabled={cannotDuplicate}
-              onClick={() => editing.dispatch({ type: "duplicateDay", week, day: index })}
-            >
-              Duplicate day
-            </Button>
-            {cannotDuplicate && (
-              <span id={reasonId} className="text-xs text-muted-foreground">
-                {noWeekday ? "This week has no free weekday after this day." : "This week is full."}
-              </span>
+            {editing && (
+              <div className="flex flex-wrap items-center gap-2">
+                {useWeekdays && (
+                  <NativeSelect
+                    className="h-7 w-36"
+                    aria-label={`Weekday of ${label}`}
+                    value={day.weekday ?? ""}
+                    onChange={(e) =>
+                      editing.dispatch({ type: "setWeekday", week, day: index, weekday: e.target.value as Weekday })
+                    }
+                  >
+                    {WEEKDAYS.map((weekday) => (
+                      <option key={weekday} value={weekday}>
+                        {WEEKDAY_NAMES[weekday]}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    if (rest) editing.dispatch({ type: "setDayType", week, day: index, dayType: "TRAINING" });
+                    else if (day.blocks.length > 0) setConfirm("rest");
+                    else toRest();
+                  }}
+                >
+                  {rest ? "Make training day" : "Make rest day"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={`Duplicate ${label}`}
+                  aria-describedby={cannotDuplicate ? reasonId : undefined}
+                  disabled={cannotDuplicate}
+                  onClick={() => editing.dispatch({ type: "duplicateDay", week, day: index })}
+                >
+                  <Icon.Copy />
+                  <span className="max-md:sr-only">Duplicate day</span>
+                </Button>
+                {cannotDuplicate && (
+                  <span id={reasonId} className="text-body-sm text-text-muted">
+                    {noWeekday ? "This week has no free weekday after this day." : "This week is full."}
+                  </span>
+                )}
+                <Button variant="danger" size="icon-sm" aria-label={`Remove ${label}`} onClick={() => setConfirm("remove")}>
+                  <Icon.Trash2 />
+                </Button>
+              </div>
             )}
-            <Button size="sm" variant="ghost" aria-label={`Remove ${label}`} onClick={() => setConfirm("remove")}>
-              Remove day
-            </Button>
-          </>
-        )}
-      </div>
+          </div>
+        }
+      >
+      <div className="flex flex-col gap-3 pt-3">
       {editing?.errors[`${path}weekday`] && (
-        <p className="text-sm text-destructive">{editing.errors[`${path}weekday`]}</p>
+        <p className="text-body text-danger">{editing.errors[`${path}weekday`]}</p>
       )}
 
       <SortableList
@@ -150,6 +175,8 @@ export function DayCard({ program, day, week, index, editing, sort }: Props) {
           setConfirm(null);
         }}
       />
+      </div>
+      </CollapsibleSection>
     </section>
   );
 }

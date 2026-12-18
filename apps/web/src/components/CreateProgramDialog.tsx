@@ -43,13 +43,18 @@ export function CreateProgramDialog({ onClose }: { onClose: () => void }) {
           )}
         </Field>
         {create.error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-body text-danger">
             {friendlyMessage(create.error, "create the program")}
           </p>
         )}
-        <Button type="submit" disabled={create.isPending}>
-          Create
-        </Button>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={create.isPending}>
+            Create program
+          </Button>
+        </div>
       </form>
     </Modal>
   );

@@ -129,10 +129,10 @@ export function CreateExerciseDialog({ onClose, onCreated }: Props) {
         </div>
         {MUSCLE_GROUPS.map(([name, legend]) => (
           <fieldset key={name} className="rounded-md border border-border p-3">
-            <legend className="px-1 text-sm">{legend}</legend>
+            <legend className="px-1 text-body">{legend}</legend>
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
               {MUSCLES.map((muscle) => (
-                <label key={muscle} className="flex items-center gap-2 text-sm">
+                <label key={muscle} className="flex items-center gap-2 text-body">
                   <input type="checkbox" value={muscle} {...form.register(name)} />
                   {muscle}
                 </label>
@@ -142,7 +142,7 @@ export function CreateExerciseDialog({ onClose, onCreated }: Props) {
         ))}
         <ImageChooser images={images} onChange={setImages} error={imageError} onError={setImageError} />
         {failure && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-body text-danger">
             {failure}
           </p>
         )}

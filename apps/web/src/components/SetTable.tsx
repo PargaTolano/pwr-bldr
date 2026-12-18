@@ -3,6 +3,7 @@ import {
   type BlockExercise,
   type Cell,
   type Column,
+  type ColumnType,
   type ExerciseSet,
   type FeedbackChange,
   formatRpe,
@@ -11,7 +12,7 @@ import {
   type UnitSystem,
   type WeightUnit,
 } from "@pwr-bldr/shared";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { type CellUnits, type Codec, codecFor } from "../lib/cellCodec";
 import { calcKey } from "../lib/draftReducer";
 import { useDisplayPreferences, useUnits } from "../lib/displayPreferences";
@@ -22,10 +23,11 @@ import { columnLabel } from "./columnLabel";
 import type { Editing } from "./editing";
 import { canGiveFeedback, useViewFeedback } from "./feedback";
 import { SetNotesCell } from "./SetNotesCell";
-import { SetStatusCell, STATUS_ROW_CLASS } from "./SetStatusCell";
+import { SetStatusCell } from "./SetStatusCell";
+import { Icon } from "./Icon";
 import { SortableList } from "./SortableList";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { CellInput } from "./ui/cell-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
@@ -36,6 +38,16 @@ interface Props {
   unitSystem: UnitSystem;
   editing?: Editing;
 }
+
+/** Fixed column widths from the design file (programs-ux-list-detail, Set table). */
+const SET_WIDTH = 56;
+const STATUS_WIDTH = 128;
+const NOTES_WIDTH = 364;
+const ACTIONS_WIDTH = 72;
+const VALUE_WIDTH: Partial<Record<ColumnType, number>> = { WEIGHT: 88, DISTANCE: 88, PERCENTAGE: 72 };
+const DONE_WIDTH: Partial<Record<ColumnType, number>> = { WEIGHT: 96, DISTANCE: 96 };
+const valueWidth = (type: ColumnType) => VALUE_WIDTH[type] ?? 64;
+const doneWidth = (type: ColumnType) => DONE_WIDTH[type] ?? 80;
 
 export function SetTable({ block, exercise, index, unitSystem, editing }: Props) {
   const at: ExerciseAt | undefined = editing && { ...editing.at, exercise: index };
@@ -56,112 +68,148 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
     return undefined;
   };
 
+  // Each value column is followed by its own Done column when the column is feedbackable.
+  const minWidth =
+    SET_WIDTH +
+    STATUS_WIDTH +
+    block.columns.reduce((sum, c) => sum + valueWidth(c.type) + (c.feedbackable ? doneWidth(c.type) : 0), 0) +
+    NOTES_WIDTH +
+    (editing ? ACTIONS_WIDTH : 0);
+
   return (
     <div className="space-y-2">
       {exercise.sets.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No sets yet.</p>
+        <p className="text-body text-text-muted">No sets yet.</p>
       ) : (
-        <Table aria-label={`Sets of ${name}`} className="w-full text-left text-sm">
-          <TableHeader>
-            <TableRow className="border-b border-border text-muted-foreground">
-              <TableHead className="p-2 font-medium">Status</TableHead>
-              <TableHead className="w-12 p-2 font-medium">Set</TableHead>
-              {block.columns.map((column) => (
-                <TableHead key={column.clientId} className="p-2 font-medium whitespace-nowrap">
-                  {columnLabel(column, units)}
-                </TableHead>
-              ))}
-              <TableHead className="p-2 font-medium">Notes</TableHead>
-              {editing && (
-                <TableHead className="p-2">
-                  <span className="sr-only">Set actions</span>
-                </TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <SortableList
-              items={exercise.sets}
-              onMove={at ? (from, to) => editing?.dispatch({ type: "moveSet", ...at, from, to }) : undefined}
-              label={(_, s) => `set ${s + 1} of ${name}`}
-            >
-              {(set, s, sort) => {
-                const errorAt = `${editing?.path}exercises.${index}.sets.${s}.values.`;
-                const onFeedback = feedbackFor(set, s);
-                const of = `${name}, set ${s + 1}`;
-                const linked = linkAnchor(block, set) === "percentage";
-                return (
-                  <TableRow
-                    ref={sort?.ref}
-                    style={sort?.style}
-                    className={`border-b border-border ${STATUS_ROW_CLASS[set.status ?? "PENDING"]}`}
-                  >
-                    <TableCell className="p-2 align-top">
-                      <SetStatusCell set={set} of={of} readOnly={!onFeedback} onChange={(change) => onFeedback?.(change)} />
-                    </TableCell>
-                    <TableCell className="p-2 align-top">
-                      <span className="flex items-center gap-1">
-                        {sort?.handle}
-                        {s + 1}
-                      </span>
-                    </TableCell>
-                    {block.columns.map((column) => (
-                      <TableCell key={column.clientId} className="p-2 align-top">
-                        <ValueCell
-                          set={set}
-                          setNumber={s + 1}
-                          exercise={exercise}
-                          column={column}
-                          units={units}
-                          step={step}
-                          linked={linked}
-                          roundedRpe={roundedRpe.get(calcKey(block, exercise, set))}
-                          editing={editing}
-                          error={editing?.errors[`${errorAt}${column.clientId}`]}
-                          onChange={(cell) =>
-                            at && editing?.dispatch({ type: "setCell", ...at, set: s, columnId: column.clientId, cell })
-                          }
-                        />
-                        {column.feedbackable && (
-                          <PerformedValue
-                            column={column}
-                            units={units}
-                            of={of}
-                            value={set.performed?.[column.clientId] ?? null}
-                            onChange={
-                              onFeedback &&
-                              ((value) => onFeedback({ performed: { [column.clientId]: value } }))
-                            }
-                          />
-                        )}
-                      </TableCell>
-                    ))}
-                    <TableCell className="p-2 align-top">
-                      <SetNotesCell set={set} of={of} readOnly={!onFeedback} onChange={(change) => onFeedback?.(change)} />
-                    </TableCell>
-                    {editing && at && (
-                      <TableCell className="p-2 text-right align-top">
-                        <Button size="sm" variant="ghost" aria-label={`Duplicate set ${s + 1} of ${name}`} onClick={() => editing.dispatch({ type: "duplicateSet", ...at, set: s })}>
-                          Duplicate
-                        </Button>
-                        <Button size="sm" variant="ghost" aria-label={`Delete set ${s + 1} of ${name}`} onClick={() => editing.dispatch({ type: "removeSet", ...at, set: s })}>
-                          ✕
-                        </Button>
-                        {/* The weight rule has no cell of its own when the block has no weight column. */}
-                        {editing.errors[`${errorAt}weight`] && (
-                          <p className="text-destructive">{editing.errors[`${errorAt}weight`]}</p>
-                        )}
-                      </TableCell>
+        <div role="region" aria-label={`Sets for ${name}`} className="overflow-x-auto">
+          <Table aria-label={`Sets of ${name}`} className="text-left text-body" style={{ minWidth }}>
+            <TableHeader>
+              <TableRow className="border-b border-border-color bg-surface-sunken">
+                <TableHead className="px-2 py-1.5 text-caption text-text-muted" style={{ width: SET_WIDTH }}>Set</TableHead>
+                <TableHead className="px-2 py-1.5 text-caption text-text-muted" style={{ width: STATUS_WIDTH }}>Status</TableHead>
+                {block.columns.map((column) => (
+                  <Fragment key={column.clientId}>
+                    <TableHead className="px-2 py-1.5 text-caption text-text-muted whitespace-nowrap" style={{ width: valueWidth(column.type) }}>
+                      {columnLabel(column, units)}
+                    </TableHead>
+                    {column.feedbackable && (
+                      <TableHead className="px-2 py-1.5 text-caption text-text-muted" style={{ width: doneWidth(column.type) }}>
+                        Done
+                      </TableHead>
                     )}
-                  </TableRow>
-                );
-              }}
-            </SortableList>
-          </TableBody>
-        </Table>
+                  </Fragment>
+                ))}
+                <TableHead className="px-3 py-1.5 text-caption text-text-muted" style={{ width: NOTES_WIDTH }}>Notes</TableHead>
+                {editing && (
+                  <TableHead className="px-2 py-1.5" style={{ width: ACTIONS_WIDTH }}>
+                    <span className="sr-only">Set actions</span>
+                  </TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <SortableList
+                items={exercise.sets}
+                onMove={at ? (from, to) => editing?.dispatch({ type: "moveSet", ...at, from, to }) : undefined}
+                label={(_, s) => `set ${s + 1} of ${name}`}
+              >
+                {(set, s, sort) => {
+                  const errorAt = `${editing?.path}exercises.${index}.sets.${s}.values.`;
+                  const onFeedback = feedbackFor(set, s);
+                  const of = `${name}, set ${s + 1}`;
+                  const linked = linkAnchor(block, set) === "percentage";
+                  return (
+                    <TableRow ref={sort?.ref} style={sort?.style} className="border-b border-border-color">
+                      <TableCell className="px-2 py-1 align-top">
+                        <span className="flex items-center gap-1 text-code text-text">
+                          {sort?.handle}
+                          {s + 1}
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-2 py-1 align-top">
+                        <SetStatusCell
+                          set={set}
+                          of={of}
+                          setNumber={s + 1}
+                          readOnly={!onFeedback}
+                          onChange={(change) => onFeedback?.(change)}
+                        />
+                      </TableCell>
+                      {block.columns.map((column) => (
+                        <Fragment key={column.clientId}>
+                          <TableCell className="px-2 py-1 align-top">
+                            <ValueCell
+                              set={set}
+                              setNumber={s + 1}
+                              exercise={exercise}
+                              column={column}
+                              units={units}
+                              step={step}
+                              linked={linked}
+                              roundedRpe={roundedRpe.get(calcKey(block, exercise, set))}
+                              editing={editing}
+                              error={editing?.errors[`${errorAt}${column.clientId}`]}
+                              onChange={(cell) =>
+                                at && editing?.dispatch({ type: "setCell", ...at, set: s, columnId: column.clientId, cell })
+                              }
+                            />
+                          </TableCell>
+                          {column.feedbackable && (
+                            <TableCell className="px-2 py-1 align-top">
+                              <PerformedValue
+                                column={column}
+                                units={units}
+                                of={of}
+                                value={set.performed?.[column.clientId] ?? null}
+                                onChange={
+                                  onFeedback &&
+                                  ((value) => onFeedback({ performed: { [column.clientId]: value } }))
+                                }
+                              />
+                            </TableCell>
+                          )}
+                        </Fragment>
+                      ))}
+                      <TableCell className="px-3 py-1 align-top">
+                        <SetNotesCell set={set} of={of} readOnly={!onFeedback} onChange={(change) => onFeedback?.(change)} />
+                      </TableCell>
+                      {editing && at && (
+                        <TableCell className="px-2 py-1 align-top">
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="icon-sm"
+                              variant="ghost"
+                              aria-label={`Duplicate set ${s + 1} of ${name}`}
+                              onClick={() => editing.dispatch({ type: "duplicateSet", ...at, set: s })}
+                            >
+                              <Icon.Copy />
+                            </Button>
+                            <Button
+                              size="icon-sm"
+                              variant="danger"
+                              aria-label={`Delete set ${s + 1} of ${name}`}
+                              onClick={() => editing.dispatch({ type: "removeSet", ...at, set: s })}
+                            >
+                              <Icon.Trash2 />
+                            </Button>
+                          </div>
+                          {/* The weight rule has no cell of its own when the block has no weight column. */}
+                          {editing.errors[`${errorAt}weight`] && (
+                            <p className="text-danger">{editing.errors[`${errorAt}weight`]}</p>
+                          )}
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                }}
+              </SortableList>
+            </TableBody>
+          </Table>
+        </div>
       )}
       {editing && at && (
-        <Button size="sm" variant="outline" aria-label={`Add set to ${name}`} disabled={exercise.sets.length >= 100} onClick={() => editing.dispatch({ type: "addSet", ...at })}>
+        <Button size="sm" variant="secondary" aria-label={`Add set to ${name}`} disabled={exercise.sets.length >= 100} onClick={() => editing.dispatch({ type: "addSet", ...at })}>
+          <Icon.Plus />
           Add set
         </Button>
       )}
@@ -220,7 +268,7 @@ function ValueCell({
   const codec = codecFor(column.type, units, step);
 
   const missing = needsMax && (
-    <span className="text-destructive">
+    <span className="text-danger">
       1RM missing
       {editing && exercise.exerciseId && (
         <Button
@@ -253,7 +301,7 @@ function ValueCell({
       <div className="min-w-20">
         <div className="flex items-center gap-1">
           <RoundedWeight kg={value ?? 0} computed unit={units.weight} step={step} />
-          <span className="text-xs text-muted-foreground">auto</span>
+          <span className="text-body-sm text-text-muted">auto</span>
         </div>
         {missing}
       </div>
@@ -276,7 +324,7 @@ function ValueCell({
             onChange(column.type === "WEIGHT" ? { value: next, source: "manual" } : { value: next });
           }}
         />
-        {computed && <span className="text-xs text-muted-foreground">auto</span>}
+        {computed && <span className="text-body-sm text-text-muted">auto</span>}
         {missing}
       </div>
     );
@@ -288,9 +336,9 @@ function ValueCell({
     <div className="min-w-20">
       <div className="flex items-center gap-1">
         {isRpe && <span aria-hidden>@</span>}
-        <Input
+        <CellInput
           type="number"
-          className="h-8 w-24"
+          className="w-full"
           aria-label={`${column.name}, ${of}`}
           aria-invalid={!!error}
           step={isRpe ? 0.5 : "any"}
@@ -302,7 +350,7 @@ function ValueCell({
             onChange(isRpe ? { value: next, source: "manual" } : { value: next });
           }}
         />
-        {computed && <span className="text-xs text-muted-foreground">auto</span>}
+        {computed && <span className="text-body-sm text-text-muted">auto</span>}
       </div>
       {missing}
       {isRpe && (!computed || value !== null) && (
@@ -318,7 +366,7 @@ function ValueCell({
           {computed ? "Manual" : "Auto"}
         </Button>
       )}
-      {error && !needsMax && <p className="text-destructive">{error}</p>}
+      {error && !needsMax && <p className="text-danger">{error}</p>}
     </div>
   );
 }
@@ -372,10 +420,10 @@ function MetricInput({
 
   return (
     <div className="min-w-24">
-      <Input
+      <CellInput
         type={isTime ? "text" : "number"}
         inputMode={isTime ? "text" : "decimal"}
-        className="h-8 w-28"
+        className="w-full"
         aria-label={label}
         aria-invalid={!!message}
         placeholder={isTime ? "m:ss" : computed ? "—" : undefined}
@@ -390,7 +438,7 @@ function MetricInput({
           if (e.key === "Enter") commit(text);
         }}
       />
-      {message && <p className="text-destructive">{message}</p>}
+      {message && <p className="text-danger">{message}</p>}
     </div>
   );
 }
@@ -437,16 +485,16 @@ function PerformedValue({
     if (value === null) return null;
     const done = codec ? codec.display(value, false) : column.type === "RPE" ? formatRpe(value) : value;
     return (
-      <p className="text-xs text-muted-foreground" aria-label={label}>
+      <p className="text-body-sm text-text-muted" aria-label={label}>
         Done: {done}
       </p>
     );
   }
   return (
     <div className="mt-1">
-      <Input
+      <CellInput
         type={column.type === "TIME" ? "text" : "number"}
-        className="h-7 w-24 text-xs"
+        className="w-full"
         aria-label={label}
         aria-invalid={!!error}
         placeholder="Done"
@@ -459,7 +507,7 @@ function PerformedValue({
           if (next !== value) onChange(next);
         }}
       />
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p className="text-body-sm text-danger">{error}</p>}
     </div>
   );
 }

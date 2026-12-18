@@ -20,20 +20,20 @@ export function SetNotesCell({ set, of, readOnly, onChange }: Props) {
   useEffect(() => setText(saved), [saved]);
   const tooLong = text.length > MAX_NOTES;
 
-  if (readOnly) return <p className="text-sm">{saved || "—"}</p>;
+  if (readOnly) return <p className="text-body">{saved || "—"}</p>;
 
   return (
     <div className="min-w-40 space-y-1">
       <Textarea
-        className="min-h-14 text-xs"
+        className="min-h-8 px-2 py-1 text-body-sm"
         aria-label={`Notes, ${of}`}
         aria-invalid={tooLong}
-        placeholder="Notes"
+        placeholder="Add a note"
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => !tooLong && text !== saved && onChange({ notes: text })}
       />
-      <p className={`text-xs ${tooLong ? "text-destructive" : "text-muted-foreground"}`}>
+      <p className={`text-body-sm ${tooLong ? "text-danger" : "text-text-muted"}`}>
         {tooLong ? "Use at most 500 characters." : `${text.length}/${MAX_NOTES}`}
       </p>
     </div>

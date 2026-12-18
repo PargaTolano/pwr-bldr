@@ -20,7 +20,7 @@ export function Field({ label, error, children }: FieldProps) {
       <Label htmlFor={id}>{label}</Label>
       {children({ id, "aria-invalid": !!error, "aria-describedby": error ? errorId : undefined })}
       {error && (
-        <p id={errorId} className="text-sm text-destructive">
+        <p id={errorId} className="text-body text-danger">
           {error}
         </p>
       )}

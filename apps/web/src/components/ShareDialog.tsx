@@ -93,25 +93,25 @@ export function ShareDialog({ programId, onOwnershipLost, onClose }: Props) {
             </NativeSelect>
           )}
         </Field>
-        <p className="text-sm text-muted-foreground">{LEVEL_HINTS[level]}</p>
+        <p className="text-body text-text-muted">{LEVEL_HINTS[level]}</p>
         <Button type="submit" disabled={share.isPending}>
           Share
         </Button>
       </form>
 
       <section aria-label="Current shares" className="space-y-2">
-        <h3 className="text-sm font-medium">Shared with</h3>
+        <h3 className="text-body font-medium">Shared with</h3>
         {shares.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-body text-danger">
             {friendlyMessage(shares.error, "load the shares")}
           </p>
         )}
         {shares.data?.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nobody yet.</p>
+          <p className="text-body text-text-muted">Nobody yet.</p>
         )}
         <ul className="space-y-1">
           {shares.data?.map((item) => (
-            <li key={item.id} className="flex items-center justify-between gap-2 text-sm">
+            <li key={item.id} className="flex items-center justify-between gap-2 text-body">
               <span>
                 {item.recipientEmail} · {LEVEL_LABELS[item.level]}
               </span>

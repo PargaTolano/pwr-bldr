@@ -35,24 +35,24 @@ export function ExercisePicker({ taken, onClose, onPick }: Props) {
         onChange={(e) => setText(e.target.value)}
       />
       {results.isError && <p role="alert">{friendlyMessage(results.error, "search exercises")}</p>}
-      {results.data?.length === 0 && <p className="text-muted-foreground">No exercises found</p>}
+      {results.data?.length === 0 && <p className="text-text-muted">No exercises found</p>}
       <ul className="max-h-72 overflow-y-auto">
         {results.data?.map((exercise) => (
           <li key={exercise.id} className="flex items-center gap-1">
             <button
               type="button"
               disabled={taken.has(exercise.id)}
-              className="flex-1 rounded px-2 py-1 text-left text-sm hover:bg-muted disabled:opacity-40"
+              className="flex-1 rounded px-2 py-1 text-left text-body hover:bg-surface-sunken disabled:opacity-40"
               onClick={() => {
                 onPick(exercise.id, exercise.name);
                 onClose();
               }}
             >
               {exercise.name}
-              <span className="ml-2 text-xs text-muted-foreground">
+              <span className="ml-2 text-body-sm text-text-muted">
                 {exercise.equipment ?? "no equipment"}
               </span>
-              {exercise.custom && <span className="ml-2 rounded bg-muted px-1 text-xs">Custom</span>}
+              {exercise.custom && <span className="ml-2 rounded bg-surface-sunken px-1 text-body-sm">Custom</span>}
               {taken.has(exercise.id) && " (already in this block)"}
             </button>
             <Button size="sm" variant="ghost" aria-label={`Details of ${exercise.name}`} onClick={() => setDetails(exercise.id)}>

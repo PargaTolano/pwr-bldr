@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { copyName } from "@pwr-bldr/shared";
 import { Prisma, prisma, type Tx } from "../../db";
 import { applyCalculations } from "../../lib/calc/applyCalculations";
 import { computeRow } from "../../lib/calc/computeRow";
@@ -721,10 +722,15 @@ export async function writeFeedback(
  * Makes an independent copy for a new owner (research R7): new ids everywhere, feedback reset,
  * feedbackable flags and 1RMs kept. The copy starts its own history.
  */
-export async function copyProgram(tx: Tx, sourceId: string, newOwnerId: string): Promise<string> {
+export async function copyProgram(
+  tx: Tx,
+  sourceId: string,
+  newOwnerId: string,
+  nameFor: (sourceName: string) => string = (sourceName) => sourceName,
+): Promise<string> {
   const source = await loadContent(tx, { id: sourceId });
   const copy: Program = {
-    name: source.name,
+    name: nameFor(source.name),
     unitSystem: source.unitSystem,
     dayLabeling: source.dayLabeling,
     oneRepMaxes: source.oneRepMaxes,
@@ -785,7 +791,7 @@ export function copyToMyPrograms(userId: string, programId: string): Promise<{ i
   return prisma.$transaction(
     async (tx) => {
       requireRole(await getProgramAccess(tx, userId, programId), CAN_COPY);
-      return { id: await copyProgram(tx, programId, userId) };
+      return { id: await copyProgram(tx, programId, userId, copyName) };
     },
     { timeout: 20_000 },
   );

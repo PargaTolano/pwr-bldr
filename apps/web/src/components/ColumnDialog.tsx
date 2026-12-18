@@ -101,7 +101,7 @@ export function ColumnDialog({ block, column, onClose, onSubmit }: Props) {
               />
               <div className="space-y-0.5">
                 <Label htmlFor="column-feedbackable">Feedbackable</Label>
-                <p id="column-feedbackable-hint" className="text-xs text-muted-foreground">
+                <p id="column-feedbackable-hint" className="text-body-sm text-text-muted">
                   Trainees can record what they performed in this column.
                 </p>
               </div>

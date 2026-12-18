@@ -15,6 +15,25 @@ const button = (name: string) => screen.getByRole("button", { name });
 const rpe = (set: number) => screen.getByLabelText(`RPE, Barbell Squat, set ${set}`);
 
 describe("set tables", () => {
+  it("orders columns Set, Status, values, Notes and shows Actions only in editing mode", async () => {
+    await openEditor(withExercises(squat(8)));
+    const table = screen.getByRole("table", { name: "Sets of Barbell Squat" });
+    const headers = within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim());
+    expect(headers.slice(0, 2)).toEqual(["Set", "Status"]);
+    expect(headers.indexOf("Notes")).toBeGreaterThan(headers.indexOf("Status"));
+    expect(headers[headers.length - 1]).toBe("Set actions");
+    expect(screen.getByRole("region", { name: "Sets for Barbell Squat" })).toBeInTheDocument();
+    expect(button("Duplicate set 1 of Barbell Squat")).toBeInTheDocument();
+  });
+
+  it("gives each feedbackable column a Done cell and hides Actions in viewing mode", async () => {
+    mockApi({ ...session, [`GET /programs/${PID}`]: () => ({ body: withExercises(squat(7.5)) }) });
+    renderAt(`/programs/${PID}`);
+    await screen.findByText("@7.5");
+    expect(screen.queryByRole("button", { name: /Duplicate set|Delete set/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Set actions" })).not.toBeInTheDocument();
+  });
+
   it("shows RPE with @, the unit in the header, and is read-only in view mode", async () => {
     mockApi({ ...session, [`GET /programs/${PID}`]: () => ({ body: withExercises(squat(7.5)) }) });
     renderAt(`/programs/${PID}`);
@@ -35,7 +54,7 @@ describe("set tables", () => {
     await user.clear(rpe(1));
     await user.type(rpe(1), "11");
     expect(screen.getByText("RPE must be 1 to 10, in steps of 0.5.")).toBeInTheDocument();
-    expect(button("Save")).toBeDisabled();
+    expect(button("Save changes")).toBeDisabled();
   });
 
   it("gives a new exercise one empty set and requires an exercise", async () => {
@@ -44,7 +63,7 @@ describe("set tables", () => {
     expect(screen.getByRole("button", { name: "Duplicate set 1 of new exercise" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Duplicate set 2 of new exercise" })).not.toBeInTheDocument();
     expect(screen.getByText("Choose an exercise.")).toBeInTheDocument();
-    expect(button("Save")).toBeDisabled();
+    expect(button("Save changes")).toBeDisabled();
   });
 
   it("adds, duplicates and deletes sets, renumbering them", async () => {
@@ -62,13 +81,14 @@ describe("set tables", () => {
     expect(rpe(3)).toHaveValue(null);
     for (const set of [3, 2, 1]) await user.click(button(`Delete set ${set} of Barbell Squat`));
     expect(screen.getByText("No sets yet.")).toBeInTheDocument();
-    expect(button("Save")).toBeEnabled();
+    expect(button("Save changes")).toBeEnabled();
   });
 
   it("adds a column to every set table", async () => {
     const two = [...squat(8), { id: uid(31), exerciseId: uid(902), exerciseName: "Plank", sets: [{ id: uid(50), values: {} }] }];
     const { user } = await openEditor(withExercises(two));
     expect(screen.queryByRole("columnheader", { name: "RIR" })).not.toBeInTheDocument();
+    await user.click(button("Table columns"));
     await user.click(button("Add column"));
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText("Column name"), "RIR");
@@ -78,6 +98,7 @@ describe("set tables", () => {
 
   it("rejects a duplicate column name", async () => {
     const { user } = await openEditor(withExercises([]));
+    await user.click(button("Table columns"));
     await user.click(button("Add column"));
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText("Column name"), "reps");

@@ -6,7 +6,7 @@ import { Modal } from "./Modal";
 function ExecutionImage({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false);
   return failed ? (
-    <div className="flex aspect-video items-center justify-center rounded bg-muted text-sm text-muted-foreground">
+    <div className="flex aspect-video items-center justify-center rounded bg-surface-sunken text-body text-text-muted">
       Image unavailable
     </div>
   ) : (
@@ -26,7 +26,7 @@ export function ExerciseDetailDialog({ id, onClose }: { id: string; onClose: () 
         <>
           <section>
             <h3 className="font-medium">Instructions</h3>
-            <ol className="list-decimal space-y-1 pl-5 text-sm">
+            <ol className="list-decimal space-y-1 pl-5 text-body">
               {data.instructions.map((step, i) => (
                 <li key={i}>{step}</li>
               ))}
@@ -39,7 +39,7 @@ export function ExerciseDetailDialog({ id, onClose }: { id: string; onClose: () 
           </div>
           <section>
             <h3 className="font-medium">Equipment</h3>
-            <p className="text-sm">
+            <p className="text-body">
               {!equipment || equipment === "body only" ? "No equipment required" : equipment}
             </p>
           </section>

@@ -235,3 +235,7 @@ A trainee loads plates in 2.5 kg steps, so they set their weight rounding to 2.5
 - Rounding applies only to prescribed weights; it does not apply to %1RM, 1RMs, distances or performed values.
 - The 8% background is the base status color (#2EA043 or #0969DA) at 8% opacity laid over the normal row background, in light and dark themes alike.
 - Non-goals: no additional metrics (pace, speed, heart rate, calories) and no additional statuses.
+
+---
+
+**Superseded in part by 005 (programs UX redesign):** status colors and row tint (FR-013 to FR-016) are replaced by the Mint / Amber / neutral status pills (005 FR-029); the "Rounded to …" label (FR-030a) is replaced by the rounding pill (005 FR-020). Metrics, notes and rounding behavior are otherwise unchanged.

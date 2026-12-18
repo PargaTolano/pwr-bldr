@@ -31,14 +31,14 @@ function view(saved: ProgramContent) {
 }
 
 describe("set notes (004 FR-019 to FR-025)", () => {
-  it("titles the block notes Coach Notes in editing and viewing mode", async () => {
+  it("titles the block notes Coach notes in editing and viewing mode", async () => {
     await openEditor(withSet({}, "OWNER"));
-    expect(screen.getByText("Coach Notes")).toBeInTheDocument();
+    expect(screen.getByText("Coach notes")).toBeInTheDocument();
   });
 
-  it("titles the block notes Coach Notes in viewing mode", async () => {
+  it("titles the block notes Coach notes in viewing mode", async () => {
     view(withSet({}, "VIEW_COPY"));
-    expect(await screen.findByText("Coach Notes")).toBeInTheDocument();
+    expect(await screen.findByText("Coach notes")).toBeInTheDocument();
   });
 
   it.each(["PENDING", "COMPLETED", "ATTEMPTED"] as const)("gives a %s set a Notes cell", async (status) => {
@@ -75,7 +75,7 @@ describe("set notes (004 FR-019 to FR-025)", () => {
 
   it("hides the failure reason for a set that is not attempted", async () => {
     view(withSet({ status: "PENDING", failureReason: "back pain" }, "TRAINEE"));
-    await screen.findByLabelText(`Status, ${OF}`);
+    await screen.findByRole("button", { name: /^Status: Pending, set 1$/ });
     expect(screen.queryByLabelText(`Failure reason, ${OF}`)).not.toBeInTheDocument();
   });
 });

@@ -1,10 +1,15 @@
 import type { ProgramContent, Week } from "@pwr-bldr/shared";
 import { useState } from "react";
 import { AddDayDialog, weekdaysAfter } from "./AddDayDialog";
+import { Badge } from "./ui/badge";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { dayLabel, DayCard, type PageEditing } from "./DayCard";
+import { Icon } from "./Icon";
+import { CollapsibleSection } from "./ui/collapsible-section";
+import { useSection } from "./collapse";
 import { type Sort, SortableList } from "./SortableList";
 import { LIMITS } from "../lib/draftReducer";
+import { progressTone, weekProgress, weekSummary } from "../lib/programSummary";
 import { Button } from "./ui/button";
 
 interface Props {
@@ -21,49 +26,67 @@ export function WeekView({ program, week, index, editing, sort }: Props) {
   const useWeekdays = program.dayLabeling === "WEEKDAYS";
   const full = useWeekdays && (week.days.length >= 7 || weekdaysAfter(week.days).length === 0);
   const title = `Week ${index + 1}`;
+  const sectionId = week.id ?? `week-${index}`;
+  const { open, toggle } = useSection(sectionId);
+  const progress = weekProgress(week);
 
   return (
-    <section ref={sort?.ref} style={sort?.style} aria-label={title} className="space-y-4">
-      <div className="flex items-center justify-between border-b border-border pb-1">
-        <div className="flex items-center gap-1">
-          {sort?.handle}
-          <h2 className="text-lg font-semibold">{title}</h2>
-        </div>
-        {editing && (
-          <div className="flex items-center gap-1">
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={`Duplicate ${title}`}
-              disabled={program.weeks.length >= LIMITS.weeks}
-              onClick={() => editing.dispatch({ type: "duplicateWeek", week: index })}
-            >
-              Duplicate week
-            </Button>
-            <Button size="sm" variant="ghost" aria-label={`Remove ${title}`} onClick={() => setRemoving(true)}>
-              Remove week
-            </Button>
+    <section ref={sort?.ref} style={sort?.style} aria-label={title} className="flex flex-col gap-4">
+      <CollapsibleSection
+        name={title}
+        open={open}
+        onOpenChange={toggle}
+        header={
+          <div className="flex flex-wrap items-center gap-3 border-b border-border-color pb-2">
+            {sort?.handle}
+            <h2 className="text-h2 text-text">{title}</h2>
+            <span className="text-body-sm text-text-muted max-md:hidden">{weekSummary(week)}</span>
+            <span className="flex-1" />
+            <Badge tone={progressTone(progress)}>
+              {progress.done}/{progress.total} sets
+            </Badge>
+            {editing && (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={`Duplicate ${title}`}
+                  disabled={program.weeks.length >= LIMITS.weeks}
+                  onClick={() => editing.dispatch({ type: "duplicateWeek", week: index })}
+                >
+                  <Icon.Copy />
+                  <span className="max-md:sr-only">Duplicate week</span>
+                </Button>
+                <Button variant="danger" size="icon-sm" aria-label={`Remove ${title}`} onClick={() => setRemoving(true)}>
+                  <Icon.Trash2 />
+                </Button>
+              </div>
+            )}
           </div>
-        )}
-      </div>
-      {week.days.length === 0 && <p className="text-sm text-muted-foreground">No days yet.</p>}
-      <SortableList
-        items={week.days}
-        onMove={editing ? (from, to) => editing.dispatch({ type: "moveDay", week: index, from, to }) : undefined}
-        label={(day, d) => dayLabel(program, day, d)}
+        }
       >
-        {(day, d, daySort) => (
-          <DayCard program={program} day={day} week={index} index={d} editing={editing} sort={daySort} />
-        )}
-      </SortableList>
-      {editing && (
-        <div className="space-y-1">
-          <Button size="sm" variant="outline" disabled={full} onClick={() => setAdding(true)}>
-            Add day
-          </Button>
-          {full && <p className="text-xs text-muted-foreground">This week is full. Add a new week instead.</p>}
+        <div className="flex flex-col gap-4 pt-4">
+          {week.days.length === 0 && <p className="text-body text-text-muted">No days yet.</p>}
+          <SortableList
+            items={week.days}
+            onMove={editing ? (from, to) => editing.dispatch({ type: "moveDay", week: index, from, to }) : undefined}
+            label={(day, d) => dayLabel(program, day, d)}
+          >
+            {(day, d, daySort) => (
+              <DayCard program={program} day={day} week={index} index={d} editing={editing} sort={daySort} />
+            )}
+          </SortableList>
+          {editing && (
+            <div className="space-y-1">
+              <Button variant="ghost" size="sm" disabled={full} onClick={() => setAdding(true)}>
+                <Icon.Plus />
+                Add day
+              </Button>
+              {full && <p className="text-body-sm text-text-muted">This week is full. Add a new week instead.</p>}
+            </div>
+          )}
         </div>
-      )}
+      </CollapsibleSection>
 
       {adding && (
         <AddDayDialog
