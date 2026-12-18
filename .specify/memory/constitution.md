@@ -1,12 +1,19 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 1.1.0 (MINOR: materially expands technology guidance)
+- Version change: 1.1.0 → 1.2.0 (MINOR: materially expands technology and structure guidance)
 - Modified principles: none
-- Modified sections: Technology Stack (File storage: "None" → local storage in /uploads)
+- Modified sections:
+  - Technology Stack: `@finegym/fitness-calc` is also a `packages/shared` dependency, used for
+    unit conversion in `packages/shared/src/schemas/units.ts`
+  - Folder responsibilities: `apps/api/src/lib/calc` no longer owns unit conversion;
+    `packages/shared/src/schemas/units.ts` added as the single conversion module
 - Added sections: none
 - Removed sections: none
-- Rationale: exercise image uploads need server-side files; no bucket or media server exists
-- Follow-up: root CONSTITUTION.md still says "File storage: None" (not edited by this command)
+- Rationale: 004 plan, Complexity Tracking. Display units are a per-viewer, device-only choice,
+  so the browser converts every value; the library rule requires its conversions be used, and one
+  shared wrapper avoids two copies drifting
+- Follow-up: root CONSTITUTION.md may need the same change (not edited by this command); remove
+  the TODO.md entry for this amendment
 - Deferred TODOs: none
 -->
 # pwr-bldr Constitution
@@ -75,6 +82,10 @@ These rules are immutable. The AI agent MUST follow them strictly.
   permitted for server state and is not required.
 - **Backend:** Node.js with an Express API. `@finegym/fitness-calc` is installed as an API
   dependency and MUST be used for every calculation it supports.
+- **Shared calculation library:** `@finegym/fitness-calc` is also a dependency of
+  `packages/shared`, used only for unit conversion in `packages/shared/src/schemas/units.ts`, so
+  the API and the web convert through the same code. Every conversion it supports MUST go through
+  it; hand-written conversion factors for those units MUST NOT be used.
 - **Database:** PostgreSQL, run from the Docker Hub container image. Prisma is the ORM and
   manages code-first schema and migrations.
 - **Worker jobs:** Agenda with `@agendajs/postgres-backend`, running in a separate worker app.
@@ -134,8 +145,8 @@ These rules are immutable. The AI agent MUST follow them strictly.
 ### Folder responsibilities
 - `apps/api/src/lib`: Functions grouped for specific use outside the regular architectural code
   (routes, service, schema).
-- `apps/api/src/lib/calc`: Calculation logic, including unit conversion, built on
-  `@finegym/fitness-calc`.
+- `apps/api/src/lib/calc`: Calculation logic built on `@finegym/fitness-calc`. Unit conversion
+  is not defined here; it comes from `packages/shared/src/schemas/units.ts`.
 - `apps/api/src/lib/hash`: Hash processing for history entries and duplicate-publish checks.
 - `apps/api/src/middleware`: Functions that run before route handlers, such as auth context and
   logging.
@@ -151,6 +162,8 @@ These rules are immutable. The AI agent MUST follow them strictly.
 - `packages/shared`: Code shared by several or all apps, plus its tests (unit, integration and
   others).
 - `packages/shared/src/schemas`: The Zod schemas used to validate user input.
+- `packages/shared/src/schemas/units.ts`: The single place where values cross unit systems (R-11):
+  unit schemas and conversions built on `@finegym/fitness-calc`, used by the API and the web.
 - `packages/shared/src/uniqueJobKey`: The logic that builds the unique key for each background
   job.
 - `docker`: The Docker Compose file that runs the project.
@@ -210,4 +223,4 @@ for AI agents: they MUST NOT be altered, relaxed or worked around by implementat
 - **Pending revisits:** R-12 awaits a legally reviewed rule; R-14 MUST be revisited when the
   authentication system is extended.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-16
+**Version**: 1.2.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-17
