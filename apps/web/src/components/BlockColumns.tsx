@@ -7,6 +7,7 @@ import type { Editing } from "./editing";
 import { Icon } from "./Icon";
 import { type Sort, SortableList } from "./SortableList";
 import { Button } from "./ui/button";
+import { IconButton } from "./ui/icon-button";
 import { Checkbox } from "./ui/checkbox";
 import { ToggleSwitch } from "./ui/toggle-switch";
 
@@ -51,7 +52,7 @@ export function BlockColumns({ block, editing }: { block: Block; editing: Editin
       <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
         <PopoverPrimitive.Trigger asChild>
           <Button variant="secondary" aria-label="Table columns">
-            <Icon.Columns2 />
+            <Icon.Columns />
             <span className="max-md:sr-only">Columns</span>
           </Button>
         </PopoverPrimitive.Trigger>
@@ -91,9 +92,9 @@ export function BlockColumns({ block, editing }: { block: Block; editing: Editin
                       checked={!!column.feedbackable}
                       onCheckedChange={(checked) => update(column, { feedbackable: checked })}
                     />
-                    <Button size="icon-sm" variant="ghost" aria-label={`Edit column ${column.name}`} onClick={() => setColumnDialog({ column })}>
-                      <Icon.Pencil />
-                    </Button>
+                    <IconButton aria-label={`Edit column ${column.name}`} onClick={() => setColumnDialog({ column })}>
+                      <Icon.Note />
+                    </IconButton>
                   </li>
                 )}
               </SortableList>

@@ -5,6 +5,9 @@ import { cn } from "@/lib/cn"
 import { Icon } from "../Icon"
 import { Checkbox as CheckboxPrimitive } from "radix-ui"
 
+// Checkbox (design component "Checkbox"): 16 px, radius 4. Checked: primary fill with an
+// on-primary check. Unchecked: 1.5 px muted border, no fill.
+
 function Checkbox({
   className,
   ...props
@@ -13,7 +16,7 @@ function Checkbox({
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "peer relative [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3.5 [@media(pointer:coarse)]:after:content-[''] size-4 shrink-0 rounded-sm border border-border-color bg-surface-sunken outline-none focus-visible:border-focus focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-on-primary",
+        "peer relative grid size-4 shrink-0 place-content-center rounded-sm bg-transparent shadow-[inset_0_0_0_1.5px_var(--text-muted)] text-on-primary outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:shadow-[inset_0_0_0_1.5px_var(--danger)] data-[state=checked]:bg-primary data-[state=checked]:shadow-none [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3.5 [@media(pointer:coarse)]:after:content-['']",
         className
       )}
       {...props}

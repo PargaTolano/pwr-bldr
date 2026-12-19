@@ -10,6 +10,7 @@ import { type Sort, SortableList } from "./SortableList";
 import type { ExerciseRef } from "./OneRepMaxPanel";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { IconButton } from "./ui/icon-button";
 import { CollapsibleSection } from "./ui/collapsible-section";
 import { Icon } from "./Icon";
 import { useSection } from "./collapse";
@@ -62,7 +63,7 @@ export function DayCard({ program, day, week, index, editing, sort }: Props) {
           <div className="flex flex-wrap items-center gap-2">
             {sort?.handle}
             <h3 className="text-h3 text-text">{label}</h3>
-            <Badge tone="neutral">{rest ? "Rest day" : "Training day"}</Badge>
+            <Badge tone="accent">{rest ? "Rest day" : "Training day"}</Badge>
             <span className="text-body-sm text-text-muted max-md:hidden">{rest ? "" : daySummary(day)}</span>
             <span className="flex-1" />
             {progress && (
@@ -113,9 +114,9 @@ export function DayCard({ program, day, week, index, editing, sort }: Props) {
                     {noWeekday ? "This week has no free weekday after this day." : "This week is full."}
                   </span>
                 )}
-                <Button variant="danger" size="icon-sm" aria-label={`Remove ${label}`} onClick={() => setConfirm("remove")}>
-                  <Icon.Trash2 />
-                </Button>
+                <IconButton tone="danger" aria-label={`Remove ${label}`} onClick={() => setConfirm("remove")}>
+                  <Icon.Trash />
+                </IconButton>
               </div>
             )}
           </div>
@@ -148,7 +149,7 @@ export function DayCard({ program, day, week, index, editing, sort }: Props) {
         )}
       </SortableList>
       {editing && !rest && (
-        <Button variant="outline" onClick={() => setAddingBlock(true)}>
+        <Button variant="secondary" onClick={() => setAddingBlock(true)}>
           Add new block
         </Button>
       )}

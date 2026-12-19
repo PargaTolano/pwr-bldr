@@ -9,6 +9,7 @@ import { CreateProgramDialog } from "../components/CreateProgramDialog";
 import { Icon } from "../components/Icon";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
+import { IconButton } from "../components/ui/icon-button";
 import { SearchField } from "../components/ui/search-field";
 import { Segmented } from "../components/ui/segmented";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
@@ -162,25 +163,21 @@ export function ProgramList() {
                       <TableCell className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
                           {canDuplicate(program) && (
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
+                            <IconButton
                               aria-label={`Duplicate ${program.name}`}
                               disabled={copy.isPending}
                               onClick={() => duplicate(program)}
                             >
                               <Icon.Copy />
-                            </Button>
+                            </IconButton>
                           )}
                           {program.relation !== "SHARED" && (
-                            <Button
-                              variant="danger"
-                              size="icon-sm"
+                            <IconButton tone="danger"
                               aria-label={`Delete ${program.name}`}
                               onClick={() => setDeleting(program)}
                             >
-                              <Icon.Trash2 />
-                            </Button>
+                              <Icon.Trash />
+                            </IconButton>
                           )}
                         </div>
                       </TableCell>

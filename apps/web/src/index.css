@@ -3,62 +3,36 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens (programs-ux-list-detail design file, data-model §3, research R1).
- * The app ships one dark theme; shadcn variable names are kept as aliases.
+ * Design tokens: the constitution's Design System (v1.3.0), taken from the design file
+ * pwr-bldr-ux.figcraft. One dark theme only.
  */
 :root {
   color-scheme: dark;
 
-  /* Palette */
-  --onyx: #06080a;
-  --midnight: #0a2233;
-  --deep-ocean: #0f405e;
-  --teal: #0f6a64;
-  --mint: #0fbf9b;
-  --coral: #e0505e;
-  --amber: #e0a23c;
-  --info-blue: #41aaef;
-
-  /* Surfaces and text */
-  --background: var(--onyx);
-  --surface: var(--midnight);
-  --surface-raised: #0c3046;
+  --background: #06080a;
   --surface-sunken: #08151f;
+  --surface: #0a2233;
+  --surface-raised: #0c3046;
+  /* "border" and "accent" are the same colour in the design. */
+  --border-color: #0f405e;
+  --accent: #0f405e;
   --text: #f4f5f7;
   --text-muted: #b4bbc4;
-  --border-color: var(--deep-ocean);
-
-  /* Semantic */
-  --primary: var(--mint);
+  --primary: #0fbf9b;
   --primary-hover: #6ed0b4;
-  --on-primary: var(--onyx);
-  --focus: var(--mint);
-  --secondary: var(--teal);
-  --accent: var(--deep-ocean);
-  --success: var(--mint);
+  --on-primary: #06080a;
+  --secondary: #0f6a64;
+  --warning: #e0a23c;
+  --danger: #e0505e;
+  --info: #41aaef;
   --success-subtle: #0fbf9b24;
-  --warning: var(--amber);
   --warning-subtle: #e0a23c29;
-  --danger: var(--coral);
   --danger-subtle: #e0505e29;
-  --info: var(--info-blue);
+}
 
-  /* shadcn aliases */
-  --foreground: var(--text);
-  --card: var(--surface);
-  --card-foreground: var(--text);
-  --popover: var(--surface-raised);
-  --popover-foreground: var(--text);
-  --muted: var(--surface-sunken);
-  --muted-foreground: var(--text-muted);
-  --primary-foreground: var(--on-primary);
-  --secondary-foreground: var(--text);
-  --accent-foreground: var(--text);
-  --destructive: var(--danger);
-  --input: var(--border-color);
-  --ring: var(--focus);
-  --border: var(--border-color);
-
+@theme {
+  /* Desktop layout from 768 px; below it the mobile frames apply (research R4). */
+  --breakpoint-desk: 768px;
 }
 
 @theme inline {
@@ -66,39 +40,27 @@
   --font-mono: "JetBrains Mono Variable", monospace;
 
   --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-surface-sunken: var(--surface-sunken);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
-  --color-surface-sunken: var(--surface-sunken);
-  --color-text: var(--text);
-  --color-text-muted: var(--text-muted);
   --color-border: var(--border-color);
   --color-border-color: var(--border-color);
+  --color-accent: var(--accent);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-focus: var(--focus);
+  /* Focus indication uses the primary colour. */
+  --color-focus: var(--primary);
   --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-success: var(--success);
+  --color-success: var(--primary);
   --color-success-subtle: var(--success-subtle);
   --color-warning: var(--warning);
   --color-warning-subtle: var(--warning-subtle);
   --color-danger: var(--danger);
   --color-danger-subtle: var(--danger-subtle);
   --color-info: var(--info);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-destructive: var(--destructive);
   /* Radii and elevation (literal values; inline theme cannot reference itself) */
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -106,7 +68,7 @@
   --shadow-menu: 0 12px 28px -6px rgb(15 23 42 / 0.055);
 }
 
-/* Text styles (research R4) */
+/* Text styles (constitution, Typography) */
 @utility text-display { font-size: 32px; line-height: 40px; font-weight: 600; letter-spacing: -0.01em; }
 @utility text-h1 { font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.01em; }
 @utility text-h2 { font-size: 22px; line-height: 28px; font-weight: 600; }
@@ -125,10 +87,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-* {
-  border-color: var(--border-color);
-}
+@layer base {
+  /* Default border colour; in the base layer so border utilities override it. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border-color);
+  }
 
-body {
-  @apply font-sans text-body bg-background text-text;
+  body {
+    @apply font-sans text-body bg-background text-text;
+  }
 }

@@ -1,40 +1,39 @@
 import type { ReactNode } from "react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  type DialogWidth,
 } from "./ui/dialog";
 
 interface Props {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Body small subtitle under the title. */
   description?: string;
   children: ReactNode;
-  /** Actions under the divider, right-aligned. */
+  /** Actions under the divider, right-aligned: Ghost Cancel, then the Primary action. */
   footer?: ReactNode;
+  /** 560 px by default; 540 px ("narrow") for short forms such as New program. */
+  width?: DialogWidth;
 }
 
-export function Modal({ open, onClose, title, description, children, footer }: Props) {
+/** The shared dialog layout (constitution, Design System; contracts/ui.md). */
+export function Modal({ open, onClose, title, description, children, footer, width }: Props) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent
-        {...(description ? {} : { "aria-describedby": undefined })}
-        className="flex max-h-[90vh] flex-col"
-      >
-        <DialogHeader className="pt-5 pr-12 pb-4 pl-6">
+      <DialogContent width={width} {...(description ? {} : { "aria-describedby": undefined })}>
+        <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-6">{children}</div>
-        {footer && (
-          <DialogFooter className="min-h-16 shrink-0 flex-row flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-border-color bg-surface-sunken px-6 py-4">
-            {footer}
-          </DialogFooter>
-        )}
+        <DialogBody>{children}</DialogBody>
+        {footer && <DialogFooter>{footer}</DialogFooter>}
       </DialogContent>
     </Dialog>
   );

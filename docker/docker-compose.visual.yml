@@ -1,0 +1,34 @@
+# Visual check (feature 006). Run with its own project name so it gets its own
+# database volume and never touches the development stack:
+#
+#   docker compose -p pwr-bldr-visual -f docker/docker-compose.yml \
+#     -f docker/docker-compose.visual.yml up --build \
+#     --abort-on-container-exit --exit-code-from visual
+#
+# Nothing is published to the host; the report and screenshots are written to
+# specs/006-restyle-design-system/frames through the mount below.
+services:
+  # Own image name, so building here never retags the development stack's image.
+  api:
+    image: pwr-bldr-visual-app
+    ports: !reset []
+  web:
+    image: pwr-bldr-visual-app
+    ports: !reset []
+    # Chromium forces https for the bare host name "web" (HSTS preload), so the browser
+    # reaches the dev server through this alias instead.
+    networks:
+      default:
+        aliases: [pwr-web]
+  visual:
+    build:
+      context: ..
+      dockerfile: apps/web/tests/visual/Dockerfile
+    environment:
+      BASE_URL: http://pwr-web:5173
+      API_URL: http://api:3000
+      FRAMES_DIR: /out
+    volumes:
+      - ../specs/006-restyle-design-system/frames:/out
+    depends_on:
+      - web

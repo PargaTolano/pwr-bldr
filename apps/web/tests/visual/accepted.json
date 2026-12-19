@@ -1,0 +1,14 @@
+[
+  { "id": 1, "reason": "Trainee view omits Share and Edit (permissions)." },
+  { "id": 2, "reason": "No Tip box in exercise details (no data)." },
+  { "id": 3, "reason": "The column menu lists the real column types, not Tempo and Rest." },
+  { "id": 4, "reason": "\"Coached by {name}\" follows the eyebrow as \"Program · Coached by {name}\"." },
+  { "id": 5, "reason": "The deleted-trainee notice and validation messages appear when they apply." },
+  { "id": 6, "reason": "Images, names and numbers come from real data." },
+  { "id": 7, "reason": "On touch devices hit areas are larger than the drawing, without changing what is seen." },
+  {
+    "id": 8,
+    "reason": "Widths set by text (design \"hug\") may differ by up to 1 px per text run: the browser measures text, and adds letter-spacing after the last letter, differently from the design file.",
+    "maxPerTextRun": 1
+  }
+]

@@ -1,29 +1,59 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import type { SetStatus } from "@pwr-bldr/shared";
 import { cn } from "@/lib/cn";
+import { Icon } from "../Icon";
 
-// Pill used for set status, progress, roles and rounding (FR-029, data-model §3).
+// Pills (constitution, Design System; design components "Status badge" and the day-type pill):
+// 20 px high, radius full, Caption text. Status pills pad 2/6 with a 4 px gap and an icon or dot
+// beside the word, so status never relies on colour alone. Tags and the day-type pill pad 2/8.
 const badgeVariants = cva(
-  "inline-flex h-5 items-center gap-1 rounded-full px-1.5 text-caption whitespace-nowrap",
+  "inline-flex h-5 shrink-0 items-center gap-1 rounded-full py-0.5 text-caption whitespace-nowrap [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       tone: {
-        success: "bg-success-subtle text-success",
-        warning: "bg-warning-subtle text-warning",
-        neutral: "bg-surface-raised text-text-muted",
-        danger: "bg-danger-subtle text-danger",
+        success: "bg-success-subtle px-1.5 text-success",
+        warning: "bg-warning-subtle px-1.5 text-warning",
+        danger: "bg-danger-subtle px-1.5 text-danger",
+        neutral: "bg-surface-raised px-1.5 text-text-muted",
+        /** Neutral tag: equipment, muscles, "Custom". */
+        tag: "bg-surface-raised px-2 text-text-muted",
+        /** Day-type pill: "Training day" / "Rest day". */
+        accent: "bg-accent px-2 text-text",
       },
     },
-    defaultVariants: { tone: "neutral" },
+    defaultVariants: { tone: "tag" },
   },
 );
 
-function Badge({
-  className,
-  tone,
-  ...props
-}: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
-  return <span data-slot="badge" className={cn(badgeVariants({ tone }), className)} {...props} />;
+function Badge({ className, tone, ...props }: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+  return <span data-slot="badge" data-tone={tone ?? "tag"} className={cn(badgeVariants({ tone }), className)} {...props} />;
 }
 
-export { Badge, badgeVariants };
+type PillStatus = SetStatus | "MISSED";
+
+const STATUS: Record<PillStatus, { tone: "success" | "warning" | "danger" | "neutral"; label: string; mark: React.ReactNode }> = {
+  COMPLETED: { tone: "success", label: "Completed", mark: <Icon.Check /> },
+  PENDING: { tone: "neutral", label: "Pending", mark: <span aria-hidden="true" className="size-1.5 rounded-full bg-text-muted" /> },
+  MISSED: { tone: "danger", label: "Missed", mark: <Icon.X /> },
+  ATTEMPTED: { tone: "warning", label: "Attempted", mark: <Icon.Minus /> },
+};
+
+/** Set status pill: icon (or dot) plus word. */
+function StatusBadge({
+  status,
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"span"> & { status: PillStatus }) {
+  const s = STATUS[status];
+  return (
+    <Badge tone={s.tone} data-status={status} className={className} {...props}>
+      {s.mark}
+      {s.label}
+      {children}
+    </Badge>
+  );
+}
+
+export { Badge, StatusBadge, badgeVariants };

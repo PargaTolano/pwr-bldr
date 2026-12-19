@@ -28,6 +28,7 @@ import { SetStatusCell } from "./SetStatusCell";
 import { Icon } from "./Icon";
 import { SortableList } from "./SortableList";
 import { Button } from "./ui/button";
+import { IconButton } from "./ui/icon-button";
 import { CellInput } from "./ui/cell-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
@@ -181,22 +182,18 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
                       {editing && at && (
                         <TableCell className="px-2 py-1 align-top">
                           <div className="flex items-center gap-1">
-                            <Button
-                              size="icon-sm"
-                              variant="ghost"
+                            <IconButton
                               aria-label={`Duplicate set ${s + 1} of ${name}`}
                               onClick={() => editing.dispatch({ type: "duplicateSet", ...at, set: s })}
                             >
                               <Icon.Copy />
-                            </Button>
-                            <Button
-                              size="icon-sm"
-                              variant="danger"
+                            </IconButton>
+                            <IconButton tone="danger"
                               aria-label={`Delete set ${s + 1} of ${name}`}
                               onClick={() => editing.dispatch({ type: "removeSet", ...at, set: s })}
                             >
-                              <Icon.Trash2 />
-                            </Button>
+                              <Icon.Trash />
+                            </IconButton>
                           </div>
                           {/* The weight rule has no cell of its own when the block has no weight column. */}
                           {editing.errors[`${errorAt}weight`] && (

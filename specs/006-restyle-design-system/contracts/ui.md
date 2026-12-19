@@ -37,3 +37,6 @@ Only these may remain. Anything new needs your approval.
 5. The deleted-trainee notice and validation messages appear when they apply.
 6. Images, names and numbers come from real data.
 7. On touch devices hit areas are larger than the drawing, without changing what is seen.
+8. Widths set by text (drawn as "hug") may differ by up to 1 px per text run inside the
+   element: the browser measures text, and adds letter-spacing after the last letter,
+   differently from the design file. Approved 2026-12-19.

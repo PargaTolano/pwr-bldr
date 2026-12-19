@@ -13,7 +13,6 @@ export function UnitSelectors({ unitSystem }: { unitSystem: UnitSystem }) {
     <div className="flex flex-wrap items-center gap-2 text-body text-text-muted">
       <span>Weight</span>
       <NativeSelect
-        size="sm"
         aria-label="Weight unit"
         value={units.weight}
         onChange={(e) => setWeightUnit(e.target.value as WeightUnit)}
@@ -26,7 +25,6 @@ export function UnitSelectors({ unitSystem }: { unitSystem: UnitSystem }) {
       </NativeSelect>
       <span>Distance</span>
       <NativeSelect
-        size="sm"
         aria-label="Distance unit"
         value={units.distance}
         onChange={(e) => setDistanceUnit(e.target.value as DistanceUnit)}

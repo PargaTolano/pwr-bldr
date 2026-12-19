@@ -1,15 +1,14 @@
 import type * as React from "react";
 import type { LucideProps } from "lucide-react";
 import {
-  ArrowLeft,
-  ArrowRight,
   Check,
   ChevronDown,
   ChevronRight,
-  Circle,
   CircleCheck,
+  CircleSmall,
   Columns2,
   Copy,
+  Ellipsis,
   GripVertical,
   Image,
   Info,
@@ -17,17 +16,16 @@ import {
   Minus,
   OctagonX,
   Pencil,
-  MoreHorizontal,
   Plus,
   Search,
-  StickyNote,
-  Trash2,
+  Trash,
   TriangleAlert,
   Upload,
   X,
 } from "lucide-react";
 
-// Shared icon set for programs screens (FR-006). Defaults: 16 px, 1.5 stroke, decorative.
+// The design's icon set (constitution, Design System): Lucide outline, 16 px, 1.5 px stroke,
+// decorative. Names follow the design file ("Icon/<name>").
 function wrap(Base: React.ComponentType<LucideProps>) {
   return function WrappedIcon({ size = 16, strokeWidth = 1.5, ...rest }: LucideProps) {
     return <Base size={size} strokeWidth={strokeWidth} aria-hidden="true" {...rest} />;
@@ -37,23 +35,22 @@ function wrap(Base: React.ComponentType<LucideProps>) {
 export const Icon = {
   ChevronDown: wrap(ChevronDown),
   ChevronRight: wrap(ChevronRight),
-  ArrowLeft: wrap(ArrowLeft),
-  ArrowRight: wrap(ArrowRight),
-  Pencil: wrap(Pencil),
   Plus: wrap(Plus),
   X: wrap(X),
   Check: wrap(Check),
   Copy: wrap(Copy),
-  Trash2: wrap(Trash2),
-  GripVertical: wrap(GripVertical),
-  MoreHorizontal: wrap(MoreHorizontal),
-  Columns2: wrap(Columns2),
-  StickyNote: wrap(StickyNote),
+  Trash: wrap(Trash),
+  Grip: wrap(GripVertical),
+  More: wrap(Ellipsis),
+  Columns: wrap(Columns2),
+  /** The pencil used by Coach notes and column renaming. */
+  Note: wrap(Pencil),
   Minus: wrap(Minus),
-  Circle: wrap(Circle),
+  Circle: wrap(CircleSmall),
   Search: wrap(Search),
   Upload: wrap(Upload),
   Image: wrap(Image),
+  // Not drawn; used only by toasts.
   CircleCheck: wrap(CircleCheck),
   Info: wrap(Info),
   Loader2: wrap(Loader2),

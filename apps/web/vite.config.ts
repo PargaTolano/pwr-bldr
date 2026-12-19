@@ -8,8 +8,9 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     port: 5173,
-    // Allow tunnelled access via ngrok (leading dot matches any subdomain).
-    allowedHosts: [".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.io"],
+    // pwr-web: the visual check (docker-compose.visual.yml). ngrok: tunnelled access (leading dot
+    // matches any subdomain).
+    allowedHosts: ["pwr-web", ".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.io"],
     proxy: { "/api": process.env.API_URL ?? "http://localhost:3000" },
   },
   test: {

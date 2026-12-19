@@ -65,7 +65,7 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
                   <span className="max-md:sr-only">Duplicate</span>
                 </Button>
                 <Button variant="danger" aria-label={`Delete block ${block.title}`} onClick={() => setDeleting(true)}>
-                  <Icon.Trash2 />
+                  <Icon.Trash />
                   <span className="max-md:sr-only">Delete</span>
                 </Button>
               </div>
@@ -99,7 +99,7 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
               <>
                 <div className="flex items-center justify-between">
                   <label htmlFor={notesId} className="flex items-center gap-2 text-label text-text">
-                    <Icon.StickyNote />
+                    <Icon.Note />
                     Coach notes
                   </label>
                   <span className="text-body-sm text-text-muted">{block.notes.length}/{COACH_NOTES_MAX}</span>
@@ -116,7 +116,7 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
               <>
                 <div className="flex items-center justify-between">
                   <p className="flex items-center gap-2 text-label text-text">
-                    <Icon.StickyNote />
+                    <Icon.Note />
                     Coach notes
                   </p>
                   <span className="text-body-sm text-text-muted">Read only</span>

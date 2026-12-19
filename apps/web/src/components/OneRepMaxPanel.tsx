@@ -13,6 +13,7 @@ import { friendlyMessage } from "../lib/errorMessages";
 import { useUnits } from "../lib/displayPreferences";
 import { formatWeight, parseWeight } from "../lib/weightDisplay";
 import { Button } from "./ui/button";
+import { IconButton } from "./ui/icon-button";
 import { Modal } from "./Modal";
 import { Field } from "./Field";
 import { Input } from "./ui/input";
@@ -78,14 +79,12 @@ export function OneRepMaxPanel({ program, editing, target, onTarget, onSet, onRe
                     Set
                   </Button>
                   {max && (
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
+                    <IconButton
                       aria-label={`Remove 1RM for ${exercise.exerciseName}`}
                       onClick={() => onRemove(exercise.exerciseId)}
                     >
                       <Icon.X />
-                    </Button>
+                    </IconButton>
                   )}
                 </span>
               )}

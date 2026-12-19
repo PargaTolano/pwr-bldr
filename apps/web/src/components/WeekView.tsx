@@ -11,6 +11,7 @@ import { type Sort, SortableList } from "./SortableList";
 import { LIMITS } from "../lib/draftReducer";
 import { progressTone, weekProgress, weekSummary } from "../lib/programSummary";
 import { Button } from "./ui/button";
+import { IconButton } from "./ui/icon-button";
 
 interface Props {
   program: ProgramContent;
@@ -56,9 +57,9 @@ export function WeekView({ program, week, index, editing, sort }: Props) {
                   <Icon.Copy />
                   <span className="max-md:sr-only">Duplicate week</span>
                 </Button>
-                <Button variant="danger" size="icon-sm" aria-label={`Remove ${title}`} onClick={() => setRemoving(true)}>
-                  <Icon.Trash2 />
-                </Button>
+                <IconButton tone="danger" aria-label={`Remove ${title}`} onClick={() => setRemoving(true)}>
+                  <Icon.Trash />
+                </IconButton>
               </div>
             )}
           </div>

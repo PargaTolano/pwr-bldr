@@ -11,6 +11,7 @@ import { SetTable } from "./SetTable";
 import type { Sort } from "./SortableList";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { IconButton } from "./ui/icon-button";
 import { CollapsibleSection } from "./ui/collapsible-section";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
@@ -74,15 +75,15 @@ export function ExerciseCard({ block, exercise, index, unitSystem, editing, sort
                   {empty ? "Choose exercise" : "Change"}
                 </Button>
                 {empty ? (
-                  <Button variant="danger" size="icon-sm" aria-label={`Remove ${name || "new exercise"}`} onClick={() => editing.dispatch({ type: "removeExercise", ...at })}>
-                    <Icon.Trash2 />
-                  </Button>
+                  <IconButton tone="danger" aria-label={`Remove ${name || "new exercise"}`} onClick={() => editing.dispatch({ type: "removeExercise", ...at })}>
+                    <Icon.Trash />
+                  </IconButton>
                 ) : (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${name}`}>
-                        <Icon.MoreHorizontal />
-                      </Button>
+                      <IconButton aria-label={`More actions for ${name}`}>
+                        <Icon.More />
+                      </IconButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onSelect={() => setDetails(true)}>Exercise details</DropdownMenuItem>

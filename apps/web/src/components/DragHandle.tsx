@@ -8,7 +8,7 @@ interface Props {
   listeners: DraggableSyntheticListeners;
 }
 
-/** The only part of an item that starts a drag. */
+/** The only part of an item that starts a drag: a 16 px muted grip (design "Grip"). */
 export function DragHandle({ label, setRef, attributes, listeners }: Props) {
   return (
     <button
@@ -17,9 +17,10 @@ export function DragHandle({ label, setRef, attributes, listeners }: Props) {
       {...attributes}
       {...listeners}
       aria-label={`Drag ${label}`}
-      className="shrink-0 [@media(pointer:coarse)]:flex [@media(pointer:coarse)]:size-11 [@media(pointer:coarse)]:items-center [@media(pointer:coarse)]:justify-center cursor-grab touch-none rounded p-1 text-text-muted hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+      data-slot="drag-handle"
+      className="relative flex size-4 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-text-muted outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-focus active:cursor-grabbing [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3.5 [@media(pointer:coarse)]:after:content-['']"
     >
-      <Icon.GripVertical />
+      <Icon.Grip />
     </button>
   );
 }
