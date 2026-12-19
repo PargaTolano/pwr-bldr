@@ -39,6 +39,10 @@
     "reason": "\"Exercise — no exercise chosen\" is drawn on its own, 8 px wider than an exercise card's place in a program; in the app the empty card has the same width as the other cards."
   },
   {
+    "id": 10,
+    "reason": "On mobile the set table keeps Notes at least 240 px wide and scrolls sideways; the design leaves Notes 24 px in a 760 px row and draws the row actions outside it."
+  },
+  {
     "id": 1,
     "reason": "The trainee mobile frame draws the owner actions (Share, Copy, Edit) under the title; the trainee sees none, so the header is 48 px shorter and everything below moves up.",
     "section": "program-trainee-mobile",
@@ -110,6 +114,27 @@
     "id": 9,
     "reason": "See difference 9: the empty card and its rows take the program's exercise width.",
     "section": "exercise-empty",
+    "prop": "width"
+  },
+  {
+    "id": 10,
+    "reason": "See difference 10: the mobile set table is wider than drawn and scrolls inside its card.",
+    "section": "program-*-mobile",
+    "slot": "set-table-header",
+    "prop": "width"
+  },
+  {
+    "id": 10,
+    "reason": "See difference 10: the mobile set table is wider than drawn and scrolls inside its card.",
+    "section": "program-*-mobile",
+    "slot": "set-row",
+    "prop": "width"
+  },
+  {
+    "id": 10,
+    "reason": "See difference 10: the mobile set table is wider than drawn and scrolls inside its card.",
+    "section": "program-*-mobile",
+    "slot": "failure-reason",
     "prop": "width"
   }
 ]

@@ -11,7 +11,7 @@ import {
   type UnitSystem,
   type WeightUnit,
 } from "@pwr-bldr/shared";
-import { type CSSProperties, Fragment, type ReactNode, useEffect, useId, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useId, useState } from "react";
 import { cn } from "@/lib/cn";
 import { type CellUnits, type Codec, codecFor } from "../lib/cellCodec";
 import { calcKey } from "../lib/draftReducer";
@@ -42,13 +42,11 @@ interface Props {
 /**
  * Fixed column widths from the design (research R5; design "Set table header", "Set row"). Each
  * feedbackable column is followed by its own Done column. Notes takes the rest, but never less than
- * NOTES_MIN (NOTES_MIN_MOBILE below md, which is what the mobile frames leave it); when the columns do
- * not fit, the table scrolls inside its card.
+ * NOTES_MIN; when the columns do not fit, the table scrolls inside its card.
  */
 const SET_WIDTH = 56;
 const STATUS_WIDTH = 128;
 const NOTES_MIN = 240;
-const NOTES_MIN_MOBILE = 16;
 const ACTIONS_WIDTH = 72;
 /** The rows' side padding (0/8). */
 const ROW_PADDING = 16;
@@ -79,16 +77,13 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
     return undefined;
   };
 
-  const fixedWidth =
+  const minWidth =
     ROW_PADDING +
     SET_WIDTH +
     STATUS_WIDTH +
     block.columns.reduce((sum, c) => sum + valueWidth(c.type) + (c.feedbackable ? doneWidth(c.type) : 0), 0) +
+    NOTES_MIN +
     (editing ? ACTIONS_WIDTH : 0);
-  const minWidths = {
-    "--table-min": `${fixedWidth + NOTES_MIN_MOBILE}px`,
-    "--table-min-md": `${fixedWidth + NOTES_MIN}px`,
-  } as CSSProperties;
 
   if (exercise.sets.length === 0) return <p className="px-3 py-2 text-body text-text-muted">No sets yet.</p>;
 
@@ -96,7 +91,7 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
   // would otherwise escape the scroll area and widen the page.
   return (
     <div role="region" aria-label={`Sets for ${name}`} className="relative overflow-x-auto">
-      <div role="table" aria-label={`Sets of ${name}`} className="flex min-w-(--table-min) flex-col md:min-w-(--table-min-md)" style={minWidths}>
+      <div role="table" aria-label={`Sets of ${name}`} className="flex flex-col" style={{ minWidth }}>
         <div role="rowgroup">
           <div role="row" data-slot="set-table-header" className="flex h-8 items-center bg-surface-sunken px-2 text-text-muted">
             <span role="columnheader" className={cn(headCell, "pl-5")} style={{ width: SET_WIDTH }}>

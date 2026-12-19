@@ -43,3 +43,5 @@ Only these may remain. Anything new needs your approval.
    the rest is measurement. Approved 2026-12-19 (2 px: 2026-12-19, option 3 of `notes.md`).
 9. "Exercise — no exercise chosen" is drawn on its own, 8 px wider than an exercise card's place
    in a program; the app's empty card is as wide as the other cards. Approved 2026-12-19.
+10. On mobile the set table keeps Notes at least 240 px wide and scrolls sideways, so its rows are
+    wider than the 760 px drawn (984 px, 1056 px while editing). Approved 2026-12-19.

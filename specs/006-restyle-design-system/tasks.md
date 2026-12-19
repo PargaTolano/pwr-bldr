@@ -130,7 +130,7 @@ research.md still work (quickstart manual table).
 - [X] T046 [US2] `apps/web/src/components/BlockColumns.tsx`: Columns menu 300 px anchored under its button (align end), surface-raised, border, radius 8, padding 4, gap 2, shadow; header "Table columns" Body strong + hint Body small muted; column labels row ("Column", "Log actual", padding 4/8/4/52); one Column option per real column type (36 px: grip, Show checkbox, name Body, Log actual toggle; Dragging state with primary border and surface fill); rename by activating the name (no pencil); divider; footer Ghost "Add column"; on mobile also hosts "Rounding" (research R6)
 - [X] T047 [US2] Update `apps/web/tests/tableColumns.test.tsx` and `sorting.test.tsx`
 - [X] T048 [US2] `apps/web/src/routes/ProgramDetail.tsx`: compose header, 1RM panel and weeks with the drawn gaps; keep the R-13 notice (accepted difference 5) styled as a warning banner from shared tokens; trainee sees no Share/Edit (accepted difference 1)
-- [ ] T049 [US2] Run the visual check; the six program frames, "Status picker — states" and "Exercise — no exercise chosen" must be clean; then walk each row of research R6 by hand in the running app at 1440 and 390 px
+- [X] T049 [US2] Run the visual check; the six program frames, "Status picker — states" and "Exercise — no exercise chosen" must be clean; then walk each row of research R6 by hand in the running app at 1440 and 390 px
 
 **Checkpoint**: Program screen matches in all three roles at both widths.
 

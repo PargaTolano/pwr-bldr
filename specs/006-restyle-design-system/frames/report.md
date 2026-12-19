@@ -1,6 +1,6 @@
 # Visual check report
 
-Generated 2026-12-19T15:55:53.443Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
+Generated 2026-12-19T16:39:47.682Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
 Targets: `apps/web/tests/visual/targets.json`. Accepted differences: `apps/web/tests/visual/accepted.json`.
 
 | Section | Differences | Accepted | Status |
@@ -12,15 +12,15 @@ Targets: `apps/web/tests/visual/targets.json`. Accepted differences: `apps/web/t
 | dialog-new-program-units-open | 10 | 0 | ✗ |
 | dialog-new-program-day-labels-open | 10 | 0 | ✗ |
 | program-editor | 0 | 19 | ✓ |
-| program-editor-mobile | 3 | 0 | ✗ |
+| program-editor-mobile | 0 | 3 | ✓ |
 | exercise-empty | 0 | 4 | ✓ |
 | dialog-choose-exercise | 9 | 0 | ✗ |
 | dialog-create-exercise | 13 | 0 | ✗ |
 | dialog-exercise-details | 7 | 0 | ✗ |
 | program-trainee | 0 | 0 | ✓ |
-| program-trainee-mobile | 0 | 19 | ✓ |
+| program-trainee-mobile | 0 | 22 | ✓ |
 | program-view-copy | 0 | 0 | ✓ |
-| program-view-copy-mobile | 0 | 5 | ✓ |
+| program-view-copy-mobile | 0 | 8 | ✓ |
 
 ## Design System
 
@@ -146,9 +146,9 @@ Screenshot: `program-editor-mobile.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| set-table-header | width | 760 | 832 |  |
-| set-row | width | 760 | 832 |  |
-| failure-reason | width | 744 | 816 |  |
+| set-table-header | width | 760 | 1056 | #10 |
+| set-row | width | 760 | 1056 | #10 |
+| failure-reason | width | 744 | 1040 | #10 |
 
 ## exercise-empty
 
@@ -239,8 +239,11 @@ Screenshot: `program-trainee-mobile.app.png`
 | exercise-card | y | 800 | 752 | #1 |
 | exercise-header | y | 801 | 753 | #1 |
 | set-table-header | y | 865 | 817 | #1 |
+| set-table-header | width | 760 | 984 | #10 |
 | set-row | y | 897 | 849 | #1 |
+| set-row | width | 760 | 984 | #10 |
 | failure-reason | y | 1041 | 993 | #1 |
+| failure-reason | width | 744 | 968 | #10 |
 | coach-notes | y | 1360 | 1300 | #1 |
 
 ## program-view-copy
@@ -259,4 +262,7 @@ Screenshot: `program-view-copy-mobile.app.png`
 | week-card | height | 892 | 880 | #6 |
 | day-card | height | 818 | 806 | #6 |
 | block | height | 680 | 668 | #6 |
+| set-table-header | width | 760 | 984 | #10 |
+| set-row | width | 760 | 984 | #10 |
+| failure-reason | width | 744 | 968 | #10 |
 | coach-notes | y | 1320 | 1308 | #6 |
