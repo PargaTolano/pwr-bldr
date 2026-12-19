@@ -142,9 +142,9 @@ research.md still work (quickstart manual table).
 
 **Independent Test**: Those two sections of `frames/report.md` are clean.
 
-- [ ] T050 [US3] `apps/web/src/routes/ProgramList.tsx` desktop: page header (Title Heading 1 + summary Body muted, gap 4; Primary "New program" bottom-aligned); toolbar 40 px (Filter, spacer, Search field 280 px); table columns Name 302, Trainee 280, Coach 280, Last update 200 ("Last update ↓"), Actions 96 (IconButtons duplicate and delete, gap 4, right padding 8); Name cell: name Body strong (primary for coached rows) + role tag; person cells: 24 px circle mark with initial + Body text; date Body + time Body small muted
-- [ ] T051 [US3] `apps/web/src/routes/ProgramList.tsx` mobile (<768 px): header keeps title and button on one row; toolbar stacks (Filter full width with four equal segments, Search full width), gap 12; table becomes stacked rows (padding 12/8/12/16, gap 8): Info column (name + tag, people lines, date + time, gap 8) and Actions (IconButtons, gap 4); no sideways scroll
-- [ ] T052 [US3] Update `apps/web/tests/programList.test.tsx` and `topBar.test.tsx`; run the visual check for the two list frames
+- [X] T050 [US3] `apps/web/src/routes/ProgramList.tsx` desktop: page header (Title Heading 1 + summary Body muted, gap 4; Primary "New program" bottom-aligned); toolbar 40 px (Filter, spacer, Search field 280 px); table columns Name 302, Trainee 280, Coach 280, Last update 200 ("Last update ↓"), Actions 96 (IconButtons duplicate and delete, gap 4, right padding 8); Name cell: name Body strong (primary for coached rows) + role tag; person cells: 24 px circle mark with initial + Body text; date Body + time Body small muted
+- [X] T051 [US3] `apps/web/src/routes/ProgramList.tsx` mobile (<768 px): header keeps title and button on one row; toolbar stacks (Filter full width with four equal segments, Search full width), gap 12; table becomes stacked rows (padding 12/8/12/16, gap 8): Info column (name + tag, people lines, date + time, gap 8) and Actions (IconButtons, gap 4); no sideways scroll
+- [X] T052 [US3] Update `apps/web/tests/programList.test.tsx` and `topBar.test.tsx`; run the visual check for the two list frames
 
 **Checkpoint**: Entry screen matches.
 

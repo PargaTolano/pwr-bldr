@@ -1,13 +1,13 @@
 # Visual check report
 
-Generated 2026-12-19T16:39:47.682Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
+Generated 2026-12-19T16:50:45.829Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
 Targets: `apps/web/tests/visual/targets.json`. Accepted differences: `apps/web/tests/visual/accepted.json`.
 
 | Section | Differences | Accepted | Status |
 |---|---|---|---|
 | Design System | 0 | 3 | ✓ |
-| program-list | 7 | 1 | ✗ |
-| program-list-mobile | 8 | 1 | ✗ |
+| program-list | 0 | 1 | ✓ |
+| program-list-mobile | 0 | 0 | ✓ |
 | dialog-new-program | 10 | 0 | ✗ |
 | dialog-new-program-units-open | 10 | 0 | ✗ |
 | dialog-new-program-day-labels-open | 10 | 0 | ✗ |
@@ -38,30 +38,13 @@ Screenshot: `program-list.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| main | height | 466 | 468.5 |  |
-| page-header | present | yes | missing |  |
-| toolbar | present | yes | missing |  |
 | filter | width | 322 | 326.81 (8 text runs) | #8 |
-| search-field | x | 1028 | 1052 |  |
-| search-field | width | 280 | 256 |  |
-| data-table | present | yes | missing |  |
-| data-table-row | present | yes | missing |  |
 
 ## program-list-mobile
 
 Screenshot: `program-list-mobile.app.png`
 
-| Slot | Property | Design | App | Accepted |
-|---|---|---|---|---|
-| main | height | 522 | 478.5 | #6 |
-| page-header | present | yes | missing |  |
-| toolbar | present | yes | missing |  |
-| filter | y | 156 | 164 |  |
-| filter | width | 358 | 326.81 |  |
-| search-field | y | 206 | 214 |  |
-| search-field | width | 358 | 256 |  |
-| data-table | present | yes | missing |  |
-| data-table-row | present | yes | missing |  |
+No differences.
 
 ## dialog-new-program
 

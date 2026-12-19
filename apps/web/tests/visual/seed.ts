@@ -194,11 +194,12 @@ export async function seed(coach: Session, base: string): Promise<Seeded> {
   const ids = await exerciseIds(coach, base);
   const oneRepMaxes = ONE_REP_MAXES.map(([drawn, value]) => ({ exerciseId: ids.get(drawn)!, value }));
 
-  const owned = await create(coach, base, "UL UFB", [ulUfbWeek(ids, true), ulUfbWeek(ids, false)], oneRepMaxes);
   const fbOwned = await create(coach, base, "FB X3", [ulUfbWeek(ids, false)], oneRepMaxes);
   const share = (await ok(coach, base, "POST", `/programs/${fbOwned}/shares`, { email: TRAINEE, level: "TRAINEE" })) as Json;
   const fbCoached = share.coachedCopyId as string;
   if (!fbCoached) throw new Error("sharing FB X3 as trainee returned no coached copy");
+  // Created last: the list is newest first, and the frame draws "UL UFB" at the top.
+  const owned = await create(coach, base, "UL UFB", [ulUfbWeek(ids, true), ulUfbWeek(ids, false)], oneRepMaxes);
   return { owned, fbOwned, fbCoached };
 }
 

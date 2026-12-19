@@ -10,15 +10,17 @@ export function Segmented({
   onValueChange,
   items,
   label,
+  className,
 }: {
   value: string;
   onValueChange: (value: string) => void;
   items: { value: string; label: string; count: number }[];
   label: string;
+  className?: string;
 }) {
   return (
     <TabsPrimitive.Root value={value} onValueChange={onValueChange}>
-      <TabsList aria-label={label} data-slot="filter">
+      <TabsList aria-label={label} data-slot="filter" className={className}>
         {items.map((item) => (
           <TabsTrigger key={item.value} value={item.value}>
             {item.label}

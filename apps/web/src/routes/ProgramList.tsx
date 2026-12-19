@@ -2,17 +2,26 @@ import type { ProgramListItem } from "@pwr-bldr/shared";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
+import { useMe } from "../api/auth";
 import { useDeleteProgram, usePrograms } from "../api/programs";
 import { useCopyProgram } from "../api/shares";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { CreateProgramDialog } from "../components/CreateProgramDialog";
 import { Icon } from "../components/Icon";
-import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { IconButton } from "../components/ui/icon-button";
 import { SearchField } from "../components/ui/search-field";
 import { Segmented } from "../components/ui/segmented";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableHeaderRow,
+  DataTableRow,
+} from "../components/ui/table";
+import { cn } from "../lib/cn";
 import { friendlyMessage } from "../lib/errorMessages";
 import {
   canDuplicate,
@@ -35,24 +44,62 @@ const EMPTY: Record<ListFilter, string> = {
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { timeStyle: "short" });
 
-/** A person as an initial avatar and their email, "You" for the viewer, or a dash when there is none. */
-function Person({ email: other, you }: { email: string | null; you?: boolean }) {
-  const email = you ? "You" : other;
-  if (!email) return <span className="text-text-muted">—</span>;
+// Column widths of the design's "Program list" table. Name takes the rest; below 1440 px the
+// person and date columns give up width. Below 768 px a row is a stacked card instead.
+const COLUMN = {
+  name: "md:min-w-36 md:flex-1",
+  person: "md:shrink md:basis-70",
+  updated: "md:min-w-30 md:shrink md:basis-50",
+  actions: "shrink-0 md:w-24 md:pr-2 md:pl-0",
+};
+
+/** Desktop cells pad 0/16; in the mobile card the row pads instead. */
+const CELL = "max-md:px-0";
+
+/**
+ * A person as an initial mark and their email, or "You" with the viewer's own initial, or a dash
+ * when there is none. `role` names the person in the mobile card, which has no column headers.
+ */
+function Person({ role, email, you, viewer }: { role: string; email: string | null; you: boolean; viewer: string }) {
+  const name = you ? "You" : email;
+  if (!name) return <span className="text-text-muted">—</span>;
   return (
-    <span className="flex items-center gap-2 min-w-0">
-      <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-raised text-body-sm text-text">
-        {email.charAt(0).toUpperCase()}
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="sr-only md:hidden">{role}: </span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex size-6 shrink-0 items-center justify-center rounded-full text-caption",
+          you ? "bg-success-subtle text-primary" : "bg-border-color text-text",
+        )}
+      >
+        {(you ? viewer : name).charAt(0).toUpperCase()}
       </span>
-      <span className="max-w-56 truncate text-body text-text" title={email}>
-        {email}
+      <span className="truncate text-body text-text" title={name}>
+        {name}
       </span>
+    </span>
+  );
+}
+
+/** The role beside a program's name (design "Role"): 16 px, radius 4, Caption. */
+function RoleTag({ program }: { program: ProgramListItem }) {
+  return (
+    <span
+      data-slot="role-tag"
+      className={cn(
+        "inline-flex h-4 shrink-0 items-center rounded-sm px-2 text-caption whitespace-nowrap",
+        program.relation === "COACHED" ? "bg-success-subtle text-primary" : "bg-surface-raised text-text-muted",
+      )}
+    >
+      <span className="-mr-[0.04em]">{rolePill(program)}</span>
     </span>
   );
 }
 
 export function ProgramList() {
   const programs = usePrograms();
+  const viewer = useMe().data?.email ?? "";
   const remove = useDeleteProgram();
   const copy = useCopyProgram();
   const [creating, setCreating] = useState(false);
@@ -75,9 +122,9 @@ export function ProgramList() {
     });
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-4 md:gap-6">
+      <div data-slot="page-header" className="flex items-end justify-between">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="text-h1 text-text">Programs</h1>
           {programs.data && <p className="text-body text-text-muted">{listSummary(all)}</p>}
         </div>
@@ -96,9 +143,10 @@ export function ProgramList() {
 
       {programs.data && (
         <>
-          <div className="flex flex-wrap items-center gap-3">
+          <div data-slot="toolbar" className="flex flex-col gap-3 md:flex-row md:items-center">
             <Segmented
               label="Filter programs"
+              className="max-md:w-full max-md:[&>button]:min-w-0 max-md:[&>button]:flex-1 max-md:[&>button]:px-0"
               value={tab}
               onValueChange={(value) => setTab(value as ListFilter)}
               items={[
@@ -108,11 +156,11 @@ export function ProgramList() {
                 { value: "coached", label: "Coached", count: counts.coached },
               ]}
             />
-            <span className="flex-1" />
+            <span className="hidden flex-1 md:block" />
             <SearchField
               aria-label="Search programs"
               placeholder="Search programs"
-              className="w-full max-w-64"
+              className="md:w-70"
               value={term}
               onChange={(e) => setTerm(e.target.value)}
             />
@@ -126,66 +174,84 @@ export function ProgramList() {
           )}
 
           {sorted.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border border-border-color bg-surface">
-              <Table className="w-full min-w-[720px] text-left text-body">
-                <TableHeader>
-                  <TableRow className="border-b border-border-color bg-surface-sunken">
-                    <TableHead className="px-4 py-2 text-caption text-text-muted">Name</TableHead>
-                    <TableHead className="px-4 py-2 text-caption text-text-muted">Trainee</TableHead>
-                    <TableHead className="px-4 py-2 text-caption text-text-muted">Coach</TableHead>
-                    <TableHead className="px-4 py-2 text-caption text-text-muted">Last update ↓</TableHead>
-                    <TableHead className="px-4 py-2">
-                      <span className="sr-only">Actions</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sorted.map((program) => (
-                    <TableRow key={program.id} className="border-b border-border-color hover:bg-surface-raised">
-                      <TableCell className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link className="max-w-80 [@media(pointer:coarse)]:py-3 truncate text-body-strong text-text underline-offset-4 hover:underline" title={program.name} to={`/programs/${program.id}`}>
-                            {program.name}
+            <DataTable aria-label="Programs">
+              <DataTableHeader className="max-md:hidden">
+                <DataTableHeaderRow>
+                  <DataTableHead className={COLUMN.name}>Name</DataTableHead>
+                  <DataTableHead className={COLUMN.person}>Trainee</DataTableHead>
+                  <DataTableHead className={COLUMN.person}>Coach</DataTableHead>
+                  <DataTableHead className={cn(COLUMN.updated, "text-text")} aria-sort="descending">
+                    Last update ↓
+                  </DataTableHead>
+                  <DataTableHead className={COLUMN.actions}>
+                    <span className="sr-only">Actions</span>
+                  </DataTableHead>
+                </DataTableHeaderRow>
+              </DataTableHeader>
+              <DataTableBody>
+                {sorted.map((program) => {
+                  const youTrain = program.relation === "SHARED" && program.level === "TRAINEE";
+                  const youCoach = program.relation === "COACHED";
+                  return (
+                    <DataTableRow
+                      key={program.id}
+                      className="max-md:h-auto max-md:gap-2 max-md:py-3 max-md:pr-2 max-md:pl-4 max-md:first:border-t-0"
+                    >
+                      {/* The card's info column on mobile; on desktop its cells are the row's columns. */}
+                      <div className="flex min-w-0 flex-1 flex-col gap-2 md:contents">
+                        <DataTableCell className={cn(CELL, COLUMN.name, "flex items-center gap-2")}>
+                          <Link
+                            className={cn(
+                              "relative min-w-0 text-body-strong underline-offset-4 hover:underline [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:-inset-y-3",
+                              youCoach ? "text-primary" : "text-text",
+                            )}
+                            title={program.name}
+                            to={`/programs/${program.id}`}
+                          >
+                            <span className="block truncate">{program.name}</span>
                           </Link>
-                          <Badge tone="neutral">{rolePill(program)}</Badge>
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <Person email={program.trainee} you={program.relation === "SHARED" && program.level === "TRAINEE"} />
-                      </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <Person email={program.coach} you={program.relation === "COACHED"} />
-                      </TableCell>
-                      <TableCell className="px-4 py-3 whitespace-nowrap">
-                        <span className="block text-body text-text">{formatDate(program.updatedAt)}</span>
-                        <span className="block text-body-sm text-text-muted">{formatTime(program.updatedAt)}</span>
-                      </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          {canDuplicate(program) && (
-                            <IconButton
-                              aria-label={`Duplicate ${program.name}`}
-                              disabled={copy.isPending}
-                              onClick={() => duplicate(program)}
-                            >
-                              <Icon.Copy />
-                            </IconButton>
-                          )}
-                          {program.relation !== "SHARED" && (
-                            <IconButton tone="danger"
-                              aria-label={`Delete ${program.name}`}
-                              onClick={() => setDeleting(program)}
-                            >
-                              <Icon.Trash />
-                            </IconButton>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                          <RoleTag program={program} />
+                        </DataTableCell>
+                        <DataTableCell className={cn(CELL, COLUMN.person, !youTrain && !program.trainee && "max-md:hidden")}>
+                          <Person role="Trainee" email={program.trainee} you={youTrain} viewer={viewer} />
+                        </DataTableCell>
+                        <DataTableCell className={cn(CELL, COLUMN.person, !youCoach && !program.coach && "max-md:hidden")}>
+                          <Person role="Coach" email={program.coach} you={youCoach} viewer={viewer} />
+                        </DataTableCell>
+                        <DataTableCell
+                          className={cn(CELL, COLUMN.updated, "flex items-center gap-2 whitespace-nowrap md:flex-col md:items-start md:gap-0")}
+                        >
+                          <span className="text-body text-text">{formatDate(program.updatedAt)}</span>
+                          <span className="text-body-sm text-text-muted">{formatTime(program.updatedAt)}</span>
+                        </DataTableCell>
+                      </div>
+                      <DataTableCell className={cn(CELL, COLUMN.actions, "flex items-center justify-end gap-1")}>
+                        {canDuplicate(program) && (
+                          <IconButton
+                            className="max-md:size-11 max-md:after:inset-0"
+                            aria-label={`Duplicate ${program.name}`}
+                            disabled={copy.isPending}
+                            onClick={() => duplicate(program)}
+                          >
+                            <Icon.Copy />
+                          </IconButton>
+                        )}
+                        {program.relation !== "SHARED" && (
+                          <IconButton
+                            tone="danger"
+                            className="max-md:size-11 max-md:after:inset-0"
+                            aria-label={`Delete ${program.name}`}
+                            onClick={() => setDeleting(program)}
+                          >
+                            <Icon.Trash />
+                          </IconButton>
+                        )}
+                      </DataTableCell>
+                    </DataTableRow>
+                  );
+                })}
+              </DataTableBody>
+            </DataTable>
           )}
         </>
       )}

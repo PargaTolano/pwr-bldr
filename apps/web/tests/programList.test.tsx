@@ -61,7 +61,7 @@ describe("program list tabs (FR-012)", () => {
   it("shows the role pill for each row", async () => {
     open();
     await screen.findByText("Mine");
-    const row = (name: string) => screen.getByRole("link", { name }).closest("tr")!;
+    const row = (name: string) => screen.getByRole("link", { name }).closest<HTMLElement>('[role="row"]')!;
     expect(within(row("Mine")).getByText("Owner")).toBeInTheDocument();
     expect(within(row("Coaching Ana")).getByText("Coaching")).toBeInTheDocument();
     expect(within(row("From Ben")).getByText("View and copy")).toBeInTheDocument();
@@ -71,12 +71,20 @@ describe("program list tabs (FR-012)", () => {
   it("shows coach and trainee, and Delete only for the user's own programs", async () => {
     open();
     await screen.findByText("Mine");
-    const row = (name: string) => screen.getByRole("link", { name }).closest("tr")!;
+    const row = (name: string) => screen.getByRole("link", { name }).closest<HTMLElement>('[role="row"]')!;
     expect(within(row("Coaching Ana")).getByText("ana@example.com")).toBeInTheDocument();
     expect(within(row("From Coach")).getByText("c@example.com")).toBeInTheDocument();
     expect(within(row("Mine")).getAllByText("—")).toHaveLength(2);
     expect(within(row("Coaching Ana")).getByRole("button", { name: "Delete Coaching Ana" })).toBeInTheDocument();
     expect(within(row("From Ben")).queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument();
+  });
+
+  it("marks the viewer as You, with the initial of their own email", async () => {
+    open();
+    await screen.findByText("Mine");
+    const row = screen.getByRole("link", { name: "Coaching Ana" }).closest<HTMLElement>('[role="row"]')!;
+    // The session user is a@example.com.
+    expect((await within(row).findByText("You")).previousElementSibling).toHaveTextContent("A");
   });
 
   it("has its own empty message per tab", async () => {
@@ -113,7 +121,7 @@ describe("program list Duplicate (FR-015, FR-015a)", () => {
   it("offers Duplicate on every row the user may copy, and not on trainee rows", async () => {
     open();
     await screen.findByText("Mine");
-    const row = (name: string) => screen.getByRole("link", { name }).closest("tr")!;
+    const row = (name: string) => screen.getByRole("link", { name }).closest<HTMLElement>('[role="row"]')!;
     expect(within(row("Mine")).getByRole("button", { name: "Duplicate Mine" })).toBeInTheDocument();
     expect(within(row("Coaching Ana")).getByRole("button", { name: "Duplicate Coaching Ana" })).toBeInTheDocument();
     expect(within(row("From Ben")).getByRole("button", { name: "Duplicate From Ben" })).toBeInTheDocument();
