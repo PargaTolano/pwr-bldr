@@ -7,6 +7,7 @@ import {
   type WeightUnit,
 } from "@pwr-bldr/shared";
 import { useState } from "react";
+import { ExercisePicker } from "./ExercisePicker";
 import { api } from "../api/client";
 import { friendlyMessage } from "../lib/errorMessages";
 import { useUnits } from "../lib/displayPreferences";
@@ -45,11 +46,12 @@ interface Props {
 }
 
 export function OneRepMaxPanel({ program, editing, target, onTarget, onSet, onRemove }: Props) {
+  const [adding, setAdding] = useState(false);
   const exercises = programExercises(program);
   const unit = useUnits(program.unitSystem).weight;
   const maxOf = (id: string) => program.oneRepMaxes.find((orm) => orm.exerciseId === id);
   const shown = editing ? exercises : exercises.filter((e) => maxOf(e.exerciseId));
-  if (shown.length === 0 && !target) return null;
+  if (!editing && shown.length === 0 && !target) return null;
 
   return (
     <section role="region" aria-label="One rep maxes" className="flex flex-col gap-3 rounded-lg border border-border-color bg-surface p-4">
@@ -69,7 +71,6 @@ export function OneRepMaxPanel({ program, editing, target, onTarget, onSet, onRe
               {editing && (
                 <span className="flex gap-1">
                   <Button
-                    size="sm"
                     variant="secondary"
                     aria-label={`Set 1RM for ${exercise.exerciseName}`}
                     onClick={() => onTarget(exercise)}
@@ -92,6 +93,20 @@ export function OneRepMaxPanel({ program, editing, target, onTarget, onSet, onRe
           );
         })}
       </ul>
+      {editing && (
+        <Button variant="secondary" className="self-start" onClick={() => setAdding(true)}>
+          <Icon.Plus />
+          Add lift
+        </Button>
+      )}
+      {adding && (
+        <ExercisePicker
+          taken={new Set(exercises.map((e) => e.exerciseId))}
+          takenNote="already listed"
+          onClose={() => setAdding(false)}
+          onPick={(exerciseId, exerciseName) => onTarget({ exerciseId, exerciseName })}
+        />
+      )}
       {target && (
         <OneRepMaxDialog
           target={target}

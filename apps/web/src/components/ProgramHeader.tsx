@@ -34,7 +34,7 @@ export function ProgramHeader(props: Props) {
   const { mode, name, nameError, unitSystem, coach } = props;
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex max-w-full min-w-0 flex-col gap-2">
         <span className="text-caption text-text-muted">Program</span>
         {mode === "editing" ? (
           <>
@@ -48,7 +48,9 @@ export function ProgramHeader(props: Props) {
             {nameError && <p className="text-body text-danger">{nameError}</p>}
           </>
         ) : (
-          <h1 className="text-h1 text-text">{name}</h1>
+          <h1 className="truncate text-h1 text-text" title={name}>
+            {name}
+          </h1>
         )}
         <div className="flex flex-wrap items-center gap-4">
           <UnitSelectors unitSystem={unitSystem} />

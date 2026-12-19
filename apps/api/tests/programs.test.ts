@@ -1,10 +1,26 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { close, createProgram, loggedIn, prisma, reset } from "./helpers";
+import { close, createProgram, getProgram, loggedIn, prisma, reset, savedProgram, seedExercises, shareProgram, users } from "./helpers";
 
 beforeEach(reset);
 afterAll(close);
 
 describe("programs", () => {
+  it("tells the coach that a trainee's account is logically deleted (R-13)", async () => {
+    await seedExercises();
+    const { owner, ana } = await users();
+    const { program } = await savedProgram(owner);
+    const coached = await shareProgram(owner, program.id, "ana@example.com", "TRAINEE").expect(201);
+    const before = await getProgram(owner, coached.body.coachedCopyId);
+    expect(before.access.traineeDeleted).toBeFalsy();
+    expect((await getProgram(ana, coached.body.coachedCopyId)).access.traineeDeleted).toBeFalsy();
+
+    await prisma.user.update({ where: { email: "ana@example.com" }, data: { deletedAt: new Date() } });
+
+    const after = await getProgram(owner, coached.body.coachedCopyId);
+    expect(after.access.traineeDeleted).toBe(true);
+    expect((await getProgram(owner, program.id)).access.traineeDeleted).toBeFalsy();
+  });
+
   it("creates version 1 with no weeks and writes the first history entry", async () => {
     const program = await createProgram(await loggedIn());
     expect(program).toMatchObject({ version: 1, weeks: [], dayLabeling: "NUMBERED" });

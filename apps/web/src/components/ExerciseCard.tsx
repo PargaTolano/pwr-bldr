@@ -51,7 +51,8 @@ export function ExerciseCard({ block, exercise, index, unitSystem, editing, sort
               <div className="min-w-0">
                 <button
                   type="button"
-                  className="block text-left text-body-strong text-text underline-offset-4 hover:underline"
+                  className="block max-w-full [@media(pointer:coarse)]:min-h-11 truncate text-left text-body-strong text-text underline-offset-4 hover:underline"
+                  title={name}
                   onClick={() => setDetails(true)}
                 >
                   {name}
@@ -69,7 +70,7 @@ export function ExerciseCard({ block, exercise, index, unitSystem, editing, sort
             )}
             {editing && at && (
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" onClick={() => setPicking(true)}>
+                <Button variant="ghost" onClick={() => setPicking(true)}>
                   {empty ? "Choose exercise" : "Change"}
                 </Button>
                 {empty ? (

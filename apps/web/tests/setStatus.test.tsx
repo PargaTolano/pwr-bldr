@@ -76,6 +76,13 @@ describe("set status (FR-023 to FR-027)", () => {
     expect(screen.getByLabelText(`Failure reason, ${OF}`)).toHaveValue("failed last rep");
   });
 
+  it("puts the failure reason in its own full-width row under the set", async () => {
+    await openEditor(withSet({ status: "ATTEMPTED" }));
+    const row = screen.getByLabelText(`Failure reason, ${OF}`).closest("tr")!;
+    expect(row.querySelectorAll("td")).toHaveLength(1);
+    expect(row.previousElementSibling).toContainElement(statusButton());
+  });
+
   it("keeps set notes for any status", async () => {
     const { user } = await openEditor(withSet({ status: "PENDING", notes: "felt heavy" }));
     expect(screen.getByLabelText(`Notes, ${OF}`)).toHaveValue("felt heavy");

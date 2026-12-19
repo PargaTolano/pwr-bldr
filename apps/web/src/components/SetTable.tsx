@@ -20,6 +20,7 @@ import type { ExerciseAt } from "../lib/draftReducer";
 import { useRoundedRpe } from "../lib/roundedRpe";
 import { displayWeight } from "../lib/weightDisplay";
 import { columnLabel } from "./columnLabel";
+import { FailureReasonRow } from "./FailureReasonRow";
 import type { Editing } from "./editing";
 import { canGiveFeedback, useViewFeedback } from "./feedback";
 import { SetNotesCell } from "./SetNotesCell";
@@ -76,6 +77,9 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
     NOTES_WIDTH +
     (editing ? ACTIONS_WIDTH : 0);
 
+  const columnCount =
+    3 + block.columns.length + block.columns.filter((c) => c.feedbackable).length + (editing ? 1 : 0);
+
   return (
     <div className="space-y-2">
       {exercise.sets.length === 0 ? (
@@ -118,8 +122,10 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
                   const onFeedback = feedbackFor(set, s);
                   const of = `${name}, set ${s + 1}`;
                   const linked = linkAnchor(block, set) === "percentage";
+                  const attempted = set.status === "ATTEMPTED";
                   return (
-                    <TableRow ref={sort?.ref} style={sort?.style} className="border-b border-border-color">
+                    <Fragment>
+                    <TableRow ref={sort?.ref} style={sort?.style} className={attempted ? "border-b-0" : "border-b border-border-color"}>
                       <TableCell className="px-2 py-1 align-top">
                         <span className="flex items-center gap-1 text-code text-text">
                           {sort?.handle}
@@ -129,7 +135,6 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
                       <TableCell className="px-2 py-1 align-top">
                         <SetStatusCell
                           set={set}
-                          of={of}
                           setNumber={s + 1}
                           readOnly={!onFeedback}
                           onChange={(change) => onFeedback?.(change)}
@@ -200,6 +205,17 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
                         </TableCell>
                       )}
                     </TableRow>
+                    {attempted && (
+                      <FailureReasonRow
+                        set={set}
+                        of={of}
+                        columns={columnCount}
+                        readOnly={!onFeedback}
+                        onChange={(change) => onFeedback?.(change)}
+                        style={sort?.style}
+                      />
+                    )}
+                    </Fragment>
                   );
                 }}
               </SortableList>
@@ -208,7 +224,7 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
         </div>
       )}
       {editing && at && (
-        <Button size="sm" variant="secondary" aria-label={`Add set to ${name}`} disabled={exercise.sets.length >= 100} onClick={() => editing.dispatch({ type: "addSet", ...at })}>
+        <Button variant="secondary" aria-label={`Add set to ${name}`} disabled={exercise.sets.length >= 100} onClick={() => editing.dispatch({ type: "addSet", ...at })}>
           <Icon.Plus />
           Add set
         </Button>
@@ -272,7 +288,6 @@ function ValueCell({
       1RM missing
       {editing && exercise.exerciseId && (
         <Button
-          size="sm"
           variant="ghost"
           onClick={() =>
             editing.onSetOneRepMax({ exerciseId: exercise.exerciseId, exerciseName: exercise.exerciseName ?? exercise.exerciseId })
@@ -355,7 +370,6 @@ function ValueCell({
       {missing}
       {isRpe && (!computed || value !== null) && (
         <Button
-          size="sm"
           variant="ghost"
           aria-label={`${computed ? "Enter RPE by hand" : "Calculate RPE"}, ${of}`}
           onClick={() => {
@@ -491,7 +505,7 @@ function PerformedValue({
     );
   }
   return (
-    <div className="mt-1">
+    <div className="mt-1 min-w-16">
       <CellInput
         type={column.type === "TIME" ? "text" : "number"}
         className="w-full"

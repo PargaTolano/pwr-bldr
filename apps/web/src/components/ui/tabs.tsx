@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "@/lib/cn"
 import { Tabs as TabsPrimitive } from "radix-ui"
 
 function Tabs({
@@ -25,7 +25,7 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        "inline-flex h-8 w-fit items-center justify-center gap-0.5 rounded-md border border-border-color bg-surface-sunken p-0.5 text-text-muted",
+        "inline-flex h-8 [@media(pointer:coarse)]:h-auto w-fit items-center justify-center gap-0.5 rounded-md border border-border-color bg-surface-sunken p-0.5 text-text-muted",
         className
       )}
       {...props}
@@ -41,7 +41,7 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "inline-flex h-7 items-center justify-center gap-1.5 rounded-sm px-2.5 text-label whitespace-nowrap text-text-muted outline-none transition-colors focus-visible:ring-1 focus-visible:ring-focus disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-surface-raised data-[state=active]:text-text",
+        "inline-flex h-7 [@media(pointer:coarse)]:h-11 items-center justify-center gap-1.5 rounded-sm px-2.5 text-label whitespace-nowrap text-text-muted outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-surface-raised data-[state=active]:text-text",
         className
       )}
       {...props}

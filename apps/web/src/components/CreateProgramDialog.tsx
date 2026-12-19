@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createProgramInput } from "@pwr-bldr/shared";
+import { useId } from "react";
 import { useForm } from "react-hook-form";
 import { useCreateProgram } from "../api/programs";
 import { friendlyMessage } from "../lib/errorMessages";
@@ -16,9 +17,26 @@ export function CreateProgramDialog({ onClose }: { onClose: () => void }) {
     defaultValues: { name: "", unitSystem: "METRIC", dayLabeling: "NUMBERED" },
   });
 
+  const formId = useId();
+
   return (
-    <Modal open onClose={onClose} title="New program">
+    <Modal
+      open
+      onClose={onClose}
+      title="New program"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} disabled={create.isPending}>
+            Create program
+          </Button>
+        </>
+      }
+    >
       <form
+        id={formId}
         noValidate
         className="space-y-4"
         onSubmit={form.handleSubmit((values) => create.mutate(values, { onSuccess: onClose }))}
@@ -47,14 +65,6 @@ export function CreateProgramDialog({ onClose }: { onClose: () => void }) {
             {friendlyMessage(create.error, "create the program")}
           </p>
         )}
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={create.isPending}>
-            Create program
-          </Button>
-        </div>
       </form>
     </Modal>
   );

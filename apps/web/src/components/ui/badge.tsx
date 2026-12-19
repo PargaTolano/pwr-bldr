@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 
 // Pill used for set status, progress, roles and rounding (FR-029, data-model §3).
 const badgeVariants = cva(

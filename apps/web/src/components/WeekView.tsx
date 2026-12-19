@@ -49,7 +49,6 @@ export function WeekView({ program, week, index, editing, sort }: Props) {
               <div className="flex items-center gap-2">
                 <Button
                   variant="secondary"
-                  size="sm"
                   aria-label={`Duplicate ${title}`}
                   disabled={program.weeks.length >= LIMITS.weeks}
                   onClick={() => editing.dispatch({ type: "duplicateWeek", week: index })}
@@ -78,7 +77,7 @@ export function WeekView({ program, week, index, editing, sort }: Props) {
           </SortableList>
           {editing && (
             <div className="space-y-1">
-              <Button variant="ghost" size="sm" disabled={full} onClick={() => setAdding(true)}>
+              <Button variant="ghost" disabled={full} onClick={() => setAdding(true)}>
                 <Icon.Plus />
                 Add day
               </Button>

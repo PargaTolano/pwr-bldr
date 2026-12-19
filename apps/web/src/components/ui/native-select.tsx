@@ -1,6 +1,6 @@
 import * as React from "react"
-import { cn } from "cn"
-import { ChevronDownIcon } from "lucide-react"
+import { cn } from "@/lib/cn"
+import { Icon } from "../Icon"
 
 function NativeSelect({
   className,
@@ -16,14 +16,14 @@ function NativeSelect({
         data-slot="native-select"
         data-size={size}
         className={cn(
-          "h-8 w-full min-w-0 appearance-none rounded-md border border-border-color bg-surface-sunken px-2.5 pr-8 text-body text-text outline-none disabled:pointer-events-none disabled:cursor-not-allowed",
-          "focus-visible:border-focus focus-visible:ring-1 focus-visible:ring-focus",
+          "h-8 [@media(pointer:coarse)]:h-11 w-full min-w-0 appearance-none rounded-md border border-border-color bg-surface-sunken px-2.5 pr-8 text-body text-text outline-none disabled:pointer-events-none disabled:cursor-not-allowed",
+          "focus-visible:border-focus focus-visible:ring-2 focus-visible:ring-focus",
           "aria-invalid:border-danger",
           className
         )}
         {...props}
       />
-      <ChevronDownIcon
+      <Icon.ChevronDown
         className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-text-muted select-none"
         aria-hidden="true"
         data-slot="native-select-icon"

@@ -66,7 +66,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
   const recordFeedback = useFeedback(saved.id);
   const navigate = useNavigate();
   useCalcPreview(draft, dispatch);
-  const { role, coach, trainee } = saved.access;
+  const { role, coach, trainee, traineeDeleted } = saved.access;
   const canEdit = role === "OWNER" || role === "FULL";
   const canCopy = role !== "TRAINEE";
   const viewFeedback = useMemo<ViewFeedback>(
@@ -148,6 +148,14 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
     <RoundedRpeContext.Provider value={roundedRpe}>
     <FeedbackContext.Provider value={draft ? null : viewFeedback}>
     <div className="space-y-6">
+      {traineeDeleted && (
+        <div
+          role="status"
+          className="sticky top-0 z-20 rounded-md border border-warning bg-surface-raised px-4 py-3 text-body text-warning"
+        >
+          {trainee}&apos;s account has been deleted. You can still view this copy of their program.
+        </div>
+      )}
       <ProgramHeader
         mode={draft ? "editing" : role === "TRAINEE" ? "trainee" : canEdit ? "viewer-editor" : "view-copy"}
         name={draft ? draft.name : program.name}

@@ -17,6 +17,7 @@ import {
   CAN_EDIT,
   CAN_FEEDBACK,
   getProgramAccess,
+  type ProgramAccessInfo,
   OWNER_ONLY,
   PROGRAM_NOT_FOUND,
   requireRole,
@@ -239,8 +240,15 @@ export function toSnapshot(content: Program) {
 export async function getProgram(userId: string, id: string): Promise<ProgramContent> {
   const access = await getProgramAccess(prisma, userId, id);
   const content = await loadContent(prisma, { id });
-  return { ...content, access: { role: access.role, coach: access.coach, trainee: access.trainee } };
+  return { ...content, access: toAccess(access) };
 }
+
+const toAccess = ({ role, coach, trainee, traineeDeleted }: ProgramAccessInfo) => ({
+  role,
+  coach,
+  trainee,
+  ...(traineeDeleted && { traineeDeleted }),
+});
 
 const ownerAccess = { role: "OWNER" as const, coach: null, trainee: null };
 
@@ -609,7 +617,7 @@ export async function saveContent(
           }
           content = await bumpAndRecord(tx, id, access.program.ownerId, { edit: false, touch: true });
         }
-        return { ...content, access: { role: access.role, coach: access.coach, trainee: access.trainee } };
+        return { ...content, access: toAccess(access) };
       },
       { timeout: 20_000 },
     );
@@ -712,7 +720,7 @@ export async function writeFeedback(
         await write(after);
         content = await bumpAndRecord(tx, programId, ownerId, { edit: false, touch: true });
       }
-      return { ...content, access: { role: access.role, coach: access.coach, trainee: access.trainee } };
+      return { ...content, access: toAccess(access) };
     },
     { timeout: 20_000 },
   );

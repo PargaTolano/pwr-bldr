@@ -25,7 +25,7 @@ export function SetNotesCell({ set, of, readOnly, onChange }: Props) {
   return (
     <div className="min-w-40 space-y-1">
       <Textarea
-        className="min-h-8 px-2 py-1 text-body-sm"
+        className="min-h-8 px-2 py-1 text-body-sm [@media(pointer:coarse)]:min-h-11"
         aria-label={`Notes, ${of}`}
         aria-invalid={tooLong}
         placeholder="Add a note"

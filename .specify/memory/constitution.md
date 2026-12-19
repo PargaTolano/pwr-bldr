@@ -1,20 +1,24 @@
 <!--
 Sync Impact Report
-- Version change: 1.1.0 → 1.2.0 (MINOR: materially expands technology and structure guidance)
+- Version change: 1.2.0 → 1.3.0 (MINOR: new principle and new section; no domain rule or
+  existing principle is removed or redefined)
 - Modified principles: none
+- Added principles: VI. The Design File Governs UI and UX (NON-NEGOTIABLE)
+- Added sections: Design System
 - Modified sections:
-  - Technology Stack: `@finegym/fitness-calc` is also a `packages/shared` dependency, used for
-    unit conversion in `packages/shared/src/schemas/units.ts`
-  - Folder responsibilities: `apps/api/src/lib/calc` no longer owns unit conversion;
-    `packages/shared/src/schemas/units.ts` added as the single conversion module
-- Added sections: none
+  - Technology Stack: "default theme is dark" → dark is the only theme; points to Design System
+  - Governance: precedence of the design over earlier UI/UX specifications; design compliance
+    added to compliance review; pending revisits extended
 - Removed sections: none
-- Rationale: 004 plan, Complexity Tracking. Display units are a per-viewer, device-only choice,
-  so the browser converts every value; the library rule requires its conversions be used, and one
-  shared wrapper avoids two copies drifting
-- Follow-up: root CONSTITUTION.md may need the same change (not edited by this command); remove
-  the TODO.md entry for this amendment
-- Deferred TODOs: none
+- Source: pwr-bldr-ux.figcraft (variables, text styles, components, screen frames, guidelines
+  note), inspected 2026-12-19
+- Now superseded where they differ: specs/001–005 UI and UX statements (spec, plan, research,
+  data-model, contracts/ui.md, tasks, quickstart) and programs-ux-list-detail.md
+- Follow-up (not edited by this command):
+  - Update the affected specs before changing source code (Governance)
+  - Root CONSTITUTION.md does not carry this amendment or 1.2.0
+  - The design file is outside the repository; consider committing a copy
+- Deferred TODOs: none as placeholders; open design conflicts are listed under Pending revisits
 -->
 # pwr-bldr Constitution
 
@@ -49,6 +53,21 @@ data MUST NOT leave the system until a legally reviewed rule is added here (R-12
 Every background job MUST carry a unique key of job type plus aggregated period, and a job
 whose key already exists MUST NOT be queued or run again (R-19).
 
+### VI. The Design File Governs UI and UX (NON-NEGOTIABLE)
+The design file `pwr-bldr-ux.figcraft` and the Design System section of this constitution are the
+authority on how the product looks and how people interact with it. They override every earlier UI
+or UX statement in any spec, plan, research note, contract, task list or design note. UI work MUST
+be compared against the drawn frames and components before it is reported as done; passing tests
+alone do not show that a screen matches.
+
+This override covers presentation and interaction only. It MUST NOT remove or weaken a domain rule
+(for example the R-13 notice), a permission, a validation or data a specification requires. A
+control drawn in the design with no specified behaviour MUST NOT be built until a `spec.md`
+describes it.
+
+Rationale: per-feature specifications restated the design in their own words and the app drifted
+away from it.
+
 ## Domain Rules and Business Logic
 
 These rules are immutable. The AI agent MUST follow them strictly.
@@ -78,7 +97,7 @@ These rules are immutable. The AI agent MUST follow them strictly.
 ## Technology Stack
 
 - **Frontend / UI:** React with Vite, web only. UI components come from shadcn/ui, styled with
-  Tailwind CSS. The default theme is dark. Routing uses React Router. TanStack Query is
+  Tailwind CSS. Dark is the only theme (see Design System). Routing uses React Router. TanStack Query is
   permitted for server state and is not required.
 - **Backend:** Node.js with an Express API. `@finegym/fitness-calc` is installed as an API
   dependency and MUST be used for every calculation it supports.
@@ -97,6 +116,117 @@ These rules are immutable. The AI agent MUST follow them strictly.
   its persistence MUST be provided by the Docker Compose setup (R-01). Cloud storage and other
   external storage services MUST NOT be used.
 - **Container orchestration:** Docker Compose.
+
+## Design System
+
+Values are taken from `pwr-bldr-ux.figcraft`. If the file itself disagrees, this order applies:
+variables and text styles, then components, then screen frames, then its guidelines note. If this
+section disagrees with the file, the file wins and this section MUST be amended.
+
+### Colour
+Colours MUST be used through semantic tokens. Components MUST NOT contain literal colour values.
+
+| Token | Value | Use |
+|---|---|---|
+| background | `#06080A` | page |
+| surface-sunken | `#08151F` | top bar, inputs, week cards, table header, dialog footer |
+| surface | `#0A2233` | day and exercise cards, table rows, 1RM panel, dialogs |
+| surface-raised | `#0C3046` | menus, secondary buttons, hovered rows, neutral pills, tags |
+| border / accent | `#0F405E` | borders, dividers, inputs, menu hover, day-type pill |
+| text | `#F4F5F7` | primary text |
+| text-muted | `#B4BBC4` | secondary text, column labels, placeholders, idle icons |
+| primary / success / focus | `#0FBF9B` | primary action, link-style action, completed, focus |
+| primary-hover | `#6ED0B4` | hovered primary |
+| on-primary | `#06080A` | text and icons on primary |
+| secondary | `#0F6A64` | secondary brand colour |
+| warning | `#E0A23C` | attempted, failure reason |
+| danger | `#E0505E` | destructive actions, errors, missed |
+| info | `#41AAEF` | information |
+| success-subtle | `#0FBF9B` at 14% | completed pill, selected chip |
+| warning-subtle | `#E0A23C` at 16% | attempted pill |
+| danger-subtle | `#E0505E` at 16% | destructive button, missed pill, field in error |
+
+### Typography
+Inter for all text. JetBrains Mono for numbers in set tables, set numbers, 1RM values and the
+count summaries in card headers. Each text element MUST use one of these styles (size/line, weight):
+
+| Style | Spec | Used for |
+|---|---|---|
+| Display | 32/40, 600, -1% | largest headings |
+| Heading 1 | 28/36, 600, -1% | page title |
+| Heading 2 | 22/28, 600 | week name |
+| Heading 3 | 16/24, 600 | day, block, panel and dialog titles |
+| Body large | 16/24, 400 | long reading text |
+| Body | 14/20, 400 | default text, inputs, menu items |
+| Body strong | 14/20, 600 | exercise name, product name |
+| Label | 13/16, 500 | buttons, field labels |
+| Body small | 12/16, 400 | hints, notes |
+| Caption | 11/16, 500, +4% | column labels, pills, tags, eyebrows |
+| Code | 13/20, 400, mono, tabular | numeric values and summaries |
+
+### Shape, spacing and icons
+- Spacing uses only 4, 8, 12, 16, 20, 24, 32, 40, 48 and 64 px (2 and 6 px inside pills and
+  segmented controls, as drawn).
+- Radius: 4 px for cell inputs, icon buttons, menu items, checkboxes and small tags; 8 px for
+  buttons, inputs, menus and exercise cards; 12 px for week cards, panels, tables and dialogs;
+  full for pills, chips and toggles.
+- Borders are 1 px. A focused text, search or cell input has a 2 px primary border.
+- Surfaces are flat. Only menus and dialogs cast a shadow: `0 12px 28px -6px` at
+  `rgba(15, 23, 42, 0.055)`.
+- Icons are Lucide outline, 16 px with a 1.5 px stroke. Emoji MUST NOT be used.
+
+### Components
+UI MUST be built from these shared components, each defined once. A screen MUST NOT restyle one
+locally. shadcn/ui parts MUST be restyled to match.
+
+- **Button**: 32 px high, 12 px side padding, 8 px icon gap, Label text. Primary (primary fill),
+  Secondary (surface-raised with border), Ghost (no fill, primary text), Danger (danger-subtle
+  fill, danger text). A view has at most one Primary action per header or footer.
+- **Icon button**: 28 px square, muted icon. Delete on a card is an icon button.
+- **Text, select and search fields**: surface-sunken with border; 36 px high (search 40 px);
+  Label above in Label style, 8 px gap.
+- **Cell input**: 28 px high, mono, right-aligned. States: default, empty (muted dash), focus,
+  error, read only (no fill or border).
+- **Status pill**: 20 px high, Caption text, icon plus word. Completed (success), Pending
+  (neutral with dot), Attempted (warning), Missed (danger). Status MUST NOT rely on colour alone.
+- **Menus**: surface-raised with border and shadow, 4 px padding, 32 px items, hover in accent,
+  check mark on the selected item, Caption heading.
+- **Cards**: Week, Day, Block and Exercise are collapsible cards that nest in that order. Header
+  heights: week 64, day 56, block 48 (with a 3×18 px primary accent bar, no card fill of its
+  own), exercise 52 px. A header holds chevron, drag handle, name, mono summary, progress pill
+  and actions.
+- **Set table**: sets are always a table. 32 px header with Caption labels ("Done" columns in
+  primary), 48 px rows, numeric columns right-aligned. A failure reason is a full-width row
+  under its set with a warning-bordered textarea.
+- **Dialog**: 560 px wide (540 px for short forms), radius 12 px. Header with Heading 3 title and
+  close button (20 px top, 24 px left), body with 24 px side padding, footer on surface-sunken
+  with 16×24 px padding holding Ghost Cancel then Primary, right-aligned.
+- **Others, as drawn**: top bar, segmented filter, data table, 1RM pill, chip, checkbox, toggle,
+  notes field with character count, exercise option row.
+
+Screens and states not drawn (for example sign-in, share, confirmations, toasts, empty, loading
+and error states) MUST be composed only from these components and tokens.
+
+### Layout
+- Top bar: 56 px, bottom border, 32 px side padding (16 px on mobile), product mark and section
+  on the left, account email and Log out on the right (email hidden on mobile).
+- Desktop, drawn at 1440 px: 132 px side padding (1176 px content), 32 px above, 64 px below,
+  24 px between sections.
+- Mobile, drawn at 390 px: 16 px side padding, 24 px above, 32 px below, 16 px between sections.
+- Page header: eyebrow or title with summary on the left, actions on the right, bottom-aligned;
+  stacked on mobile.
+- On mobile, header buttons stretch to share the row, block and week actions become icons only,
+  table rows of the program list become stacked cards, and a set table scrolls inside its own
+  card. The page MUST NOT scroll sideways.
+
+### Voice and accessibility
+- UI copy is English, direct and terse, with action verbs ("Save changes", "Add set").
+- Target WCAG AA: 4.5:1 for text, 3:1 for large text and controls. The drawn colours prevail
+  where they miss it; see Pending revisits.
+- On touch devices every control MUST have a hit area of at least 44×44 px. The drawn visual
+  size stays; only the hit area grows.
+- Every control MUST be usable by keyboard, show a visible focus state and have an accessible
+  name.
 
 ## Code Structure and Style
 
@@ -212,6 +342,7 @@ These rules are immutable. The AI agent MUST follow them strictly.
 
 This constitution supersedes all other practices. The domain rules R-01 to R-19 are immutable
 for AI agents: they MUST NOT be altered, relaxed or worked around by implementation work.
+On UI and UX, Principle VI and the Design System prevail over every other project document.
 
 - **Amendments:** Changes MUST be made by editing this document with a stated rationale, and any
   affected `spec.md`, plans and tasks MUST be updated before source code changes.
@@ -219,8 +350,12 @@ for AI agents: they MUST NOT be altered, relaxed or worked around by implementat
   MINOR for adding a rule, principle or section or materially expanding guidance, PATCH for
   clarifications and wording.
 - **Compliance review:** Every plan, task list and code review MUST verify compliance with the
-  domain rules. Rules marked testable MUST be covered by tests; R-12 is verified by review.
+  domain rules. Rules marked testable MUST be covered by tests; R-12 is verified by review. UI
+  changes MUST also be checked against the design frames at 1440 and 390 px.
 - **Pending revisits:** R-12 awaits a legally reviewed rule; R-14 MUST be revisited when the
-  authentication system is extended.
+  authentication system is extended. Two drawn colour pairs miss WCAG AA (danger text on
+  danger-subtle, about 3.7:1; border against surfaces, about 1.5:1) and MUST be revisited in the
+  design file. Its guidelines note also names other warning and info colours (`#D97706`,
+  `#0284C7`) than its variables; the variables apply until the note is corrected.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-17
+**Version**: 1.3.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-19

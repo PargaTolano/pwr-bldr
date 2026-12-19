@@ -8,7 +8,7 @@ export function Signup() {
       <AuthForm mode="signup" />
       <p className="text-body text-text-muted">
         Already registered?{" "}
-        <Link className="underline" to="/login">
+        <Link className="underline [@media(pointer:coarse)]:inline-block [@media(pointer:coarse)]:py-3" to="/login">
           Log in
         </Link>
       </p>

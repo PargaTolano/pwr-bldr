@@ -34,7 +34,26 @@ export function AddDayDialog({ days, useWeekdays, onClose, onAdd }: Props) {
   const [weekday, setWeekday] = useState<Weekday | null>(free[0] ?? null);
 
   return (
-    <Modal open onClose={onClose} title="Add day">
+    <Modal
+      open
+      onClose={onClose}
+      title="Add day"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => {
+              onAdd(dayType, useWeekdays ? weekday : null);
+              onClose();
+            }}
+          >
+            Add day
+          </Button>
+        </>
+      }
+    >
       <Field label="Type">
         {(props) => (
           <NativeSelect {...props} value={dayType} onChange={(e) => setDayType(e.target.value as DayType)}>
@@ -60,14 +79,6 @@ export function AddDayDialog({ days, useWeekdays, onClose, onAdd }: Props) {
           )}
         </Field>
       )}
-      <Button
-        onClick={() => {
-          onAdd(dayType, useWeekdays ? weekday : null);
-          onClose();
-        }}
-      >
-        Add day
-      </Button>
     </Modal>
   );
 }

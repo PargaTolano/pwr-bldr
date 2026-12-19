@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "cn";
-import { Check } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { Icon } from "../Icon"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 
 // Menus use the raised surface, 1 px border, Shadow/L and 4 px item gaps (FR-004, research R7).
@@ -42,7 +42,7 @@ function DropdownMenuItem({
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"
       className={cn(
-        "flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-label text-text outline-none select-none data-[highlighted]:bg-surface data-[disabled]:opacity-50 data-[variant=danger]:text-danger",
+        "flex [@media(pointer:coarse)]:min-h-11 cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-label text-text outline-none select-none data-[highlighted]:bg-surface data-[disabled]:opacity-50 data-[variant=danger]:text-danger",
         className,
       )}
       {...props}
@@ -60,14 +60,14 @@ function DropdownMenuRadioItem({
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       className={cn(
-        "relative flex cursor-default items-center gap-2 rounded-sm py-1.5 pr-2 pl-7 text-label text-text outline-none select-none data-[highlighted]:bg-surface",
+        "relative flex [@media(pointer:coarse)]:min-h-11 cursor-default items-center gap-2 rounded-sm py-1.5 pr-2 pl-7 text-label text-text outline-none select-none data-[highlighted]:bg-surface",
         className,
       )}
       {...props}
     >
       <span className="absolute left-2 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
-          <Check size={14} strokeWidth={1.5} aria-hidden="true" />
+          <Icon.Check />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}

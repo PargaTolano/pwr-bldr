@@ -1,4 +1,4 @@
-export { cn } from "cn";
+export { cn } from "./cn";
 
 /** UUID that also works on plain-http hosts, where `crypto.randomUUID` is unavailable. */
 export function newId(): string {

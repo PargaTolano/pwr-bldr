@@ -1,5 +1,5 @@
 import type { DraggableAttributes, DraggableSyntheticListeners } from "@dnd-kit/core";
-import { GripVerticalIcon } from "lucide-react";
+import { Icon } from "./Icon";
 
 interface Props {
   label: string;
@@ -17,9 +17,9 @@ export function DragHandle({ label, setRef, attributes, listeners }: Props) {
       {...attributes}
       {...listeners}
       aria-label={`Drag ${label}`}
-      className="shrink-0 cursor-grab touch-none rounded p-1 text-text-muted hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+      className="shrink-0 [@media(pointer:coarse)]:flex [@media(pointer:coarse)]:size-11 [@media(pointer:coarse)]:items-center [@media(pointer:coarse)]:justify-center cursor-grab touch-none rounded p-1 text-text-muted hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
     >
-      <GripVerticalIcon className="size-4" aria-hidden />
+      <Icon.GripVertical />
     </button>
   );
 }

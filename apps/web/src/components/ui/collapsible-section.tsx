@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/cn";
 import { Collapsible as CollapsiblePrimitive } from "radix-ui";
 import { Icon } from "../Icon";
 
@@ -29,7 +29,7 @@ export function CollapsibleSection({
             type="button"
             aria-label={`${open ? "Collapse" : "Expand"} ${name}`}
             aria-expanded={open}
-            className="flex size-7 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-surface-raised focus-visible:ring-1 focus-visible:ring-focus [@media(pointer:coarse)]:size-11"
+            className="flex size-7 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-focus [@media(pointer:coarse)]:size-11"
           >
             {open ? <Icon.ChevronDown /> : <Icon.ChevronRight />}
           </button>

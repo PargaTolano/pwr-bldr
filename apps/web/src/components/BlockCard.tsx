@@ -42,7 +42,9 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
           <div className="flex flex-wrap items-center gap-2">
             {sort?.handle}
             <span aria-hidden="true" className="h-[18px] w-[3px] rounded-full bg-primary" />
-            <h4 className="text-h3 text-text">{block.title}</h4>
+            <h4 className="max-w-full min-w-0 truncate text-h3 text-text" title={block.title}>
+              {block.title}
+            </h4>
             {hasWeight && block.id && (
               <span className="max-md:hidden">
                 <RoundingSelect blockId={block.id} unit={units.weight} />
@@ -52,10 +54,9 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
             <span className="flex-1" />
             {editing && (
               <div className="flex flex-wrap items-center gap-2">
-                <BlockColumns block={block} unitSystem={unitSystem} editing={editing} />
+                <BlockColumns block={block} editing={editing} />
                 <Button
                   variant="secondary"
-                  size="sm"
                   aria-label={`Duplicate block ${block.title}`}
                   disabled={editing.dayBlocks >= LIMITS.blocks}
                   onClick={() => editing.dispatch({ type: "duplicateBlock", ...editing.at })}
@@ -63,7 +64,7 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
                   <Icon.Copy />
                   <span className="max-md:sr-only">Duplicate</span>
                 </Button>
-                <Button variant="danger" size="sm" aria-label={`Delete block ${block.title}`} onClick={() => setDeleting(true)}>
+                <Button variant="danger" aria-label={`Delete block ${block.title}`} onClick={() => setDeleting(true)}>
                   <Icon.Trash2 />
                   <span className="max-md:sr-only">Delete</span>
                 </Button>
@@ -86,7 +87,7 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
           </SortableList>
           {editing && (
             <div>
-              <Button variant="ghost" size="sm" disabled={block.exercises.length >= 100} onClick={() => editing.dispatch({ type: "addExercise", ...editing.at })}>
+              <Button variant="ghost" disabled={block.exercises.length >= 100} onClick={() => editing.dispatch({ type: "addExercise", ...editing.at })}>
                 <Icon.Plus />
                 Add exercise
               </Button>

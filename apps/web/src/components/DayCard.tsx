@@ -89,7 +89,6 @@ export function DayCard({ program, day, week, index, editing, sort }: Props) {
                   </NativeSelect>
                 )}
                 <Button
-                  size="sm"
                   variant="ghost"
                   onClick={() => {
                     if (rest) editing.dispatch({ type: "setDayType", week, day: index, dayType: "TRAINING" });
@@ -101,7 +100,6 @@ export function DayCard({ program, day, week, index, editing, sort }: Props) {
                 </Button>
                 <Button
                   variant="secondary"
-                  size="sm"
                   aria-label={`Duplicate ${label}`}
                   aria-describedby={cannotDuplicate ? reasonId : undefined}
                   disabled={cannotDuplicate}
@@ -150,7 +148,7 @@ export function DayCard({ program, day, week, index, editing, sort }: Props) {
         )}
       </SortableList>
       {editing && !rest && (
-        <Button size="sm" variant="outline" onClick={() => setAddingBlock(true)}>
+        <Button variant="outline" onClick={() => setAddingBlock(true)}>
           Add new block
         </Button>
       )}

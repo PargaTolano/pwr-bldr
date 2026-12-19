@@ -7,12 +7,13 @@ import {
   MECHANICS,
   MUSCLES,
 } from "@pwr-bldr/shared";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { ApiError } from "../api/client";
 import { useCreateExercise } from "../api/exercises";
 import { friendlyMessage } from "../lib/errorMessages";
 import { Field } from "./Field";
+import { Icon } from "./Icon";
 import { ImageChooser } from "./ImageChooser";
 import { Modal } from "./Modal";
 import { ReauthDialog } from "./ReauthDialog";
@@ -71,6 +72,7 @@ export function CreateExerciseDialog({ onClose, onCreated }: Props) {
   const [failure, setFailure] = useState<string>();
   const [reauth, setReauth] = useState(false);
   const errors = form.formState.errors;
+  const formId = useId();
 
   const send = form.handleSubmit((values) => {
     setFailure(undefined);
@@ -103,14 +105,30 @@ export function CreateExerciseDialog({ onClose, onCreated }: Props) {
   });
 
   return (
-    <Modal open onClose={onClose} title="Create exercise">
-      <form noValidate className="space-y-4" onSubmit={send}>
+    <Modal
+      open
+      onClose={onClose}
+      title="Create exercise"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} disabled={create.isPending}>
+            Create
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} noValidate className="space-y-4" onSubmit={send}>
+        <h3 className="text-h3 text-text">Basics</h3>
         <Field label="Name" error={errors.name?.message}>
           {(props) => <Input {...props} {...form.register("name")} />}
         </Field>
         <Field label="Instructions (one step per line)" error={errors.instructions?.message}>
           {(props) => <Textarea {...props} {...form.register("instructions")} />}
         </Field>
+        <h3 className="text-h3 text-text">Attributes</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           {SELECTS.map(([name, label, options]) => (
             <Field key={name} label={label} error={errors[name]?.message}>
@@ -128,12 +146,16 @@ export function CreateExerciseDialog({ onClose, onCreated }: Props) {
           ))}
         </div>
         {MUSCLE_GROUPS.map(([name, legend]) => (
-          <fieldset key={name} className="rounded-md border border-border p-3">
-            <legend className="px-1 text-body">{legend}</legend>
-            <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+          <fieldset key={name}>
+            <legend className="mb-2 text-h3 text-text">{legend}</legend>
+            <div className="flex flex-wrap gap-2">
               {MUSCLES.map((muscle) => (
-                <label key={muscle} className="flex items-center gap-2 text-body">
-                  <input type="checkbox" value={muscle} {...form.register(name)} />
+                <label
+                  key={muscle}
+                  className="group relative flex h-7 cursor-pointer items-center gap-1 rounded-full border border-border-color bg-surface-raised px-2.5 text-label text-text has-[:checked]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus [@media(pointer:coarse)]:h-11"
+                >
+                  <input type="checkbox" className="sr-only" value={muscle} {...form.register(name)} />
+                  <Icon.Check className="hidden group-has-[:checked]:block" />
                   {muscle}
                 </label>
               ))}
@@ -146,9 +168,6 @@ export function CreateExerciseDialog({ onClose, onCreated }: Props) {
             {failure}
           </p>
         )}
-        <Button type="submit" disabled={create.isPending}>
-          Create
-        </Button>
       </form>
       {/* Outside the form, so logging in does not submit it. */}
       {reauth && <ReauthDialog onClose={() => setReauth(false)} onSuccess={() => void send()} />}

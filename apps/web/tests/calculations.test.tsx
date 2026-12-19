@@ -104,7 +104,7 @@ describe("calculations", () => {
     );
     const { user } = await openEditor(saved, { "POST /calc/preview": preview });
     await user.click(screen.getByRole("button", { name: "Table columns" }));
-    await user.click(screen.getByRole("button", { name: "Remove column %1RM" }));
+    await user.click(screen.getByRole("checkbox", { name: "Show %1RM" }));
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove column" }));
     expect(screen.getByLabelText(WEIGHT)).toHaveValue(80);
     expect(screen.queryByText("auto")).not.toBeInTheDocument();

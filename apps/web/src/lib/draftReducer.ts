@@ -63,7 +63,7 @@ export type DraftAction =
   | ({ type: "setNotes"; notes: string } & BlockAt)
   | ({ type: "addColumn"; column: ColumnInput } & BlockAt)
   | ({ type: "updateColumn"; columnId: string; column: ColumnInput } & BlockAt)
-  | ({ type: "moveColumn"; columnId: string; offset: -1 | 1 } & BlockAt)
+  | ({ type: "moveColumn"; columnId: string; offset: number } & BlockAt)
   | ({ type: "removeColumn"; columnId: string } & BlockAt)
   | ({ type: "addExercise" } & BlockAt)
   | ({ type: "setExercise"; exerciseId: string; exerciseName: string } & ExerciseAt)
@@ -488,7 +488,7 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
         const to = from + action.offset;
         if (from < 0 || to < 0 || to >= block.columns.length) return block;
         const columns = [...block.columns];
-        [columns[from], columns[to]] = [columns[to]!, columns[from]!];
+        columns.splice(to, 0, ...columns.splice(from, 1));
         return { ...block, columns };
       });
     case "removeColumn":

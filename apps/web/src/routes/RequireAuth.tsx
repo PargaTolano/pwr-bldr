@@ -33,7 +33,7 @@ export function RequireAuth() {
         email={me.data.email}
         onLogOut={() => (unsaved.current ? setConfirming(true) : logOut())}
       />
-      <main className="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-[132px] md:pb-16">
+      <main className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 pt-6 pb-8 md:gap-6 md:px-[132px] md:pt-8 md:pb-16">
         <Outlet />
       </main>
       <ConfirmDialog

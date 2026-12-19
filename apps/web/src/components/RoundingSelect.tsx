@@ -15,7 +15,7 @@ export function RoundingSelect({ blockId, unit }: { blockId: string; unit: Weigh
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={`Rounding: ${label}`} className="inline-flex rounded-full outline-none focus-visible:ring-1 focus-visible:ring-focus [@media(pointer:coarse)]:min-h-11">
+        <button type="button" aria-label={`Rounding: ${label}`} className="inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus [@media(pointer:coarse)]:min-h-11">
           <Badge tone="neutral" className="h-6 px-2">
             Rounding: {label}
             <Icon.ChevronDown size={12} />

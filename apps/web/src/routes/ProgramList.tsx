@@ -34,15 +34,18 @@ const EMPTY: Record<ListFilter, string> = {
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { timeStyle: "short" });
 
-/** A person as an initial avatar and their email, or a dash when there is none. */
-function Person({ email }: { email: string | null }) {
+/** A person as an initial avatar and their email, "You" for the viewer, or a dash when there is none. */
+function Person({ email: other, you }: { email: string | null; you?: boolean }) {
+  const email = you ? "You" : other;
   if (!email) return <span className="text-text-muted">—</span>;
   return (
     <span className="flex items-center gap-2 min-w-0">
       <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-raised text-body-sm text-text">
         {email.charAt(0).toUpperCase()}
       </span>
-      <span className="truncate text-body text-text">{email}</span>
+      <span className="max-w-56 truncate text-body text-text" title={email}>
+        {email}
+      </span>
     </span>
   );
 }
@@ -140,17 +143,17 @@ export function ProgramList() {
                     <TableRow key={program.id} className="border-b border-border-color hover:bg-surface-raised">
                       <TableCell className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Link className="text-body-strong text-text underline-offset-4 hover:underline" to={`/programs/${program.id}`}>
+                          <Link className="max-w-80 [@media(pointer:coarse)]:py-3 truncate text-body-strong text-text underline-offset-4 hover:underline" title={program.name} to={`/programs/${program.id}`}>
                             {program.name}
                           </Link>
                           <Badge tone="neutral">{rolePill(program)}</Badge>
                         </div>
                       </TableCell>
                       <TableCell className="px-4 py-3">
-                        <Person email={program.trainee} />
+                        <Person email={program.trainee} you={program.relation === "SHARED" && program.level === "TRAINEE"} />
                       </TableCell>
                       <TableCell className="px-4 py-3">
-                        <Person email={program.coach} />
+                        <Person email={program.coach} you={program.relation === "COACHED"} />
                       </TableCell>
                       <TableCell className="px-4 py-3 whitespace-nowrap">
                         <span className="block text-body text-text">{formatDate(program.updatedAt)}</span>
