@@ -2,7 +2,7 @@
 //
 // A scene opens a fresh page, does what a person would do to reach the drawn state, and
 // names the element its slot geometry is measured from. run.ts screenshots and measures it.
-import type { Page } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
 import type { Seeded, Session } from "./seed";
 
 export interface Ctx {
@@ -19,6 +19,10 @@ export interface Step {
   slots?: string[];
   /** Selector of the element slot geometry is measured from; the document when missing. */
   origin?: string;
+  /** Where the origin element sits in the frame, when the frame draws it with a margin. */
+  originAt?: [number, number];
+  /** Measure the slots inside the first element this selector matches, not the first on the page. */
+  within?: string;
   act: (page: Page) => Promise<void>;
 }
 
@@ -45,6 +49,26 @@ async function edit(page: Page) {
 }
 
 const dialogOrigin = '[data-slot="dialog-content"]';
+
+/**
+ * The program frames draw Week 1 open with only its first exercise open: the other exercises of
+ * the first block, the second block and Week 2 are collapsed.
+ */
+/** Scrolls so the element sits 120 px below the top of the viewport. */
+async function scrollNearTop(page: Page, el: Locator) {
+  await el.first().evaluate((node) => window.scrollTo(0, node.getBoundingClientRect().top + window.scrollY - 120));
+}
+
+async function collapseAsDrawn(page: Page) {
+  const chevron = '[data-slot="chevron"]';
+  const exercises = page.locator('[data-slot="block"]').first().locator('[data-slot="exercise-card"]');
+  for (let i = (await exercises.count()) - 1; i >= 1; i--) await exercises.nth(i).locator(chevron).first().click();
+  const second = page.locator('[data-slot="block"]').nth(1);
+  if (await second.count()) await second.locator(chevron).first().click();
+  const week2 = page.locator('[data-slot="week-card"]').nth(1);
+  if (await week2.count()) await week2.locator(chevron).first().click();
+  await settle(page);
+}
 
 function listScenes(): Scene[] {
   const list = (frame: string): Scene => ({
@@ -85,11 +109,23 @@ function programScenes(ctx: Ctx): Scene[] {
     afterShare: true,
     steps: [
       {
-        slots: undefined,
         act: async (p) => {
           await open(p, owned(), "Week 1");
           await edit(p);
-          const status = p.locator('[data-slot="set-row"]').nth(1).getByRole("button", { name: /status/i });
+          await collapseAsDrawn(p);
+          // The desktop frame also draws the first 1RM pill in its Hover state.
+          if (!frame.endsWith("-mobile")) await p.locator('[data-slot="one-rep-max-pill"]').first().hover();
+          await settle(p);
+        },
+      },
+      {
+        // The frame draws the status menu open under set 2. Scrolled near the top of the
+        // viewport first, so the menu has room to open downward as drawn.
+        slots: ["status-menu"],
+        act: async (p) => {
+          const row = p.locator('[data-slot="set-row"]').nth(1);
+          await scrollNearTop(p, row);
+          const status = row.getByRole("button", { name: /status/i });
           if (await status.count()) await status.first().click();
           await settle(p);
         },
@@ -98,7 +134,10 @@ function programScenes(ctx: Ctx): Scene[] {
         slots: ["columns-menu"],
         act: async (p) => {
           await p.keyboard.press("Escape");
-          await p.getByRole("button", { name: /columns/i }).first().click();
+          const columns = p.getByRole("button", { name: /columns/i }).first();
+          await scrollNearTop(p, columns);
+          await columns.focus();
+          await p.keyboard.press("Enter");
           await settle(p);
         },
       },
@@ -108,7 +147,14 @@ function programScenes(ctx: Ctx): Scene[] {
     frame,
     who: "trainee",
     afterShare: true,
-    steps: [{ act: (p) => open(p, path(), "Week 1") }],
+    steps: [
+      {
+        act: async (p) => {
+          await open(p, path(), "Week 1");
+          await collapseAsDrawn(p);
+        },
+      },
+    ],
   });
   const emptyOrigin = '[data-slot="exercise-card"][data-empty]';
   return [
@@ -121,6 +167,9 @@ function programScenes(ctx: Ctx): Scene[] {
       steps: [
         {
           origin: emptyOrigin,
+          // The frame draws the card 24 px in from its corner.
+          originAt: [24, 24],
+          within: emptyOrigin,
           act: async (p) => {
             await open(p, owned(), "Week 1");
             await edit(p);

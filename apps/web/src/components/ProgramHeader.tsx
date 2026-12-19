@@ -1,9 +1,9 @@
 import type { DayLabeling, UnitSystem } from "@pwr-bldr/shared";
+import { cn } from "@/lib/cn";
 import { Icon } from "./Icon";
 import { UnitSelectors } from "./UnitSelectors";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
-import { NativeSelect } from "./ui/native-select";
+import { SelectPill } from "./ui/select-pill";
 
 export type HeaderMode = "editing" | "viewer-editor" | "trainee" | "view-copy";
 
@@ -25,79 +25,101 @@ interface Props {
   onEdit?: () => void;
 }
 
+const LABELINGS = [
+  { value: "NUMBERED", label: "Numbered days" },
+  { value: "WEEKDAYS", label: "Weekdays" },
+] as const;
+
 /**
- * Program header (FR-016). The eyebrow, name and unit selectors always show. Actions depend on the mode:
- * editing (labeling, Discard, Save changes), owner or full viewing (Share, Copy, Edit), view and copy
- * (Copy), and trainee (no actions, only the "Coached by" note).
+ * Program header (FR-016; design "Program header"). Title block: eyebrow (Caption muted), name
+ * (Heading 1) and unit pills, gap 8. Actions sit at the bottom right, gap 8: editing (Day labels,
+ * Discard, Save changes), owner or full viewing (Share, Copy, Edit), view and copy (Copy), and
+ * trainee (none; the coach follows the eyebrow, accepted difference 4).
+ *
+ * Below 768 px the title block stacks above the actions (gap 16): Day labels wraps onto its own
+ * row 8 px under the units, Discard and Save share the width, and Copy fills what is left.
  */
 export function ProgramHeader(props: Props) {
   const { mode, name, nameError, unitSystem, coach } = props;
+  const editing = mode === "editing";
+  const hasActions = mode !== "trainee";
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
+    <header
+      data-slot="program-header"
+      className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-0"
+    >
       <div className="flex max-w-full min-w-0 flex-col gap-2">
-        <span className="text-caption text-text-muted">Program</span>
-        {mode === "editing" ? (
-          <>
-            <Input
-              className="h-10 w-80 text-h1"
-              aria-label="Program name"
-              aria-invalid={!!nameError}
-              value={name}
-              onChange={(e) => props.onRename?.(e.target.value)}
-            />
-            {nameError && <p className="text-body text-danger">{nameError}</p>}
-          </>
+        <span className="text-caption text-text-muted">
+          Program{mode === "trainee" && coach ? ` · Coached by ${coach}` : ""}
+        </span>
+        {editing ? (
+          <input
+            className="h-9 max-w-full min-w-[4ch] rounded-sm bg-transparent text-h1 text-text outline-none [field-sizing:content] focus-visible:ring-2 focus-visible:ring-focus aria-[invalid=true]:text-danger"
+            aria-label="Program name"
+            aria-invalid={!!nameError}
+            aria-describedby={nameError ? "program-name-error" : undefined}
+            value={name}
+            onChange={(e) => props.onRename?.(e.target.value)}
+          />
         ) : (
           <h1 className="truncate text-h1 text-text" title={name}>
             {name}
           </h1>
         )}
-        <div className="flex flex-wrap items-center gap-4">
-          <UnitSelectors unitSystem={unitSystem} />
-          {mode === "trainee" && coach && <p className="text-body-sm text-text-muted">Coached by {coach}</p>}
-        </div>
+        {nameError && (
+          <p id="program-name-error" className="text-body text-danger">
+            {nameError}
+          </p>
+        )}
+        <UnitSelectors unitSystem={unitSystem} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {mode === "editing" && (
-          <>
-            <NativeSelect
-              className="w-40"
-              aria-label="Day labels"
-              value={props.dayLabeling}
-              onChange={(e) => props.onLabelingChange?.(e.target.value as DayLabeling)}
-            >
-              <option value="NUMBERED">Numbered days</option>
-              <option value="WEEKDAYS">Weekdays</option>
-            </NativeSelect>
-            <Button variant="secondary" onClick={props.onDiscard}>
-              Discard
-            </Button>
-            <Button onClick={props.onSave} disabled={props.saveDisabled}>
-              <Icon.Check />
-              Save changes
-            </Button>
-          </>
-        )}
-        {mode === "viewer-editor" && (
-          <>
-            {props.onShare && (
-              <Button variant="secondary" onClick={props.onShare}>
-                Share
+      {hasActions && (
+        // Below 768 px the actions box dissolves: Day labels sits 8 px under the units, and the
+        // buttons form their own row 16 px below it.
+        <div className={cn("flex items-center gap-2 md:shrink-0", editing ? "max-md:contents" : "max-md:w-full")}>
+          {editing && (
+            <>
+              <div className="max-md:-mt-2">
+                <SelectPill
+                  size="md"
+                  aria-label="Day labels"
+                  options={LABELINGS}
+                  value={props.dayLabeling ?? "NUMBERED"}
+                  onChange={(e) => props.onLabelingChange?.(e.target.value as DayLabeling)}
+                />
+              </div>
+              <div className="flex gap-2 max-md:w-full">
+                <Button variant="secondary" className="max-md:flex-1" onClick={props.onDiscard}>
+                  Discard
+                </Button>
+                <Button className="max-md:flex-1" onClick={props.onSave} disabled={props.saveDisabled}>
+                  <Icon.Check />
+                  Save changes
+                </Button>
+              </div>
+            </>
+          )}
+          {mode === "viewer-editor" && (
+            <>
+              {props.onShare && (
+                <Button variant="secondary" onClick={props.onShare}>
+                  Share
+                </Button>
+              )}
+              <Button variant="secondary" className="max-md:flex-1" onClick={props.onCopy} disabled={props.copyDisabled}>
+                Copy to my programs
               </Button>
-            )}
-            <Button variant="secondary" onClick={props.onCopy} disabled={props.copyDisabled}>
+              <Button onClick={props.onEdit}>Edit</Button>
+            </>
+          )}
+          {mode === "view-copy" && (
+            <Button variant="secondary" className="max-md:flex-1" onClick={props.onCopy} disabled={props.copyDisabled}>
               Copy to my programs
             </Button>
-            <Button onClick={props.onEdit}>Edit</Button>
-          </>
-        )}
-        {mode === "view-copy" && (
-          <Button variant="secondary" onClick={props.onCopy} disabled={props.copyDisabled}>
-            Copy to my programs
-          </Button>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </header>
   );
 }

@@ -6,8 +6,9 @@ import { block, mockApi, openEditor, PID, program, renderAt, session, SQUAT, uid
 const OF = "Barbell Squat, set 1";
 const REPS = uid(2);
 
-function withSet(set: Partial<ExerciseSet>, role: ProgramRole = "TRAINEE"): ProgramContent {
+function withSet(set: Partial<ExerciseSet>, role: ProgramRole = "TRAINEE", notes = ""): ProgramContent {
   const b = block({
+    notes,
     exercises: [{ id: uid(30), exerciseId: SQUAT, exerciseName: "Barbell Squat", sets: [{ id: uid(40), values: { [REPS]: { value: 5 } }, ...set }] }],
   });
   return program({
@@ -36,9 +37,17 @@ describe("set notes (004 FR-019 to FR-025)", () => {
     expect(screen.getByText("Coach notes")).toBeInTheDocument();
   });
 
-  it("titles the block notes Coach notes in viewing mode", async () => {
-    view(withSet({}, "VIEW_COPY"));
+  it("titles the block notes Coach notes in viewing mode, read only", async () => {
+    view(withSet({}, "VIEW_COPY", "Brace hard."));
     expect(await screen.findByText("Coach notes")).toBeInTheDocument();
+    expect(screen.getByText("Read only")).toBeInTheDocument();
+    expect(screen.getByText("Brace hard.")).toBeInTheDocument();
+  });
+
+  it("hides empty block notes in viewing mode", async () => {
+    view(withSet({}, "VIEW_COPY"));
+    expect(await screen.findByRole("heading", { name: "Main lift" })).toBeInTheDocument();
+    expect(screen.queryByText("Coach notes")).not.toBeInTheDocument();
   });
 
   it.each(["PENDING", "COMPLETED", "ATTEMPTED"] as const)("gives a %s set a Notes cell", async (status) => {

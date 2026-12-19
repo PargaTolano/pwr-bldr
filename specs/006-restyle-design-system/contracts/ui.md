@@ -41,3 +41,5 @@ Only these may remain. Anything new needs your approval.
    element: the browser measures text, and adds letter-spacing after the last letter,
    differently from the design file. Pills cancel the trailing letter-spacing of their text;
    the rest is measurement. Approved 2026-12-19 (2 px: 2026-12-19, option 3 of `notes.md`).
+9. "Exercise — no exercise chosen" is drawn on its own, 8 px wider than an exercise card's place
+   in a program; the app's empty card is as wide as the other cards. Approved 2026-12-19.

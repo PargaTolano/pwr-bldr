@@ -1,22 +1,30 @@
 import { Link } from "react-router";
 import { Button } from "./ui/button";
 
-// App top bar (FR-009): brand + section on the left, signed-in email and Log out on the right.
+// App top bar (FR-009; design "Top bar"): 56 px, surface-sunken with a 1 px border, padding 0/32
+// (0/16 below 768 px). Brand: 20 px primary square (radius 4), "pwr-bldr" Body strong, "/" and the
+// section in muted Body, gap 8. Account: email Body small muted (hidden below 768 px) and Log out,
+// gap 16.
 export function TopBar({ email, onLogOut }: { email: string; onLogOut: () => void }) {
   return (
-    <header className="flex h-14 items-center justify-between border-b border-border-color bg-surface-sunken px-4 md:px-8">
+    <header
+      data-slot="top-bar"
+      className="flex h-14 items-center justify-between border border-border-color bg-surface-sunken px-4 md:px-8"
+    >
       <div className="flex items-center gap-2">
-        <span aria-hidden="true" className="h-4 w-[3px] rounded-full bg-primary" />
+        <span aria-hidden="true" className="size-5 rounded-sm bg-primary" />
         <Link to="/programs" className="text-body-strong text-text [@media(pointer:coarse)]:py-3">
           pwr-bldr
         </Link>
-        <span aria-hidden="true" className="text-text-muted">/</span>
+        <span aria-hidden="true" className="text-body text-text-muted">
+          /
+        </span>
         <Link to="/programs" className="text-body text-text-muted hover:text-text [@media(pointer:coarse)]:py-3">
           Programs
         </Link>
       </div>
-      <div className="flex items-center gap-3">
-        <span className="hidden text-body-sm text-text-muted sm:inline">{email}</span>
+      <div className="flex items-center gap-4">
+        <span className="hidden text-body-sm text-text-muted md:inline">{email}</span>
         <Button variant="secondary" onClick={onLogOut}>
           Log out
         </Button>

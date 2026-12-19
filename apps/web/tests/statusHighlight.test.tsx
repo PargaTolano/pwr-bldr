@@ -16,7 +16,7 @@ function withSet(set: Partial<ExerciseSet>, role: ProgramRole = "OWNER"): Progra
   });
 }
 
-const rowOf = () => screen.getByRole("button", { name: /^Status: .+, set 1$/ }).closest("tr");
+const rowOf = () => screen.getByRole("button", { name: /^Status: .+, set 1$/ }).closest<HTMLElement>("[role=row]");
 
 describe("status pill (programs-ux FR-029, replaces 004 FR-013 to FR-018)", () => {
   it("shows Completed as a success pill with a check icon", async () => {

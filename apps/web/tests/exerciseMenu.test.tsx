@@ -5,11 +5,12 @@ import { mockApi, openEditor, PID, renderAt, session, SQUAT, uid, withExercises 
 const squat = [{ id: uid(30), exerciseId: SQUAT, exerciseName: "Barbell Squat", sets: [] }];
 
 describe("exercise More menu (FR-018a)", () => {
-  it("offers exactly Exercise details and Remove exercise in editing mode", async () => {
+  // "Change exercise" is the mobile place of the header's Change button (research R6); CSS hides it from 768 px.
+  it("offers exactly Change exercise, Exercise details and Remove exercise in editing mode", async () => {
     const { user } = await openEditor(withExercises(squat));
     await user.click(screen.getByRole("button", { name: "More actions for Barbell Squat" }));
     const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
-    expect(items).toEqual(["Exercise details", "Remove exercise"]);
+    expect(items).toEqual(["Change exercise", "Exercise details", "Remove exercise"]);
   });
 
   it("removes the exercise from the draft through the menu", async () => {

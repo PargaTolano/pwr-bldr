@@ -192,7 +192,7 @@ async function frames(browser: Browser) {
   let shared = false;
   for (const scene of [...all.filter((s) => !s.afterShare), ...all.filter((s) => s.afterShare)]) {
     if (scene.afterShare && !shared) {
-      ctx.ulCoached = (await shareUlUfb(coach, BASE, ctx.seeded)).coached;
+      ctx.ulCoached = (await shareUlUfb(coach, trainee, BASE, ctx.seeded)).coached;
       shared = true;
     }
     const target = targets.frames[scene.frame];
@@ -210,9 +210,20 @@ async function frames(browser: Browser) {
           section.shot = `${scene.frame}.app.png`;
           await page.screenshot({ path: join(OUT, section.shot), fullPage: true });
         }
-        const slots = step.slots ?? Object.keys(target.slots).filter((s) => !scene.steps.some((o) => o.slots?.includes(s)));
-        const probes: Probe[] = slots.map((slot) => ({ key: slot, selector: slotSelector(slot), origin: step.origin }));
+        // A step's slots count only where the frame draws them (a mobile frame may lack a menu).
+        const slots = (step.slots ?? Object.keys(target.slots).filter((s) => !scene.steps.some((o) => o.slots?.includes(s)))).filter(
+          (s) => s in target.slots,
+        );
+        const probes: Probe[] = slots.map((slot) => ({ key: slot, selector: slotSelector(slot), origin: step.origin, within: step.within }));
         const got = await measure(page, probes);
+        if (step.originAt) {
+          for (const m of Object.values(got)) {
+            if (m) {
+              m.x += step.originAt[0];
+              m.y += step.originAt[1];
+            }
+          }
+        }
         for (const slot of slots) {
           section.diffs.push(...compare(slot, target.slots[slot] as Spec, got[slot] ?? null, { box: true }));
         }

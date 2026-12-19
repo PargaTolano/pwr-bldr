@@ -29,15 +29,15 @@ describe("set tables", () => {
   it("gives each feedbackable column a Done cell and hides Actions in viewing mode", async () => {
     mockApi({ ...session, [`GET /programs/${PID}`]: () => ({ body: withExercises(squat(7.5)) }) });
     renderAt(`/programs/${PID}`);
-    await screen.findByText("@7.5");
+    await screen.findByText("7.5");
     expect(screen.queryByRole("button", { name: /Duplicate set|Delete set/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Set actions" })).not.toBeInTheDocument();
   });
 
-  it("shows RPE with @, the unit in the header, and is read-only in view mode", async () => {
+  it("shows RPE without a prefix, the unit in the header, and is read-only in view mode", async () => {
     mockApi({ ...session, [`GET /programs/${PID}`]: () => ({ body: withExercises(squat(7.5)) }) });
     renderAt(`/programs/${PID}`);
-    expect(await screen.findByText("@7.5")).toBeInTheDocument();
+    expect(await screen.findByText("7.5")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Weight (kg)" })).toBeInTheDocument();
     expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Add|Duplicate|Delete|Drag/ })).not.toBeInTheDocument();

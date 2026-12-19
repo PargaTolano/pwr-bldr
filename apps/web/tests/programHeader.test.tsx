@@ -36,7 +36,7 @@ describe("program header by mode (FR-016)", () => {
 
   it("shows no actions to a trainee and names the coach", async () => {
     viewAs("TRAINEE", "coach@example.com");
-    expect(await screen.findByText("Coached by coach@example.com")).toBeInTheDocument();
+    expect(await screen.findByText("Program · Coached by coach@example.com")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copy to my programs" })).not.toBeInTheDocument();

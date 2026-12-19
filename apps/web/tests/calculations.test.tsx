@@ -31,9 +31,10 @@ describe("calculations", () => {
   it("shows a missing 1RM, then computes the weight once it is set", async () => {
     const { user } = await openEditor(withExercises(squat({})), { "POST /calc/preview": preview });
     await user.type(screen.getByLabelText(`%1RM, ${OF}`), "80");
-    expect(await screen.findByText("1RM missing")).toBeInTheDocument();
+    // The weight cell shows a dash described as a missing 1RM; the 1RM is set from the panel (research R6).
+    expect(await screen.findByText(/^1RM missing/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Set 1RM" }));
+    await user.click(screen.getByRole("button", { name: "Set 1RM for Barbell Squat" }));
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText("One rep max (kg)"), "100");
     await user.click(within(dialog).getByRole("button", { name: "Use this 1RM" }));
@@ -47,10 +48,13 @@ describe("calculations", () => {
       { oneRepMaxes: [{ exerciseId: SQUAT, exerciseName: "Barbell Squat", value: 100 }] },
     );
     const { user } = await openEditor(saved, { "POST /calc/preview": preview });
-    await user.click(screen.getByRole("button", { name: `Calculate RPE, ${OF}` }));
+    await user.click(screen.getByRole("button", { name: `Return to automatic, ${OF}` }));
     await waitFor(() => expect(screen.getByLabelText(RPE)).toHaveValue(7));
-    expect(screen.getAllByText("auto").length).toBe(2);
-    await user.click(screen.getByRole("button", { name: `Enter RPE by hand, ${OF}` }));
+    // Calculated values carry the description "Calculated" (research R6).
+    expect(screen.getAllByText("Calculated").length).toBe(2);
+    // Typing a value makes it manual.
+    await user.clear(screen.getByLabelText(RPE));
+    await user.type(screen.getByLabelText(RPE), "7");
     await user.click(screen.getByRole("button", { name: "Set 1RM for Barbell Squat" }));
     const dialog = screen.getByRole("dialog");
     const field = within(dialog).getByLabelText("One rep max (kg)");
@@ -65,7 +69,7 @@ describe("calculations", () => {
     const { user } = await openEditor(withExercises(squat({}), max100), { "POST /calc/preview": preview });
     await user.type(screen.getByLabelText(WEIGHT), "85");
     await waitFor(() => expect(screen.getByLabelText(PERCENT)).toHaveValue(85));
-    expect(screen.getAllByText("auto").length).toBe(1);
+    expect(screen.getAllByText("Calculated").length).toBe(1);
     await user.clear(screen.getByLabelText(PERCENT));
     expect(screen.getByLabelText(WEIGHT)).toHaveValue(null);
     await user.type(screen.getByLabelText(PERCENT), "70");

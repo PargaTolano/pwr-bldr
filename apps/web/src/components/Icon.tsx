@@ -17,6 +17,7 @@ import {
   OctagonX,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
   Trash,
   TriangleAlert,
@@ -50,6 +51,8 @@ export const Icon = {
   Search: wrap(Search),
   Upload: wrap(Upload),
   Image: wrap(Image),
+  // Not drawn: "Return to automatic" inside a set-table cell while it has focus (research R6).
+  RotateCcw: wrap(RotateCcw),
   // Not drawn; used only by toasts.
   CircleCheck: wrap(CircleCheck),
   Info: wrap(Info),

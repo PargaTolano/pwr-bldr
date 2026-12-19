@@ -1,14 +1,115 @@
 [
-  { "id": 1, "reason": "Trainee view omits Share and Edit (permissions)." },
-  { "id": 2, "reason": "No Tip box in exercise details (no data)." },
-  { "id": 3, "reason": "The column menu lists the real column types, not Tempo and Rest." },
-  { "id": 4, "reason": "\"Coached by {name}\" follows the eyebrow as \"Program · Coached by {name}\"." },
-  { "id": 5, "reason": "The deleted-trainee notice and validation messages appear when they apply." },
-  { "id": 6, "reason": "Images, names and numbers come from real data." },
-  { "id": 7, "reason": "On touch devices hit areas are larger than the drawing, without changing what is seen." },
+  {
+    "id": 1,
+    "reason": "Trainee view omits Share and Edit (permissions)."
+  },
+  {
+    "id": 2,
+    "reason": "No Tip box in exercise details (no data)."
+  },
+  {
+    "id": 3,
+    "reason": "The column menu lists the real column types, not Tempo and Rest: eight rows instead of six, so it is taller.",
+    "slot": "columns-menu",
+    "prop": "height"
+  },
+  {
+    "id": 4,
+    "reason": "\"Coached by {name}\" follows the eyebrow as \"Program · Coached by {name}\"."
+  },
+  {
+    "id": 5,
+    "reason": "The deleted-trainee notice and validation messages appear when they apply."
+  },
+  {
+    "id": 6,
+    "reason": "Images, names and numbers come from real data."
+  },
+  {
+    "id": 7,
+    "reason": "On touch devices hit areas are larger than the drawing, without changing what is seen."
+  },
   {
     "id": 8,
     "reason": "Widths set by text (design \"hug\") may differ by up to 2 px per text run: the browser measures text, and adds letter-spacing after the last letter, differently from the design file.",
     "maxPerTextRun": 2
+  },
+  {
+    "id": 9,
+    "reason": "\"Exercise — no exercise chosen\" is drawn on its own, 8 px wider than an exercise card's place in a program; in the app the empty card has the same width as the other cards."
+  },
+  {
+    "id": 1,
+    "reason": "The trainee mobile frame draws the owner actions (Share, Copy, Edit) under the title; the trainee sees none, so the header is 48 px shorter and everything below moves up.",
+    "section": "program-trainee-mobile",
+    "slot": "program-header",
+    "prop": "height"
+  },
+  {
+    "id": 1,
+    "reason": "As above: everything below the trainee mobile header moves up by the 48 px of omitted actions (plus 12 px from difference 6 below the exercises).",
+    "section": "program-trainee-mobile",
+    "prop": "y"
+  },
+  {
+    "id": 6,
+    "reason": "The catalogue stands in shorter names for four drawn exercises (seed.ts SUBSTITUTES), so they wrap differently: the 1RM pills wrap onto more lines and the panel is 12 px taller.",
+    "section": "program-editor",
+    "slot": "one-rep-max-panel",
+    "prop": "height"
+  },
+  {
+    "id": 6,
+    "reason": "The catalogue stands in shorter names for four drawn exercises (seed.ts SUBSTITUTES), so they wrap differently: everything below the 1RM panel moves by its height difference.",
+    "section": "program-editor",
+    "prop": "y"
+  },
+  {
+    "id": 6,
+    "reason": "The catalogue stands in shorter names for four drawn exercises (seed.ts SUBSTITUTES), so they wrap differently: the editor page is taller by the 1RM panel difference.",
+    "section": "program-editor",
+    "slot": "main",
+    "prop": "height"
+  },
+  {
+    "id": 6,
+    "reason": "The catalogue stands in shorter names for four drawn exercises (seed.ts SUBSTITUTES), so they wrap differently: in view mode one collapsed exercise name fits on one line (54 px card instead of 66 px).",
+    "section": "program-*-mobile",
+    "slot": "main",
+    "prop": "height"
+  },
+  {
+    "id": 6,
+    "reason": "The catalogue stands in shorter names for four drawn exercises (seed.ts SUBSTITUTES), so they wrap differently: in view mode one collapsed exercise name fits on one line (54 px card instead of 66 px).",
+    "section": "program-*-mobile",
+    "slot": "week-card",
+    "prop": "height"
+  },
+  {
+    "id": 6,
+    "reason": "The catalogue stands in shorter names for four drawn exercises (seed.ts SUBSTITUTES), so they wrap differently: in view mode one collapsed exercise name fits on one line (54 px card instead of 66 px).",
+    "section": "program-*-mobile",
+    "slot": "day-card",
+    "prop": "height"
+  },
+  {
+    "id": 6,
+    "reason": "The catalogue stands in shorter names for four drawn exercises (seed.ts SUBSTITUTES), so they wrap differently: in view mode one collapsed exercise name fits on one line (54 px card instead of 66 px).",
+    "section": "program-*-mobile",
+    "slot": "block",
+    "prop": "height"
+  },
+  {
+    "id": 6,
+    "reason": "The catalogue stands in shorter names for four drawn exercises (seed.ts SUBSTITUTES), so they wrap differently: coach notes sit 12 px higher below the shorter exercise card.",
+    "section": "program-view-copy-mobile",
+    "slot": "coach-notes",
+    "prop": "y"
+  },
+  {
+    "id": 9,
+    "reason": "See difference 9: the empty card and its rows take the program's exercise width.",
+    "section": "exercise-empty",
+    "prop": "width"
   }
 ]

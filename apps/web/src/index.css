@@ -98,4 +98,15 @@
   body {
     @apply font-sans text-body bg-background text-text;
   }
+
+  /* Number fields show no spin buttons: the design draws none, and Chrome keeps room for them,
+     which clips values such as 100.06 in the set table's cells. */
+  input[type="number"] {
+    appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
 }

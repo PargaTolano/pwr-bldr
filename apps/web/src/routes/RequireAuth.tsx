@@ -33,7 +33,12 @@ export function RequireAuth() {
         email={me.data.email}
         onLogOut={() => (unsaved.current ? setConfirming(true) : logOut())}
       />
-      <main className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 pt-6 pb-8 md:gap-6 md:px-[132px] md:pt-8 md:pb-16">
+      {/* Design "Main": 24/16/32 and gap 16 below 768 px; from 768 px 32 px top, 64 px bottom,
+          gap 24, and content capped at 1176 px, centred with at least 32 px each side (research R4). */}
+      <main
+        data-slot="main"
+        className="flex flex-col gap-4 px-4 pt-6 pb-8 md:gap-6 md:px-[max(32px,calc((100%-1176px)/2))] md:pt-8 md:pb-16"
+      >
         <Outlet />
       </main>
       <ConfirmDialog

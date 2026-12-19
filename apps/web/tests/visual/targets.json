@@ -3997,35 +3997,6 @@
             "letterSpacing": 0.44
           }
         },
-        "one-rep-max-panel": {
-          "node": "2310 1RM",
-          "box": {
-            "x": 545,
-            "y": 77,
-            "w": 72,
-            "h": 32
-          },
-          "w": 72,
-          "h": 32,
-          "pad": [
-            0,
-            8,
-            0,
-            8
-          ],
-          "radius": 0,
-          "bg": "transparent",
-          "border": null,
-          "shadow": false,
-          "text": {
-            "family": "Inter",
-            "size": 11,
-            "weight": 500,
-            "lh": 16,
-            "color": "#b4bbc4",
-            "letterSpacing": 0.44
-          }
-        },
         "set-row": {
           "node": "2319 Set row",
           "box": {

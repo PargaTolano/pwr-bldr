@@ -5,7 +5,7 @@ import { openEditor, PID, program, session } from "./helpers";
 describe("structure editing", () => {
   it("requires a block title", async () => {
     const { user } = await openEditor(program());
-    await user.click(screen.getByRole("button", { name: "Add new block" }));
+    await user.click(screen.getByRole("button", { name: "Add block" }));
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Add block" }));
     expect(await within(dialog).findByText("Enter a title.")).toBeInTheDocument();
@@ -21,12 +21,13 @@ describe("structure editing", () => {
     const dialog = screen.getByRole("alertdialog");
     expect(within(dialog).getByText("Make this a rest day?")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Make rest day" }));
-    expect(within(screen.getByRole("region", { name: "Day 1" })).getByText("Rest day")).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "Day 1" })).queryByRole("button", { name: "Add new block" })).not.toBeInTheDocument();
+    // The day-type pill (the same word also labels the mobile pill button).
+    expect(within(screen.getByRole("region", { name: "Day 1" })).getAllByText("Rest day")[0]).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Day 1" })).queryByRole("button", { name: "Add block" })).not.toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Day 1" })).queryByRole("heading", { name: "Main lift" })).not.toBeInTheDocument();
 
     await user.click(within(screen.getByRole("region", { name: "Day 1" })).getByRole("button", { name: "Make training day" }));
-    expect(within(screen.getByRole("region", { name: "Day 1" })).getByText("Training day")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Day 1" })).getAllByText("Training day")[0]).toBeInTheDocument();
   });
 
   it("restores the blocks of a rest day on discard", async () => {
@@ -42,7 +43,7 @@ describe("structure editing", () => {
   it("offers no add-block on a rest day", async () => {
     await openEditor(program());
     const rest = screen.getByRole("region", { name: "Day 2" });
-    expect(within(rest).queryByRole("button", { name: "Add new block" })).not.toBeInTheDocument();
+    expect(within(rest).queryByRole("button", { name: "Add block" })).not.toBeInTheDocument();
   });
 
   it("restores the saved state on a confirmed discard", async () => {

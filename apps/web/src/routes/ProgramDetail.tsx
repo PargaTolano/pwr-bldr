@@ -147,12 +147,13 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
   return (
     <RoundedRpeContext.Provider value={roundedRpe}>
     <FeedbackContext.Provider value={draft ? null : viewFeedback}>
-    <div className="space-y-6">
+    <div className="flex flex-col gap-4 md:gap-6">
       {traineeDeleted && (
         <div
           role="status"
-          className="sticky top-0 z-20 rounded-md border border-warning bg-surface-raised px-4 py-3 text-body text-warning"
+          className="sticky top-0 z-20 flex items-center gap-2 rounded-md border border-warning bg-warning-subtle px-4 py-3 text-body text-warning backdrop-blur"
         >
+          <Icon.TriangleAlert />
           {trainee}&apos;s account has been deleted. You can still view this copy of their program.
         </div>
       )}
@@ -195,26 +196,29 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
         onRemove={(exerciseId) => dispatch({ type: "removeOneRepMax", exerciseId })}
       />
 
-      {program.weeks.length === 0 && (
-        <p className="text-text-muted">
-          No weeks yet.{!draft && " Choose Edit to build the program."}
-        </p>
-      )}
-      <SortableList
-        items={program.weeks}
-        onMove={draft ? (from, to) => dispatch({ type: "moveWeek", from, to }) : undefined}
-        label={(_, w) => `Week ${w + 1}`}
-      >
-        {(week, w, sort) => (
-          <WeekView program={program} week={week} index={w} editing={editing} sort={sort} />
+      {/* Weeks and "Add week": a column with gap 12 (design "Program editor"). */}
+      <div className="flex flex-col gap-3">
+        {program.weeks.length === 0 && (
+          <p className="text-body text-text-muted">
+            No weeks yet.{!draft && " Choose Edit to build the program."}
+          </p>
         )}
-      </SortableList>
-      {draft && (
-        <Button variant="secondary" onClick={() => dispatch({ type: "addWeek" })}>
-          <Icon.Plus />
-          Add week
-        </Button>
-      )}
+        <SortableList
+          items={program.weeks}
+          onMove={draft ? (from, to) => dispatch({ type: "moveWeek", from, to }) : undefined}
+          label={(_, w) => `Week ${w + 1}`}
+        >
+          {(week, w, sort) => (
+            <WeekView program={program} week={week} index={w} editing={editing} sort={sort} />
+          )}
+        </SortableList>
+        {draft && (
+          <Button variant="secondary" className="self-start" onClick={() => dispatch({ type: "addWeek" })}>
+            <Icon.Plus />
+            Add week
+          </Button>
+        )}
+      </div>
       </CollapseContext.Provider>
 
       <UnsavedChangesGuard dirty={dirty} />

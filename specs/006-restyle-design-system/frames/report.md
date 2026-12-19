@@ -1,26 +1,26 @@
 # Visual check report
 
-Generated 2026-12-19T08:21:03.389Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
+Generated 2026-12-19T15:55:53.443Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
 Targets: `apps/web/tests/visual/targets.json`. Accepted differences: `apps/web/tests/visual/accepted.json`.
 
 | Section | Differences | Accepted | Status |
 |---|---|---|---|
 | Design System | 0 | 3 | ✓ |
-| program-list | 9 | 1 | ✗ |
-| program-list-mobile | 10 | 0 | ✗ |
+| program-list | 7 | 1 | ✗ |
+| program-list-mobile | 8 | 1 | ✗ |
 | dialog-new-program | 10 | 0 | ✗ |
 | dialog-new-program-units-open | 10 | 0 | ✗ |
 | dialog-new-program-day-labels-open | 10 | 0 | ✗ |
-| program-editor | 21 | 0 | ✗ |
-| program-editor-mobile | 20 | 0 | ✗ |
-| exercise-empty | 1 | 0 | ✗ |
+| program-editor | 0 | 19 | ✓ |
+| program-editor-mobile | 3 | 0 | ✗ |
+| exercise-empty | 0 | 4 | ✓ |
 | dialog-choose-exercise | 9 | 0 | ✗ |
 | dialog-create-exercise | 13 | 0 | ✗ |
 | dialog-exercise-details | 7 | 0 | ✗ |
-| program-trainee | 17 | 0 | ✗ |
-| program-trainee-mobile | 17 | 0 | ✗ |
-| program-view-copy | 17 | 0 | ✗ |
-| program-view-copy-mobile | 17 | 0 | ✗ |
+| program-trainee | 0 | 0 | ✓ |
+| program-trainee-mobile | 0 | 19 | ✓ |
+| program-view-copy | 0 | 0 | ✓ |
+| program-view-copy-mobile | 0 | 5 | ✓ |
 
 ## Design System
 
@@ -38,13 +38,11 @@ Screenshot: `program-list.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| top-bar | present | yes | missing |  |
-| main | present | yes | missing |  |
+| main | height | 466 | 468.5 |  |
 | page-header | present | yes | missing |  |
 | toolbar | present | yes | missing |  |
-| filter | x | 132 | 252 |  |
 | filter | width | 322 | 326.81 (8 text runs) | #8 |
-| search-field | x | 1028 | 932 |  |
+| search-field | x | 1028 | 1052 |  |
 | search-field | width | 280 | 256 |  |
 | data-table | present | yes | missing |  |
 | data-table-row | present | yes | missing |  |
@@ -55,8 +53,7 @@ Screenshot: `program-list-mobile.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| top-bar | present | yes | missing |  |
-| main | present | yes | missing |  |
+| main | height | 522 | 478.5 | #6 |
 | page-header | present | yes | missing |  |
 | toolbar | present | yes | missing |  |
 | filter | y | 156 | 164 |  |
@@ -123,27 +120,25 @@ Screenshot: `program-editor.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| top-bar | present | yes | missing |  |
-| main | present | yes | missing |  |
-| program-header | present | yes | missing |  |
-| one-rep-max-panel | present | yes | missing |  |
-| one-rep-max-pill | present | yes | missing |  |
-| week-card | present | yes | missing |  |
-| week-header | present | yes | missing |  |
-| day-card | present | yes | missing |  |
-| day-header | present | yes | missing |  |
-| block | present | yes | missing |  |
-| block-header | present | yes | missing |  |
-| exercise-card | present | yes | missing |  |
-| exercise-header | present | yes | missing |  |
-| set-table-header | present | yes | missing |  |
-| set-row | present | yes | missing |  |
-| failure-reason | present | yes | missing |  |
-| coach-notes | present | yes | missing |  |
-| block-footer | present | yes | missing |  |
-| day-footer | present | yes | missing |  |
-| status-menu | present | yes | missing |  |
-| columns-menu | present | yes | missing |  |
+| main | height | 1592 | 1604 | #6 |
+| one-rep-max-panel | height | 172 | 184 | #6 |
+| week-card | y | 404 | 416 | #6 |
+| week-header | y | 405 | 417 | #6 |
+| day-card | y | 469 | 481 | #6 |
+| day-header | y | 470 | 482 | #6 |
+| block | y | 530 | 542 | #6 |
+| block-header | y | 530 | 542 | #6 |
+| exercise-card | y | 586 | 598 | #6 |
+| exercise-header | y | 587 | 599 | #6 |
+| set-table-header | y | 639 | 651 | #6 |
+| set-row | y | 671 | 683 | #6 |
+| failure-reason | y | 815 | 827 | #6 |
+| coach-notes | y | 1132 | 1144 | #6 |
+| block-footer | y | 1232 | 1244 | #6 |
+| day-footer | y | 1344 | 1356 | #6 |
+| status-menu | y | 755 | 753 | #6 |
+| columns-menu | y | 572 | 570 | #6 |
+| columns-menu | height | 371 | 431 | #3 |
 
 ## program-editor-mobile
 
@@ -151,30 +146,20 @@ Screenshot: `program-editor-mobile.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| top-bar | present | yes | missing |  |
-| main | present | yes | missing |  |
-| program-header | present | yes | missing |  |
-| one-rep-max-panel | present | yes | missing |  |
-| one-rep-max-pill | present | yes | missing |  |
-| week-card | present | yes | missing |  |
-| week-header | present | yes | missing |  |
-| day-card | present | yes | missing |  |
-| day-header | present | yes | missing |  |
-| block | present | yes | missing |  |
-| block-header | present | yes | missing |  |
-| exercise-card | present | yes | missing |  |
-| exercise-header | present | yes | missing |  |
-| set-table-header | present | yes | missing |  |
-| set-row | present | yes | missing |  |
-| failure-reason | present | yes | missing |  |
-| coach-notes | present | yes | missing |  |
-| block-footer | present | yes | missing |  |
-| day-footer | present | yes | missing |  |
-| columns-menu | present | yes | missing |  |
+| set-table-header | width | 760 | 832 |  |
+| set-row | width | 760 | 832 |  |
+| failure-reason | width | 744 | 816 |  |
 
 ## exercise-empty
 
-**Could not reach the drawn state:** locator.scrollIntoViewIfNeeded: Timeout 8000ms exceeded.
+Screenshot: `exercise-empty.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| exercise-card | width | 1116 | 1108 | #9 |
+| exercise-header | width | 1114 | 1106 | #9 |
+| set-table-header | width | 1114 | 1106 | #9 |
+| set-row | width | 1114 | 1106 | #9 |
 
 ## dialog-choose-exercise
 
@@ -230,25 +215,7 @@ Screenshot: `dialog-exercise-details.app.png`
 
 Screenshot: `program-trainee.app.png`
 
-| Slot | Property | Design | App | Accepted |
-|---|---|---|---|---|
-| top-bar | present | yes | missing |  |
-| main | present | yes | missing |  |
-| program-header | present | yes | missing |  |
-| one-rep-max-panel | present | yes | missing |  |
-| one-rep-max-pill | present | yes | missing |  |
-| week-card | present | yes | missing |  |
-| week-header | present | yes | missing |  |
-| day-card | present | yes | missing |  |
-| day-header | present | yes | missing |  |
-| block | present | yes | missing |  |
-| block-header | present | yes | missing |  |
-| exercise-card | present | yes | missing |  |
-| exercise-header | present | yes | missing |  |
-| set-table-header | present | yes | missing |  |
-| set-row | present | yes | missing |  |
-| failure-reason | present | yes | missing |  |
-| coach-notes | present | yes | missing |  |
+No differences.
 
 ## program-trainee-mobile
 
@@ -256,47 +223,31 @@ Screenshot: `program-trainee-mobile.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| top-bar | present | yes | missing |  |
-| main | present | yes | missing |  |
-| program-header | present | yes | missing |  |
-| one-rep-max-panel | present | yes | missing |  |
-| one-rep-max-pill | present | yes | missing |  |
-| week-card | present | yes | missing |  |
-| week-header | present | yes | missing |  |
-| day-card | present | yes | missing |  |
-| day-header | present | yes | missing |  |
-| block | present | yes | missing |  |
-| block-header | present | yes | missing |  |
-| exercise-card | present | yes | missing |  |
-| exercise-header | present | yes | missing |  |
-| set-table-header | present | yes | missing |  |
-| set-row | present | yes | missing |  |
-| failure-reason | present | yes | missing |  |
-| coach-notes | present | yes | missing |  |
+| main | height | 1604 | 1544 | #6 |
+| program-header | height | 144 | 96 | #1 |
+| one-rep-max-panel | y | 240 | 192 | #1 |
+| one-rep-max-pill | y | 289 | 241 | #1 |
+| week-card | y | 618 | 570 | #1 |
+| week-card | height | 932 | 920 | #6 |
+| week-header | y | 619 | 571 | #1 |
+| day-card | y | 683 | 635 | #1 |
+| day-card | height | 858 | 846 | #6 |
+| day-header | y | 684 | 636 | #1 |
+| block | y | 744 | 696 | #1 |
+| block | height | 720 | 708 | #6 |
+| block-header | y | 744 | 696 | #1 |
+| exercise-card | y | 800 | 752 | #1 |
+| exercise-header | y | 801 | 753 | #1 |
+| set-table-header | y | 865 | 817 | #1 |
+| set-row | y | 897 | 849 | #1 |
+| failure-reason | y | 1041 | 993 | #1 |
+| coach-notes | y | 1360 | 1300 | #1 |
 
 ## program-view-copy
 
 Screenshot: `program-view-copy.app.png`
 
-| Slot | Property | Design | App | Accepted |
-|---|---|---|---|---|
-| top-bar | present | yes | missing |  |
-| main | present | yes | missing |  |
-| program-header | present | yes | missing |  |
-| one-rep-max-panel | present | yes | missing |  |
-| one-rep-max-pill | present | yes | missing |  |
-| week-card | present | yes | missing |  |
-| week-header | present | yes | missing |  |
-| day-card | present | yes | missing |  |
-| day-header | present | yes | missing |  |
-| block | present | yes | missing |  |
-| block-header | present | yes | missing |  |
-| exercise-card | present | yes | missing |  |
-| exercise-header | present | yes | missing |  |
-| set-table-header | present | yes | missing |  |
-| set-row | present | yes | missing |  |
-| failure-reason | present | yes | missing |  |
-| coach-notes | present | yes | missing |  |
+No differences.
 
 ## program-view-copy-mobile
 
@@ -304,20 +255,8 @@ Screenshot: `program-view-copy-mobile.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| top-bar | present | yes | missing |  |
-| main | present | yes | missing |  |
-| program-header | present | yes | missing |  |
-| one-rep-max-panel | present | yes | missing |  |
-| one-rep-max-pill | present | yes | missing |  |
-| week-card | present | yes | missing |  |
-| week-header | present | yes | missing |  |
-| day-card | present | yes | missing |  |
-| day-header | present | yes | missing |  |
-| block | present | yes | missing |  |
-| block-header | present | yes | missing |  |
-| exercise-card | present | yes | missing |  |
-| exercise-header | present | yes | missing |  |
-| set-table-header | present | yes | missing |  |
-| set-row | present | yes | missing |  |
-| failure-reason | present | yes | missing |  |
-| coach-notes | present | yes | missing |  |
+| main | height | 1564 | 1552 | #6 |
+| week-card | height | 892 | 880 | #6 |
+| day-card | height | 818 | 806 | #6 |
+| block | height | 680 | 668 | #6 |
+| coach-notes | y | 1320 | 1308 | #6 |

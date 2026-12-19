@@ -173,7 +173,8 @@ function frameSlots(frame: DesignNode): Record<string, Spec> {
   (function walk(n: DesignNode) {
     for (const c of n.children ?? []) {
       if (!visible(c)) continue;
-      const hit = SLOTS.find(([re]) => re.test(c.name));
+      // A set-table column is also named "1RM": only the panel (a vertical frame) is the 1RM slot.
+      const hit = SLOTS.find(([re, slot]) => re.test(c.name) && (slot !== "one-rep-max-panel" || c.layout?.mode === "vertical"));
       if (hit && !slots[hit[1]]) slots[hit[1]] = spec(c, frame);
       walk(c);
     }

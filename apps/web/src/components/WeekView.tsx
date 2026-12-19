@@ -1,7 +1,7 @@
 import type { ProgramContent, Week } from "@pwr-bldr/shared";
 import { useState } from "react";
 import { AddDayDialog, weekdaysAfter } from "./AddDayDialog";
-import { Badge } from "./ui/badge";
+import { ProgressPill } from "./ProgressPill";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { dayLabel, DayCard, type PageEditing } from "./DayCard";
 import { Icon } from "./Icon";
@@ -9,7 +9,7 @@ import { CollapsibleSection } from "./ui/collapsible-section";
 import { useSection } from "./collapse";
 import { type Sort, SortableList } from "./SortableList";
 import { LIMITS } from "../lib/draftReducer";
-import { progressTone, weekProgress, weekSummary } from "../lib/programSummary";
+import { weekProgress, weekSummary } from "../lib/programSummary";
 import { Button } from "./ui/button";
 import { IconButton } from "./ui/icon-button";
 
@@ -31,23 +31,29 @@ export function WeekView({ program, week, index, editing, sort }: Props) {
   const { open, toggle } = useSection(sectionId);
   const progress = weekProgress(week);
 
+  // Design "Week 1": card (surface-sunken, border, radius 12); header 64 px, padding 0/16 (0/12
+  // below 768 px), gap 12; days in a column, gap 12, padding 0/16/16/16 (0/8/8/8 below 768 px).
   return (
-    <section ref={sort?.ref} style={sort?.style} aria-label={title} className="flex flex-col gap-4">
+    <>
       <CollapsibleSection
+        ref={sort?.ref}
+        style={sort?.style}
+        aria-label={title}
+        data-slot="week-card"
+        className="flex flex-col rounded-lg border border-border-color bg-surface-sunken"
         name={title}
         open={open}
         onOpenChange={toggle}
-        header={
-          <div className="flex flex-wrap items-center gap-3 border-b border-border-color pb-2">
-            {sort?.handle}
-            <h2 className="text-h2 text-text">{title}</h2>
-            <span className="text-body-sm text-text-muted max-md:hidden">{weekSummary(week)}</span>
+        header={(chevron) => (
+          <div data-slot="week-header" className="flex h-16 items-center gap-3 px-3 md:px-4">
+            {chevron}
+            {sort?.handle && <span className="contents max-md:hidden">{sort.handle}</span>}
+            <h2 className="shrink-0 text-h2 text-text">{title}</h2>
+            <span className="min-w-0 truncate text-code text-text-muted max-md:hidden">{weekSummary(week)}</span>
             <span className="flex-1" />
-            <Badge tone={progressTone(progress)}>
-              {progress.done}/{progress.total} sets
-            </Badge>
+            <ProgressPill progress={progress} unit="sets" />
             {editing && (
-              <div className="flex items-center gap-2">
+              <>
                 <Button
                   variant="secondary"
                   aria-label={`Duplicate ${title}`}
@@ -60,12 +66,12 @@ export function WeekView({ program, week, index, editing, sort }: Props) {
                 <IconButton tone="danger" aria-label={`Remove ${title}`} onClick={() => setRemoving(true)}>
                   <Icon.Trash />
                 </IconButton>
-              </div>
+              </>
             )}
           </div>
-        }
+        )}
       >
-        <div className="flex flex-col gap-4 pt-4">
+        <div className="flex flex-col gap-3 px-2 pb-2 md:px-4 md:pb-4">
           {week.days.length === 0 && <p className="text-body text-text-muted">No days yet.</p>}
           <SortableList
             items={week.days}
@@ -77,7 +83,7 @@ export function WeekView({ program, week, index, editing, sort }: Props) {
             )}
           </SortableList>
           {editing && (
-            <div className="space-y-1">
+            <div className="flex flex-col items-start gap-1">
               <Button variant="ghost" disabled={full} onClick={() => setAdding(true)}>
                 <Icon.Plus />
                 Add day
@@ -107,6 +113,6 @@ export function WeekView({ program, week, index, editing, sort }: Props) {
           editing?.dispatch({ type: "removeWeek", week: index });
         }}
       />
-    </section>
+    </>
   );
 }

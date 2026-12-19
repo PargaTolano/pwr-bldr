@@ -1,7 +1,9 @@
 import type { Block, BlockExercise, UnitSystem } from "@pwr-bldr/shared";
 import { useState } from "react";
 import { useDisplayPreferences, useUnits } from "../lib/displayPreferences";
-import { exerciseProgress, exerciseSummary, progressTone } from "../lib/programSummary";
+import { exerciseProgress, exerciseSummary } from "../lib/programSummary";
+import { cn } from "@/lib/cn";
+import { ProgressPill } from "./ProgressPill";
 import { useSection } from "./collapse";
 import type { Editing } from "./editing";
 import { ExerciseDetailDialog } from "./ExerciseDetailDialog";
@@ -9,7 +11,6 @@ import { ExercisePicker } from "./ExercisePicker";
 import { Icon } from "./Icon";
 import { SetTable } from "./SetTable";
 import type { Sort } from "./SortableList";
-import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { IconButton } from "./ui/icon-button";
 import { CollapsibleSection } from "./ui/collapsible-section";
@@ -39,46 +40,74 @@ export function ExerciseCard({ block, exercise, index, unitSystem, editing, sort
   const step = block.id ? prefs.rounding[block.id] : undefined;
   const summary = exerciseSummary(exercise, block, units.weight, step);
 
+  const remove = editing && at && (() => editing.dispatch({ type: "removeExercise", ...at }));
+
+  // Design "Exercise · Bench Press": card (surface, border, radius 8, clipped). Header 52 px,
+  // padding 0/8, gap 8 (padding 12/8 below 768 px, where the name may wrap to two lines and the
+  // summary and Change are hidden; Change moves into the "…" menu, research R6). Then the set table
+  // and, while editing, the footer (padding 4/8) with "Add set". Without an exercise the card is
+  // dashed and its header asks for one ("Exercise — no exercise chosen").
   return (
-    <div ref={sort?.ref} style={sort?.style} role="group" aria-label={name || "New exercise"} className="flex flex-col gap-2 rounded-md border border-border-color bg-surface-sunken p-3">
+    <>
       <CollapsibleSection
+        ref={sort?.ref}
+        style={sort?.style}
+        role="group"
+        aria-label={name || "New exercise"}
+        data-slot="exercise-card"
+        data-empty={empty || undefined}
+        className={cn(
+          "group/exercise flex flex-col overflow-hidden rounded-md border border-border-color bg-surface",
+          empty && "border-dashed",
+        )}
         name={name || "new exercise"}
         open={open}
         onOpenChange={toggle}
-        header={
-          <div className="flex flex-wrap items-center gap-2">
-            {sort?.handle}
-            {!empty ? (
-              <div className="min-w-0">
+        header={(chevron) => (
+          <div
+            data-slot="exercise-header"
+            // A collapsed card is drawn 52 px tall in all, border included.
+            className="flex min-h-[52px] items-center gap-2 bg-surface px-2 max-md:py-3 md:group-data-[state=closed]/exercise:min-h-[50px]"
+          >
+            {chevron}
+            {sort?.handle && <span className="contents max-md:hidden">{sort.handle}</span>}
+            {empty ? (
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+                {editing && (
+                  <Button variant="secondary" onClick={() => setPicking(true)}>
+                    <Icon.Plus />
+                    Choose exercise
+                  </Button>
+                )}
+                <span className="flex items-center gap-1.5 text-body-sm text-danger">
+                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-danger" />
+                  {error ?? "Choose an exercise before adding sets"}
+                </span>
+              </div>
+            ) : (
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <button
                   type="button"
-                  className="block max-w-full [@media(pointer:coarse)]:min-h-11 truncate text-left text-body-strong text-text underline-offset-4 hover:underline"
+                  className="min-w-0 rounded-sm text-left text-body-strong text-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus max-md:line-clamp-2 md:shrink-0 md:truncate [@media(pointer:coarse)]:min-h-11"
                   title={name}
                   onClick={() => setDetails(true)}
                 >
                   {name}
                 </button>
-                <span className="block text-body-sm text-text-muted max-md:hidden">{summary}</span>
+                <span className="min-w-0 truncate text-code whitespace-nowrap text-text-muted max-md:hidden">{summary}</span>
               </div>
-            ) : (
-              <span className="text-body-strong text-text-muted">New exercise</span>
             )}
-            <span className="flex-1" />
-            {!empty && (
-              <Badge tone={progressTone(progress)}>
-                {progress.done}/{progress.total} done
-              </Badge>
-            )}
-            {editing && at && (
-              <div className="flex items-center gap-1">
-                <Button variant="ghost" onClick={() => setPicking(true)}>
-                  {empty ? "Choose exercise" : "Change"}
-                </Button>
-                {empty ? (
-                  <IconButton tone="danger" aria-label={`Remove ${name || "new exercise"}`} onClick={() => editing.dispatch({ type: "removeExercise", ...at })}>
-                    <Icon.Trash />
-                  </IconButton>
-                ) : (
+            {!empty && <ProgressPill progress={progress} unit="done" />}
+            {editing && at && remove && (
+              empty ? (
+                <IconButton tone="danger" aria-label={`Remove ${name || "new exercise"}`} onClick={remove}>
+                  <Icon.Trash />
+                </IconButton>
+              ) : (
+                <>
+                  <Button variant="ghost" className="max-md:hidden" onClick={() => setPicking(true)}>
+                    Change
+                  </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <IconButton aria-label={`More actions for ${name}`}>
@@ -86,21 +115,37 @@ export function ExerciseCard({ block, exercise, index, unitSystem, editing, sort
                       </IconButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                      <DropdownMenuItem className="md:hidden" onSelect={() => setPicking(true)}>
+                        Change exercise
+                      </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => setDetails(true)}>Exercise details</DropdownMenuItem>
-                      <DropdownMenuItem className="text-danger" onSelect={() => editing.dispatch({ type: "removeExercise", ...at })}>
+                      <DropdownMenuItem data-variant="danger" onSelect={remove}>
                         Remove exercise
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                )}
-              </div>
+                </>
+              )
             )}
           </div>
-        }
+        )}
       >
-        <div className="flex flex-col gap-2 pt-2">
-          {error && <p className="text-body text-danger">{error}</p>}
+        <div className="flex flex-col">
+          {error && !empty && <p className="px-3 py-2 text-body-sm text-danger">{error}</p>}
           <SetTable block={block} exercise={exercise} index={index} unitSystem={unitSystem} editing={editing} />
+          {editing && at && (
+            <div data-slot="exercise-footer" className="flex px-2 py-1">
+              <Button
+                variant="ghost"
+                aria-label={`Add set to ${name || "new exercise"}`}
+                disabled={exercise.sets.length >= 100}
+                onClick={() => editing.dispatch({ type: "addSet", ...at })}
+              >
+                <Icon.Plus />
+                Add set
+              </Button>
+            </div>
+          )}
         </div>
       </CollapsibleSection>
 
@@ -114,6 +159,6 @@ export function ExerciseCard({ block, exercise, index, unitSystem, editing, sort
         />
       )}
       {details && <ExerciseDetailDialog id={exercise.exerciseId} onClose={() => setDetails(false)} />}
-    </div>
+    </>
   );
 }

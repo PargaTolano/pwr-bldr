@@ -1,9 +1,11 @@
 import type { Block, UnitSystem } from "@pwr-bldr/shared";
-import { useId, useState } from "react";
+import { useState } from "react";
+import { cn } from "@/lib/cn";
 import { useUnits } from "../lib/displayPreferences";
 import { LIMITS } from "../lib/draftReducer";
 import { blockSummary } from "../lib/programSummary";
 import { BlockColumns } from "./BlockColumns";
+import { CoachNotes } from "./CoachNotes";
 import { CollapsibleSection } from "./ui/collapsible-section";
 import { useSection } from "./collapse";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -13,10 +15,6 @@ import { Icon } from "./Icon";
 import { RoundingSelect } from "./RoundingSelect";
 import { type Sort, SortableList } from "./SortableList";
 import { Button } from "./ui/button";
-import { Textarea } from "./ui/textarea";
-
-/** Coach notes limit shown in the counter (programs-ux FR-021). */
-const COACH_NOTES_MAX = 1000;
 
 interface Props {
   block: Block;
@@ -25,36 +23,54 @@ interface Props {
   sort?: Sort;
 }
 
+/**
+ * A block (design "Block · Upper Strength"): no card of its own; a column with gap 8 of the header,
+ * its exercises, the coach notes and the footer ("Add exercise").
+ *
+ * Header: 48 px, padding 0/8, gap 8 (4 below 768 px): chevron, grip, 3×18 primary bar, name
+ * (Heading 3), rounding pill, summary (Code muted), then Columns, Duplicate and Delete, which are
+ * icon-only below 768 px, where the rounding moves into the Columns menu (research R6).
+ */
 export function BlockCard({ block, unitSystem, editing, sort }: Props) {
   const [deleting, setDeleting] = useState(false);
-  const notesId = useId();
   const units = useUnits(unitSystem);
   const hasWeight = block.columns.some((column) => column.type === "WEIGHT");
+  const rounding = hasWeight && block.id ? <RoundingSelect blockId={block.id} unit={units.weight} /> : null;
   const { open, toggle } = useSection(block.id ?? `block-${block.title}`);
 
   return (
-    <section ref={sort?.ref} style={sort?.style} aria-label={`Block ${block.title}`} className="flex flex-col gap-3 rounded-lg border border-border-color bg-surface p-4">
+    <>
       <CollapsibleSection
+        ref={sort?.ref}
+        style={sort?.style}
+        aria-label={`Block ${block.title}`}
+        data-slot="block"
+        className="flex flex-col gap-2"
         name={`block ${block.title}`}
         open={open}
         onOpenChange={toggle}
-        header={
-          <div className="flex flex-wrap items-center gap-2">
-            {sort?.handle}
-            <span aria-hidden="true" className="h-[18px] w-[3px] rounded-full bg-primary" />
-            <h4 className="max-w-full min-w-0 truncate text-h3 text-text" title={block.title}>
+        header={(chevron) => (
+          <div data-slot="block-header" className={cn("flex h-12 min-w-0 items-center px-2 md:gap-2", editing ? "gap-1" : "gap-2")}>
+            {chevron}
+            {sort?.handle && <span className="contents max-md:hidden">{sort.handle}</span>}
+            <span aria-hidden="true" className="h-[18px] w-[3px] shrink-0 rounded-[2px] bg-primary" />
+            <h4 className="min-w-0 truncate text-h3 text-text" title={block.title}>
               {block.title}
             </h4>
-            {hasWeight && block.id && (
-              <span className="max-md:hidden">
-                <RoundingSelect blockId={block.id} unit={units.weight} />
-              </span>
-            )}
-            <span className="text-label text-text-muted max-md:hidden">{blockSummary(block)}</span>
+            {/* Rounding is a viewer setting: on phones it is in the Columns menu while editing. */}
+            {rounding && <span className={cn("contents", editing && "max-md:hidden")}>{rounding}</span>}
+            <span
+              className={cn(
+                "min-w-0 shrink truncate text-code whitespace-nowrap text-text-muted",
+                editing || rounding ? "max-md:hidden" : undefined,
+              )}
+            >
+              {blockSummary(block)}
+            </span>
             <span className="flex-1" />
             {editing && (
-              <div className="flex flex-wrap items-center gap-2">
-                <BlockColumns block={block} editing={editing} />
+              <>
+                <BlockColumns block={block} editing={editing} units={units} rounding={rounding} />
                 <Button
                   variant="secondary"
                   aria-label={`Duplicate block ${block.title}`}
@@ -68,14 +84,14 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
                   <Icon.Trash />
                   <span className="max-md:sr-only">Delete</span>
                 </Button>
-              </div>
+              </>
             )}
           </div>
-        }
+        )}
       >
-        <div className="flex flex-col gap-3 pt-3">
-          {block.description && <p className="text-body text-text-muted">{block.description}</p>}
-          {block.exercises.length === 0 && <p className="text-body text-text-muted">No exercises yet.</p>}
+        <div className="flex flex-col gap-2">
+          {block.description && <p className="px-2 text-body text-text-muted">{block.description}</p>}
+          {block.exercises.length === 0 && <p className="px-2 text-body text-text-muted">No exercises yet.</p>}
           <SortableList
             items={block.exercises}
             onMove={editing ? (from, to) => editing.dispatch({ type: "moveExercise", ...editing.at, from, to }) : undefined}
@@ -85,46 +101,22 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
               <ExerciseCard block={block} exercise={exercise} index={e} unitSystem={unitSystem} editing={editing} sort={exerciseSort} />
             )}
           </SortableList>
+          <CoachNotes
+            notes={block.notes}
+            onChange={editing && ((notes) => editing.dispatch({ type: "setNotes", ...editing.at, notes }))}
+          />
           {editing && (
-            <div>
-              <Button variant="ghost" disabled={block.exercises.length >= 100} onClick={() => editing.dispatch({ type: "addExercise", ...editing.at })}>
+            <div data-slot="block-footer" className="flex gap-1">
+              <Button
+                variant="ghost"
+                disabled={block.exercises.length >= 100}
+                onClick={() => editing.dispatch({ type: "addExercise", ...editing.at })}
+              >
                 <Icon.Plus />
                 Add exercise
               </Button>
             </div>
           )}
-
-          <div className="flex max-w-[480px] flex-col gap-2 border-t border-border-color pt-3">
-            {editing ? (
-              <>
-                <div className="flex items-center justify-between">
-                  <label htmlFor={notesId} className="flex items-center gap-2 text-label text-text">
-                    <Icon.Note />
-                    Coach notes
-                  </label>
-                  <span className="text-body-sm text-text-muted">{block.notes.length}/{COACH_NOTES_MAX}</span>
-                </div>
-                <Textarea
-                  id={notesId}
-                  maxLength={COACH_NOTES_MAX}
-                  placeholder="Cues, intent or reminders for this block"
-                  value={block.notes}
-                  onChange={(e) => editing.dispatch({ type: "setNotes", ...editing.at, notes: e.target.value })}
-                />
-              </>
-            ) : (
-              <>
-                <div className="flex items-center justify-between">
-                  <p className="flex items-center gap-2 text-label text-text">
-                    <Icon.Note />
-                    Coach notes
-                  </p>
-                  <span className="text-body-sm text-text-muted">Read only</span>
-                </div>
-                <p className="text-body whitespace-pre-wrap text-text-muted">{block.notes || "No notes."}</p>
-              </>
-            )}
-          </div>
         </div>
       </CollapsibleSection>
 
@@ -139,6 +131,6 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
           editing?.dispatch({ type: "removeBlock", ...editing.at });
         }}
       />
-    </section>
+    </>
   );
 }

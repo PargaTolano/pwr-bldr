@@ -78,8 +78,8 @@ describe("set status (FR-023 to FR-027)", () => {
 
   it("puts the failure reason in its own full-width row under the set", async () => {
     await openEditor(withSet({ status: "ATTEMPTED" }));
-    const row = screen.getByLabelText(`Failure reason, ${OF}`).closest("tr")!;
-    expect(row.querySelectorAll("td")).toHaveLength(1);
+    const row = screen.getByLabelText(`Failure reason, ${OF}`).closest("[role=row]")!;
+    expect(row.querySelectorAll("[role=cell]")).toHaveLength(1);
     expect(row.previousElementSibling).toContainElement(statusButton());
   });
 
@@ -121,7 +121,7 @@ describe("performed values (FR-008a, FR-008b)", () => {
   it("lets the coach mark a column feedbackable", async () => {
     const { user } = await openEditor(withSet({}, "OWNER", false));
     await user.click(screen.getByRole("button", { name: "Table columns" }));
-    await user.click(screen.getByRole("button", { name: "Edit column Reps" }));
+    await user.click(screen.getByRole("button", { name: "Rename column Reps" }));
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("checkbox", { name: "Feedbackable" }));
     await user.click(within(dialog).getByRole("button", { name: "Apply" }));

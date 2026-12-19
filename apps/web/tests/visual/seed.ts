@@ -118,6 +118,9 @@ const ONE_REP_MAXES: [string, number][] = [
   ["One Arm Dumbbell Preacher Curl", 22.1],
 ];
 
+/** "Coach notes (read only)" in the view frames. */
+const COACH_NOTES = "Leave 1–2 reps in reserve on bench. Pause each rep on the chest. Wraps are fine if wrists hurt.";
+
 function ulUfbWeek(ids: Map<string, string>, done: boolean) {
   const st = (s: Status) => (done ? s : undefined);
   const bench: SetDraft[] = [
@@ -131,6 +134,7 @@ function ulUfbWeek(ids: Map<string, string>, done: boolean) {
       reps: 7, kg: 100.06, rpe: 7, status: st("ATTEMPTED"),
       done: done ? { reps: 7, kg: 100.06, rpe: 8 } : undefined,
       notes: done ? "Used wrist wraps for extra support" : undefined,
+      failureReason: done ? "Grip slipped on the last rep" : undefined,
     },
   ];
   return {
@@ -147,6 +151,7 @@ function ulUfbWeek(ids: Map<string, string>, done: boolean) {
               ["Frontal Hammer Strength Pulldown", sets(2, 6, 68.04, 10, st("COMPLETED"))],
             ],
             ids,
+            done ? COACH_NOTES : "",
           ),
           block(
             "Limb Accessories",
@@ -201,8 +206,46 @@ export async function seed(coach: Session, base: string): Promise<Seeded> {
  * Shares "UL UFB" with the trainee as a coached copy (Program Trainee View Mode) and as view and
  * copy (Program View and Copy Mode). Done after the list frames, which show three rows.
  */
-export async function shareUlUfb(coach: Session, base: string, seeded: Seeded): Promise<{ coached: string }> {
+export async function shareUlUfb(coach: Session, trainee: Session, base: string, seeded: Seeded): Promise<{ coached: string }> {
   const s = (await ok(coach, base, "POST", `/programs/${seeded.owned}/shares`, { email: TRAINEE, level: "TRAINEE" })) as Json;
   await ok(coach, base, "POST", `/programs/${seeded.owned}/shares`, { email: TRAINEE, level: "VIEW_COPY" });
-  return { coached: s.coachedCopyId as string };
+  const coached = s.coachedCopyId as string;
+  await logAsTrainee(coach, trainee, base, seeded.owned, coached);
+  return { coached };
+}
+
+interface ContentSet { id: string; status?: Status; failureReason?: string | null; notes?: string | null; performed?: Record<string, number> }
+interface Content {
+  version: number;
+  weeks: { days: { blocks: { columns: { clientId: string }[]; exercises: { sets: ContentSet[] }[] }[] }[] }[];
+}
+
+/**
+ * The coached copy starts with no feedback. The trainee frames draw week 1 logged, so the trainee
+ * records the coach's week 1 feedback on the copy, set by set, through the feedback API. The failure
+ * reason is left empty, as the trainee frames draw it.
+ */
+async function logAsTrainee(coach: Session, trainee: Session, base: string, owned: string, coached: string) {
+  const from = (await ok(coach, base, "GET", `/programs/${owned}`)) as unknown as Content;
+  let to = (await ok(trainee, base, "GET", `/programs/${coached}`)) as unknown as Content;
+  const days = to.weeks[0]!.days;
+  for (const [d, day] of days.entries()) {
+    for (const [b, block] of day.blocks.entries()) {
+      const source = from.weeks[0]!.days[d]!.blocks[b]!;
+      const column = new Map(source.columns.map((c, i) => [c.clientId, block.columns[i]!.clientId]));
+      for (const [e, exercise] of block.exercises.entries()) {
+        for (const [i, set] of exercise.sets.entries()) {
+          const was = source.exercises[e]!.sets[i]!;
+          if (!was.status || was.status === "PENDING") continue;
+          const performed = Object.fromEntries(Object.entries(was.performed ?? {}).map(([k, v]) => [column.get(k)!, v]));
+          to = (await ok(trainee, base, "PATCH", `/programs/${coached}/sets/${set.id}/feedback`, {
+            version: to.version,
+            status: was.status,
+            ...(was.notes ? { notes: was.notes } : {}),
+            ...(Object.keys(performed).length ? { performed } : {}),
+          })) as unknown as Content;
+        }
+      }
+    }
+  }
 }
