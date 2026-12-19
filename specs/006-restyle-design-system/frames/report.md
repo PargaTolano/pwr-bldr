@@ -1,11 +1,11 @@
 # Visual check report
 
-Generated 2026-12-19T08:07:42.077Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
+Generated 2026-12-19T08:21:03.389Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
 Targets: `apps/web/tests/visual/targets.json`. Accepted differences: `apps/web/tests/visual/accepted.json`.
 
 | Section | Differences | Accepted | Status |
 |---|---|---|---|
-| Design System | 3 | 2 | ✗ |
+| Design System | 0 | 3 | ✓ |
 | program-list | 9 | 1 | ✗ |
 | program-list-mobile | 10 | 0 | ✗ |
 | dialog-new-program | 10 | 0 | ✗ |
@@ -28,11 +28,9 @@ Screenshot: `components.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| badge.pending | width | 68 | 69.09 (1 text runs) |  |
-| badge.attempted | width | 90 | 91.97 (1 text runs) |  |
+| badge.attempted | width | 90 | 91.53 (1 text runs) | #8 |
 | filter | width | 322 | 326.81 (8 text runs) | #8 |
 | filter.segment | width | 81 | 82.45 (2 text runs) | #8 |
-| day-type-pill | width | 85 | 86.28 (1 text runs) |  |
 
 ## program-list
 

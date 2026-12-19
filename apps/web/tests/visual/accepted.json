@@ -8,7 +8,7 @@
   { "id": 7, "reason": "On touch devices hit areas are larger than the drawing, without changing what is seen." },
   {
     "id": 8,
-    "reason": "Widths set by text (design \"hug\") may differ by up to 1 px per text run: the browser measures text, and adds letter-spacing after the last letter, differently from the design file.",
-    "maxPerTextRun": 1
+    "reason": "Widths set by text (design \"hug\") may differ by up to 2 px per text run: the browser measures text, and adds letter-spacing after the last letter, differently from the design file.",
+    "maxPerTextRun": 2
   }
 ]

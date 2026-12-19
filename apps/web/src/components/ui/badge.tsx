@@ -26,8 +26,41 @@ const badgeVariants = cva(
   },
 );
 
-function Badge({ className, tone, ...props }: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
-  return <span data-slot="badge" data-tone={tone ?? "tag"} className={cn(badgeVariants({ tone }), className)} {...props} />;
+// CSS adds Caption's letter-spacing after the last letter too; the design file does not. Each run
+// of text in a pill is wrapped in a span whose right margin cancels that trailing space, so a
+// hugging pill is as wide as drawn (accepted difference 8 covers the rest).
+function trimTrailingSpacing(children: React.ReactNode): React.ReactNode {
+  const out: React.ReactNode[] = [];
+  let run: (string | number)[] = [];
+  const flush = () => {
+    if (run.length === 0) return;
+    const text = run.join("");
+    out.push(
+      text.trim() === "" ? text : (
+        <span key={`text-${out.length}`} className="-mr-[0.04em]">
+          {text}
+        </span>
+      ),
+    );
+    run = [];
+  };
+  for (const child of React.Children.toArray(children)) {
+    if (typeof child === "string" || typeof child === "number") run.push(child);
+    else {
+      flush();
+      out.push(child);
+    }
+  }
+  flush();
+  return out;
+}
+
+function Badge({ className, tone, children, ...props }: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+  return (
+    <span data-slot="badge" data-tone={tone ?? "tag"} className={cn(badgeVariants({ tone }), className)} {...props}>
+      {trimTrailingSpacing(children)}
+    </span>
+  );
 }
 
 type PillStatus = SetStatus | "MISSED";

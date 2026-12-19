@@ -7,7 +7,7 @@ describe("narrow screens (FR-030, FR-031)", () => {
   it("hides the day progress pill, summaries and the block rounding pill below md", async () => {
     await openEditor(withExercises([{ id: uid(30), exerciseId: SQUAT, exerciseName: "Barbell Squat", sets: [{ id: uid(40), values: {}, status: "COMPLETED" }] }]));
     const day = screen.getByRole("region", { name: "Day 1" });
-    expect(within(day).getByText("1/1 sets")).toHaveClass("max-md:hidden");
+    expect(within(day).getByText("1/1 sets").closest("[data-slot=badge]")).toHaveClass("max-md:hidden");
     expect(screen.getByText("1 training day · 1 set")).toHaveClass("max-md:hidden");
     expect(screen.getByRole("button", { name: /^Rounding: / }).parentElement).toHaveClass("max-md:hidden");
   });

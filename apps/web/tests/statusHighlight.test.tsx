@@ -21,21 +21,21 @@ const rowOf = () => screen.getByRole("button", { name: /^Status: .+, set 1$/ }).
 describe("status pill (programs-ux FR-029, replaces 004 FR-013 to FR-018)", () => {
   it("shows Completed as a success pill with a check icon", async () => {
     await openEditor(withSet({ status: "COMPLETED" }));
-    const pill = within(rowOf()!).getByText("Completed").closest("span");
+    const pill = within(rowOf()!).getByText("Completed").closest("[data-slot=badge]");
     expect(pill).toHaveClass("bg-success-subtle", "text-success");
     expect(pill!.querySelector("svg")).toBeInTheDocument();
   });
 
   it("shows Attempted as a warning pill with a minus icon", async () => {
     await openEditor(withSet({ status: "ATTEMPTED" }));
-    const pill = within(rowOf()!).getByText("Attempted").closest("span");
+    const pill = within(rowOf()!).getByText("Attempted").closest("[data-slot=badge]");
     expect(pill).toHaveClass("bg-warning-subtle", "text-warning");
     expect(pill!.querySelector("svg")).toBeInTheDocument();
   });
 
   it("shows Pending as a neutral pill", async () => {
     await openEditor(withSet({ status: "PENDING" }));
-    const pill = within(rowOf()!).getByText("Pending").closest("span");
+    const pill = within(rowOf()!).getByText("Pending").closest("[data-slot=badge]");
     expect(pill).toHaveClass("bg-surface-raised", "text-text-muted");
   });
 
@@ -53,6 +53,6 @@ describe("status pill (programs-ux FR-029, replaces 004 FR-013 to FR-018)", () =
     });
     renderAt(`/programs/${PID}`);
     const label = await screen.findByText("Completed");
-    expect(label.closest("span")).toHaveClass("text-success");
+    expect(label.closest("[data-slot=badge]")).toHaveClass("text-success");
   });
 });

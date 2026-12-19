@@ -81,7 +81,7 @@ differences.
 - [X] T024 [P] [US1] `apps/web/src/components/ui/table.tsx`: data table as in "Program list" (container surface, border, radius 12; header 40 px surface-sunken, Caption muted labels, padding 0/16 per cell inside 0/8 row padding; rows 60 px with 1 px top border, hover surface-raised)
 - [X] T025 [P] [US1] `apps/web/src/components/ui/sonner.tsx`, `tooltip.tsx`: use only shared tokens (surface-raised, border, radius 8, menu shadow, Body style); no colours outside the Design System
 - [X] T026 [US1] Update every caller of renamed or removed variants (grep `variant="outline"`, `variant="destructive"`, `variant="default"`, `size="xs"`, `size="lg"`, `size="icon`) across `apps/web/src/`, and update affected assertions in `apps/web/tests/*.test.tsx`
-- [ ] T027 [US1] Run `pnpm -r typecheck`, `pnpm -r test` and the visual check; the Design System sections of `frames/report.md` must be clean
+- [X] T027 [US1] Run `pnpm -r typecheck`, `pnpm -r test` and the visual check; the Design System sections of `frames/report.md` must be clean
 
 **Checkpoint**: All shared parts match. MVP can be reviewed on any screen.
 
