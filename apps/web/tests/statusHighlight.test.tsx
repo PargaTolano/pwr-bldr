@@ -1,5 +1,5 @@
 import type { ExerciseSet, ProgramContent, ProgramRole } from "@pwr-bldr/shared";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { block, mockApi, openEditor, PID, program, renderAt, session, SQUAT, uid } from "./helpers";
 
@@ -16,42 +16,43 @@ function withSet(set: Partial<ExerciseSet>, role: ProgramRole = "OWNER"): Progra
   });
 }
 
-const rowOf = () => screen.getByLabelText(`Status, ${OF}`).closest("tr");
+const rowOf = () => screen.getByRole("button", { name: /^Status: .+, set 1$/ }).closest<HTMLElement>("[role=row]");
 
-describe("status highlighting (004 FR-014 to FR-018)", () => {
-  it("tints a Completed row green and its status text in the success color", async () => {
+describe("status pill (programs-ux FR-029, replaces 004 FR-013 to FR-018)", () => {
+  it("shows Completed as a success pill with a check icon", async () => {
     await openEditor(withSet({ status: "COMPLETED" }));
-    expect(rowOf()).toHaveClass("bg-success/[0.08]");
-    expect(screen.getByLabelText(`Status, ${OF}`)).toHaveClass("text-success-text");
+    const pill = within(rowOf()!).getByText("Completed").closest("[data-slot=badge]");
+    expect(pill).toHaveClass("bg-success-subtle", "text-success");
+    expect(pill!.querySelector("svg")).toBeInTheDocument();
   });
 
-  it("tints an Attempted row blue in the info color", async () => {
+  it("shows Attempted as a warning pill with a minus icon", async () => {
     await openEditor(withSet({ status: "ATTEMPTED" }));
-    expect(rowOf()).toHaveClass("bg-info/[0.08]");
-    expect(screen.getByLabelText(`Status, ${OF}`)).toHaveClass("text-info-text");
+    const pill = within(rowOf()!).getByText("Attempted").closest("[data-slot=badge]");
+    expect(pill).toHaveClass("bg-warning-subtle", "text-warning");
+    expect(pill!.querySelector("svg")).toBeInTheDocument();
   });
 
-  it("leaves a Pending row and its status text unchanged", async () => {
+  it("shows Pending as a neutral pill", async () => {
     await openEditor(withSet({ status: "PENDING" }));
+    const pill = within(rowOf()!).getByText("Pending").closest("[data-slot=badge]");
+    expect(pill).toHaveClass("bg-surface-raised", "text-text-muted");
+  });
+
+  it("never tints a set row by status", async () => {
+    await openEditor(withSet({ status: "COMPLETED" }));
     expect(rowOf()).not.toHaveClass("bg-success/[0.08]");
-    expect(rowOf()).not.toHaveClass("bg-info/[0.08]");
-    expect(screen.getByLabelText(`Status, ${OF}`)).not.toHaveClass("text-success-text");
-    expect(screen.getByLabelText(`Status, ${OF}`)).not.toHaveClass("text-info-text");
+    expect(rowOf()).not.toHaveClass("bg-success-subtle");
+    expect(rowOf()).not.toHaveClass("bg-warning-subtle");
   });
 
-  it("applies the new tint at once when the status changes in editing mode", async () => {
-    const { user } = await openEditor(withSet({ status: "PENDING" }));
-    await user.selectOptions(screen.getByLabelText(`Status, ${OF}`), "COMPLETED");
-    expect(rowOf()).toHaveClass("bg-success/[0.08]");
-  });
-
-  it("colors the read-only status label for viewers", async () => {
+  it("shows the read-only status pill for viewers", async () => {
     mockApi({
       ...session,
       [`GET /programs/${PID}`]: () => ({ body: withSet({ status: "COMPLETED" }, "VIEW_COPY") }),
     });
     renderAt(`/programs/${PID}`);
     const label = await screen.findByText("Completed");
-    expect(label).toHaveClass("text-success-text");
+    expect(label.closest("[data-slot=badge]")).toHaveClass("text-success");
   });
 });

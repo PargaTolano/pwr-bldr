@@ -281,6 +281,8 @@ export interface ProgramAccess {
   role: ProgramRole;
   coach: string | null;
   trainee: string | null;
+  /** Set for the coach when the trainee's account is logically deleted (R-13). */
+  traineeDeleted?: boolean;
 }
 
 export type ProgramContent = Program & {

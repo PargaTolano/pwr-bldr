@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
-import { Link, Navigate, Outlet, useNavigate } from "react-router";
+import { Navigate, Outlet, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useLogout, useMe } from "../api/auth";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { Button } from "../components/ui/button";
+import { TopBar } from "../components/TopBar";
 import { friendlyMessage, UNEXPECTED } from "../lib/errorMessages";
 import { UnsavedContext } from "../lib/unsaved";
 
@@ -14,8 +14,8 @@ export function RequireAuth() {
   const unsaved = useRef(false);
   const [confirming, setConfirming] = useState(false);
 
-  if (me.isPending) return <p className="p-6">Loading…</p>;
-  if (me.isError) return <p className="p-6">{UNEXPECTED}</p>;
+  if (me.isPending) return <p className="p-8 text-body text-text-muted">Loading…</p>;
+  if (me.isError) return <p role="alert" className="p-8 text-body text-danger">{UNEXPECTED}</p>;
   if (!me.data) return <Navigate to="/login" replace />;
 
   const logOut = () => {
@@ -29,22 +29,16 @@ export function RequireAuth() {
 
   return (
     <UnsavedContext.Provider value={unsaved}>
-      <header className="flex items-center justify-between border-b border-border px-6 py-3">
-        <Link to="/programs" className="font-semibold">
-          pwr-bldr · Programs
-        </Link>
-        <div className="flex items-center gap-3 text-sm">
-          <span className="hidden text-muted-foreground sm:inline">{me.data.email}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => (unsaved.current ? setConfirming(true) : logOut())}
-          >
-            Log out
-          </Button>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl p-4 sm:p-6">
+      <TopBar
+        email={me.data.email}
+        onLogOut={() => (unsaved.current ? setConfirming(true) : logOut())}
+      />
+      {/* Design "Main": 24/16/32 and gap 16 below 768 px; from 768 px 32 px top, 64 px bottom,
+          gap 24, and content capped at 1176 px, centred with at least 32 px each side (research R4). */}
+      <main
+        data-slot="main"
+        className="flex flex-col gap-4 px-4 pt-6 pb-8 md:gap-6 md:px-[max(32px,calc((100%-1176px)/2))] md:pt-8 md:pb-16"
+      >
         <Outlet />
       </main>
       <ConfirmDialog

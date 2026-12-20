@@ -1,17 +1,10 @@
-import { Link } from "react-router";
 import { AuthForm } from "../components/AuthForm";
+import { AuthPage } from "../components/AuthPage";
 
 export function Login() {
   return (
-    <main className="mx-auto max-w-sm space-y-6 p-6 pt-20">
-      <h1 className="text-2xl font-semibold">Log in</h1>
+    <AuthPage title="Log in" prompt="No account?" link={{ to: "/signup", label: "Sign up" }}>
       <AuthForm mode="login" />
-      <p className="text-sm text-muted-foreground">
-        No account?{" "}
-        <Link className="underline" to="/signup">
-          Sign up
-        </Link>
-      </p>
-    </main>
+    </AuthPage>
   );
 }

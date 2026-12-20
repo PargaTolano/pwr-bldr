@@ -32,6 +32,7 @@ describe("time, distance and power (004 FR-001 to FR-006)", () => {
   it("offers Time, Distance and Power as column types", async () => {
     const plain = program({ weeks: [{ id: uid(20), days: [{ id: uid(21), type: "TRAINING", blocks: [block()] }] }] });
     const { user } = await openEditor(plain);
+    await user.click(screen.getByRole("button", { name: "Table columns" }));
     await user.click(screen.getByRole("button", { name: "Add column" }));
     const dialog = await screen.findByRole("dialog");
     const options = within(within(dialog).getByLabelText("Data type")).getAllByRole("option").map((o) => o.textContent);

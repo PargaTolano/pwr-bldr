@@ -1,0 +1,372 @@
+// Visual check (feature 006, T008): seeds the frame data, opens each drawn screen and state,
+// screenshots it, measures every slot and every gallery component against targets.json, and
+// writes frames/report.md. Exits non-zero on any difference that accepted.json does not list.
+//
+//   BASE_URL=http://web:5173 FRAMES_DIR=/out tsx tests/visual/run.ts [--only components|frames]
+//
+// In Compose this runs in the `visual` service (docker/docker-compose.visual.yml).
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, type Browser, type Page } from "playwright-core";
+import { auditKeyboard, auditWidths } from "./audit";
+import { scenes, surfaces, type Ctx } from "./capture";
+import type { Spec, Targets } from "./design";
+import { compare, measure, type Difference, type Probe } from "./measure";
+import { COACH, TRAINEE, seed, session, shareUlUfb } from "./seed";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const BASE = process.env.BASE_URL ?? "http://localhost:5173";
+const OUT = process.env.FRAMES_DIR ?? join(here, "../../../../specs/006-restyle-design-system/frames");
+const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : undefined;
+
+const targets = JSON.parse(readFileSync(join(here, "targets.json"), "utf8")) as Targets;
+
+interface Accepted {
+  id: number;
+  reason: string;
+  /** Glob patterns (`*` only). A difference is accepted when every given pattern matches. */
+  section?: string;
+  slot?: string;
+  prop?: string;
+  /** Hug widths only: accepted when off by at most this many px per text run inside. */
+  maxPerTextRun?: number;
+}
+const accepted = JSON.parse(readFileSync(join(here, "accepted.json"), "utf8")) as Accepted[];
+const glob = (pattern: string | undefined, value: string) =>
+  pattern === undefined || new RegExp(`^${pattern.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`).test(value);
+const acceptedBy = (section: string, d: Difference) =>
+  accepted.find((a) => {
+    if (a.maxPerTextRun !== undefined) {
+      return !!d.textWidth && d.textWidth.runs > 0 && d.textWidth.delta <= a.maxPerTextRun * d.textWidth.runs;
+    }
+    return (a.section || a.slot || a.prop) && glob(a.section, section) && glob(a.slot, d.slot) && glob(a.prop, d.prop);
+  });
+
+interface Section {
+  name: string;
+  error?: string;
+  diffs: Difference[];
+  shot?: string;
+}
+const sections: Section[] = [];
+
+async function waitForApp() {
+  const until = Date.now() + 300_000;
+  for (;;) {
+    try {
+      // The gallery needs only the web server; frames need the API too (401 = it answers).
+      const r = await fetch(only === "components" ? `${BASE}/tests/visual/gallery.html` : `${BASE}/api/exercises?query=bench`);
+      if (r.status === 200 || r.status === 401) return;
+    } catch {
+      // not up yet
+    }
+    if (Date.now() > until) throw new Error(`${BASE} did not answer within 5 minutes`);
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
+
+// ---- Components (Design System) ----
+
+/** Element of a component part, inside the component's element. */
+const PART_SELECTORS: Record<string, string> = {
+  label: '[data-slot="label"]',
+  control: '[data-slot="input"], [data-slot="native-select"]',
+  heading: '[data-slot="dropdown-menu-label"]',
+  item: '[data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-item"]',
+};
+
+/** Components measured inside another gallery component. */
+const NESTED: Record<string, string> = {
+  "filter.segment-selected": '[data-target="filter"] [role="tab"][data-state="active"]',
+  "filter.segment": '[data-target="filter"] [role="tab"][data-state="inactive"]',
+  "data-table.header": '[data-gallery="data-table.header"]',
+  "data-table.row": '[data-gallery="data-table.row"]',
+};
+
+const DIALOG_PARTS: Record<string, string> = {
+  "dialog.new-program": '[data-slot="dialog-content"]',
+  "dialog.new-program.header": '[data-slot="dialog-header"]',
+  "dialog.new-program.body": '[data-slot="dialog-body"]',
+  "dialog.new-program.footer": '[data-slot="dialog-footer"]',
+};
+
+/** Parts are looked up inside the component: a gallery-marked element or the wrapper's child. */
+const PART_PARENTS: Record<string, string> = { "status-menu": '[data-gallery="status-menu"]' };
+const partParent = (base: string) => PART_PARENTS[base] ?? `[data-target="${base}"] > *`;
+
+function componentProbe(key: string): Probe {
+  if (DIALOG_PARTS[key]) return { key, selector: DIALOG_PARTS[key]! };
+  if (NESTED[key]) return { key, selector: NESTED[key]! };
+  const [base, part] = key.split("/") as [string, string | undefined];
+  const self = `[data-gallery="${base}"] || [data-target="${base}"] [data-slot="${base}"] || [data-target="${base}"] > *`;
+  if (!part) return { key, selector: self };
+  // `within` takes one selector: parts live in gallery-marked elements or the wrapper's child.
+  const parent = partParent(base);
+  return { key, within: parent, selector: PART_SELECTORS[part] ?? `[data-slot="${part}"]` };
+}
+
+async function applyState(page: Page, probe: Probe, key: string) {
+  const base = key.split("/")[0]!;
+  const state = base.split(".").at(-1);
+  let el = page.locator(probe.within ?? "nothing").first();
+  if (!probe.within) {
+    for (const sel of probe.selector.split("||").map((x) => x.trim())) {
+      el = page.locator(sel).first();
+      if (await el.count()) break;
+    }
+  }
+  if (state === "hover") {
+    await el.scrollIntoViewIfNeeded();
+    await el.hover({ force: true, timeout: 5000 });
+  }
+  if (state === "focus" || state === "open") {
+    const field = el.locator("input, select, textarea");
+    if (await field.count()) await field.first().focus();
+    else await el.focus();
+  }
+  await page.waitForTimeout(150);
+}
+
+async function components(browser: Browser) {
+  // Device scale 2 so 1.5 px borders are not rounded to whole pixels; CSS geometry is unchanged.
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  const section: Section = { name: "Design System", diffs: [] };
+  sections.push(section);
+  try {
+    const keys = Object.keys(targets.components);
+    const isDialog = (k: string) => k in DIALOG_PARTS;
+    const stateful = (k: string) => /\.(hover|focus|open)$/.test(k.split("/")[0]!);
+
+    await page.goto(`${BASE}/tests/visual/gallery.html`);
+    await page.locator("[data-target]").first().waitFor({ timeout: 60_000 });
+    await page.evaluate("document.fonts.ready");
+    // Menus are fixed-position: make the viewport as tall as the gallery so all are on screen.
+    const height = (await page.evaluate("document.documentElement.scrollHeight")) as number;
+    await page.setViewportSize({ width: 1440, height: Math.max(900, Math.ceil(height)) });
+    await page.waitForTimeout(300);
+    section.shot = "components.app.png";
+    await page.screenshot({ path: join(OUT, section.shot), fullPage: true });
+
+    const plain = keys.filter((k) => !isDialog(k) && !stateful(k));
+    const got = await measure(page, plain.map(componentProbe));
+    for (const k of plain) section.diffs.push(...compare(k, targets.components[k] as Spec, got[k] ?? null));
+
+    for (const k of keys.filter((k) => !isDialog(k) && stateful(k))) {
+      const probe = componentProbe(k);
+      await page.mouse.move(1430, 890);
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      try {
+        await applyState(page, probe, k);
+      } catch (e) {
+        section.diffs.push({ slot: k, prop: "state", expected: "applied", actual: (e as Error).message.split("\n")[0]! });
+        continue;
+      }
+      const one = await measure(page, [probe]);
+      section.diffs.push(...compare(k, targets.components[k] as Spec, one[k] ?? null));
+    }
+
+    await page.goto(`${BASE}/tests/visual/gallery.html?view=dialog`);
+    await page.locator('[data-slot="dialog-content"]').waitFor({ timeout: 30_000 });
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: join(OUT, "dialog-shell.app.png") });
+    const dk = keys.filter(isDialog);
+    const dg = await measure(page, dk.map(componentProbe));
+    for (const k of dk) section.diffs.push(...compare(k, targets.components[k] as Spec, dg[k] ?? null));
+  } catch (e) {
+    section.error = (e as Error).message.split("\n")[0];
+  }
+  await page.close();
+}
+
+// ---- Frames ----
+
+const slotSelector = (slot: string) => (slot === "dialog" ? '[data-slot="dialog-content"]' : `[data-slot="${slot}"]`);
+
+async function frames(browser: Browser): Promise<Ctx> {
+  const coach = await session(browser, BASE, COACH);
+  const trainee = await session(browser, BASE, TRAINEE);
+  // Frames are measured at device scale 2 for the same reason as the gallery (see components).
+  const ctx: Ctx = { base: BASE, coach, trainee, seeded: await seed(coach, BASE) };
+  const all = scenes(ctx);
+  let shared = false;
+  for (const scene of [...all.filter((s) => !s.afterShare), ...all.filter((s) => s.afterShare)]) {
+    if (scene.afterShare && !shared) {
+      ctx.ulCoached = (await shareUlUfb(coach, trainee, BASE, ctx.seeded)).coached;
+      shared = true;
+    }
+    const target = targets.frames[scene.frame];
+    if (!target) continue;
+    const section: Section = { name: scene.frame, diffs: [] };
+    sections.push(section);
+    const who = scene.who === "coach" ? coach : trainee;
+    const page = await who.context.newPage();
+    page.setDefaultTimeout(8000);
+    // A dialog drawn taller than the viewport is measured at its drawn size: the app would
+    // otherwise cap it and scroll its body.
+    const drawn = (target.slots.dialog as Spec | undefined)?.h ?? 0;
+    await page.setViewportSize({ width: target.viewport[0], height: Math.max(target.viewport[1], drawn + 32) });
+    try {
+      for (const [i, step] of scene.steps.entries()) {
+        await step.act(page);
+        if (i === 0) {
+          section.shot = `${scene.frame}.app.png`;
+          await page.screenshot({ path: join(OUT, section.shot), fullPage: true });
+        }
+        // A step's slots count only where the frame draws them (a mobile frame may lack a menu).
+        const slots = (step.slots ?? Object.keys(target.slots).filter((s) => !scene.steps.some((o) => o.slots?.includes(s)))).filter(
+          (s) => s in target.slots,
+        );
+        const probes: Probe[] = slots.map((slot) => ({ key: slot, selector: slotSelector(slot), origin: step.origin, within: step.within }));
+        const got = await measure(page, probes);
+        if (step.originAt) {
+          for (const m of Object.values(got)) {
+            if (m) {
+              m.x += step.originAt[0];
+              m.y += step.originAt[1];
+            }
+          }
+        }
+        for (const slot of slots) {
+          section.diffs.push(...compare(slot, target.slots[slot] as Spec, got[slot] ?? null, { box: true }));
+        }
+      }
+    } catch (e) {
+      section.error = (e as Error).message.split("\n")[0];
+    }
+    await page.close({ runBeforeUnload: false });
+  }
+  return ctx;
+}
+
+// ---- Surfaces with no frame ----
+
+/** Screenshots every undrawn surface at both widths, for review by eye (FR-013). */
+async function undrawn(browser: Browser, ctx: Ctx) {
+  const newcomer = await session(browser, BASE, "newcomer@example.com");
+  const dir = join(OUT, "undrawn");
+  mkdirSync(dir, { recursive: true });
+  for (const surface of surfaces(ctx)) {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      const name = `${surface.name}.${viewport.width}`;
+      const context =
+        surface.who === "anonymous"
+          ? await browser.newContext({ baseURL: BASE })
+          : (surface.who === "coach" ? ctx.coach : newcomer).context;
+      const page = await context.newPage();
+      page.setDefaultTimeout(8000);
+      await page.setViewportSize(viewport);
+      try {
+        await surface.act(page);
+        await page.evaluate("document.fonts.ready");
+        await page.screenshot({ path: join(dir, `${name}.app.png`) });
+      } catch (e) {
+        sections.push({ name: `undrawn/${name}`, diffs: [], error: (e as Error).message.split("\n")[0] });
+      }
+      await page.close({ runBeforeUnload: false });
+      if (surface.who === "anonymous") await context.close();
+    }
+  }
+}
+
+// ---- Widths and keyboard ----
+
+/** Runs audit.ts over every screen the frames and the undrawn surfaces reach. */
+async function audit(browser: Browser, ctx: Ctx) {
+  const widths: Section = { name: "Widths 390 to 1920 (SC-005)", diffs: [] };
+  const keyboard: Section = { name: "Keyboard (FR-011)", diffs: [] };
+  sections.push(widths, keyboard);
+  const newcomer = await session(browser, BASE, "newcomer@example.com");
+  const screens = [
+    ...scenes(ctx)
+      .filter((s) => !s.frame.endsWith("-mobile"))
+      .map((s) => ({ name: s.frame, who: s.who as string, act: s.steps[0]!.act })),
+    ...surfaces(ctx),
+  ];
+  for (const screen of screens) {
+    const context =
+      screen.who === "anonymous"
+        ? await browser.newContext({ baseURL: BASE })
+        : { coach: ctx.coach, trainee: ctx.trainee, newcomer }[screen.who as "coach"].context;
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const add = (section: Section, problems: string[]) => {
+      for (const actual of new Set(problems)) section.diffs.push({ slot: screen.name, prop: "audit", expected: "none", actual });
+    };
+    try {
+      await screen.act(page);
+      add(widths, await auditWidths(page));
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate("document.querySelectorAll('[data-audit-seen]').forEach((e) => e.removeAttribute('data-audit-seen'))");
+        add(keyboard, (await auditKeyboard(page)).map((p) => `${width} px: ${p}`));
+      }
+    } catch (e) {
+      add(widths, [`could not reach the screen: ${(e as Error).message.split("\n")[0]}`]);
+    }
+    await page.close({ runBeforeUnload: false });
+    if (screen.who === "anonymous") await context.close();
+  }
+}
+
+// ---- Report ----
+
+function report(): number {
+  let open = 0;
+  const lines = [
+    "# Visual check report",
+    "",
+    `Generated ${new Date().toISOString()} against ${BASE}. Geometry within 1 px; colour and type exact.`,
+    "Targets: `apps/web/tests/visual/targets.json`. Accepted differences: `apps/web/tests/visual/accepted.json`.",
+    "",
+  ];
+  const summary: string[] = ["| Section | Differences | Accepted | Status |", "|---|---|---|---|"];
+  const body: string[] = [];
+  for (const s of sections) {
+    const rows = s.diffs.map((d) => ({ d, a: acceptedBy(s.name, d) }));
+    const bad = rows.filter((r) => !r.a).length + (s.error ? 1 : 0);
+    open += bad;
+    summary.push(`| ${s.name} | ${bad} | ${rows.length - rows.filter((r) => !r.a).length} | ${bad ? "✗" : "✓"} |`);
+    body.push(`## ${s.name}`, "");
+    if (s.shot) body.push(`Screenshot: \`${s.shot}\``, "");
+    if (s.error) body.push(`**Could not reach the drawn state:** ${s.error.replace(/\|/g, "\\|")}`, "");
+    if (rows.length) {
+      body.push("| Slot | Property | Design | App | Accepted |", "|---|---|---|---|---|");
+      for (const { d, a } of rows) {
+        const esc = (v: string) => v.replace(/\|/g, "\\|");
+        const runs = d.textWidth ? ` (${d.textWidth.runs} text runs)` : "";
+        body.push(`| ${d.slot} | ${d.prop} | ${esc(d.expected)} | ${esc(d.actual)}${runs} | ${a ? `#${a.id}` : ""} |`);
+      }
+      body.push("");
+    } else if (!s.error) body.push("No differences.", "");
+  }
+  writeFileSync(join(OUT, "report.md"), [...lines, ...summary, "", ...body].join("\n"));
+  return open;
+}
+
+async function main() {
+  mkdirSync(OUT, { recursive: true });
+  await waitForApp();
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+  try {
+    if (only !== "frames") await components(browser);
+    if (only !== "components") {
+      const ctx = await frames(browser);
+      await undrawn(browser, ctx);
+      await audit(browser, ctx);
+    }
+  } finally {
+    await browser.close();
+  }
+  const open = report();
+  console.log(`visual check: ${open} open difference(s); see ${join(OUT, "report.md")}`);
+  for (const s of sections) console.log(`  ${s.name}: ${s.error ? "ERROR " + s.error : s.diffs.length + " diff(s)"}`);
+  process.exit(open ? 1 : 0);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(2);
+});

@@ -31,3 +31,16 @@ export interface ProgramListItem {
   coach: string | null;
   updatedAt: string;
 }
+
+/** Suffix every copy of a program gets (programs-ux FR-015b, data-model §1). */
+export const COPY_SUFFIX = " (copy)";
+
+/**
+ * The name of a copy made by "Duplicate" or "Copy to my programs": the source name plus " (copy)".
+ * A name too long to hold the suffix is cut so the result stays within the 100-character limit.
+ */
+export function copyName(name: string): string {
+  const room = 100 - COPY_SUFFIX.length;
+  const base = name.length > room ? name.slice(0, room).trimEnd() : name;
+  return `${base}${COPY_SUFFIX}`;
+}

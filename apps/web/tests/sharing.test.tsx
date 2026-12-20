@@ -48,7 +48,7 @@ describe("sharing", () => {
     await screen.findByRole("heading", { name: "Strength" });
     expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copy to my programs" })).not.toBeInTheDocument();
-    expect(screen.getByText(/Coach: coach@example.com/)).toBeInTheDocument();
+    expect(screen.getByText(/Coached by coach@example.com/)).toBeInTheDocument();
   });
 
   it("shows server errors under the email field and lists current shares", async () => {

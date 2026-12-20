@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type Block, COLUMN_TYPES, type Column, type ColumnType, columnSchema } from "@pwr-bldr/shared";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { type ColumnInput, keepsValue } from "../lib/draftReducer";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -53,6 +53,8 @@ export function ColumnDialog({ block, column, onClose, onSubmit }: Props) {
     },
   });
 
+  const formId = useId();
+
   const finish = (input: ColumnInput) => {
     onSubmit(input);
     onClose();
@@ -72,14 +74,28 @@ export function ColumnDialog({ block, column, onClose, onSubmit }: Props) {
   });
 
   return (
-    <Modal open onClose={onClose} title={column ? "Edit column" : "Add column"}>
-      <form noValidate className="space-y-4" onSubmit={submit}>
+    <Modal
+      open
+      onClose={onClose}
+      title={column ? "Edit column" : "Add column"}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId}>
+            {column ? "Apply" : "Add column"}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} noValidate className="flex flex-col gap-4" onSubmit={submit}>
         <Field label="Column name" error={form.formState.errors.name?.message}>
           {(props) => <Input {...props} {...form.register("name")} />}
         </Field>
         <Field label="Data type">
           {(props) => (
-            <NativeSelect {...props} {...form.register("type")}>
+            <NativeSelect {...props} className="w-full" {...form.register("type")}>
               {types.map((option) => (
                 <option key={option} value={option}>
                   {COLUMN_TYPE_NAMES[option]}
@@ -101,14 +117,13 @@ export function ColumnDialog({ block, column, onClose, onSubmit }: Props) {
               />
               <div className="space-y-0.5">
                 <Label htmlFor="column-feedbackable">Feedbackable</Label>
-                <p id="column-feedbackable-hint" className="text-xs text-muted-foreground">
+                <p id="column-feedbackable-hint" className="text-body-sm text-text-muted">
                   Trainees can record what they performed in this column.
                 </p>
               </div>
             </div>
           )}
         />
-        <Button type="submit">{column ? "Apply" : "Add column"}</Button>
       </form>
       <ConfirmDialog
         open={pending !== null}

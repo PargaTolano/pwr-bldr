@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { copyName } from "@pwr-bldr/shared";
 import { Prisma, prisma, type Tx } from "../../db";
 import { applyCalculations } from "../../lib/calc/applyCalculations";
 import { computeRow } from "../../lib/calc/computeRow";
@@ -16,6 +17,7 @@ import {
   CAN_EDIT,
   CAN_FEEDBACK,
   getProgramAccess,
+  type ProgramAccessInfo,
   OWNER_ONLY,
   PROGRAM_NOT_FOUND,
   requireRole,
@@ -238,8 +240,15 @@ export function toSnapshot(content: Program) {
 export async function getProgram(userId: string, id: string): Promise<ProgramContent> {
   const access = await getProgramAccess(prisma, userId, id);
   const content = await loadContent(prisma, { id });
-  return { ...content, access: { role: access.role, coach: access.coach, trainee: access.trainee } };
+  return { ...content, access: toAccess(access) };
 }
+
+const toAccess = ({ role, coach, trainee, traineeDeleted }: ProgramAccessInfo) => ({
+  role,
+  coach,
+  trainee,
+  ...(traineeDeleted && { traineeDeleted }),
+});
 
 const ownerAccess = { role: "OWNER" as const, coach: null, trainee: null };
 
@@ -608,7 +617,7 @@ export async function saveContent(
           }
           content = await bumpAndRecord(tx, id, access.program.ownerId, { edit: false, touch: true });
         }
-        return { ...content, access: { role: access.role, coach: access.coach, trainee: access.trainee } };
+        return { ...content, access: toAccess(access) };
       },
       { timeout: 20_000 },
     );
@@ -711,7 +720,7 @@ export async function writeFeedback(
         await write(after);
         content = await bumpAndRecord(tx, programId, ownerId, { edit: false, touch: true });
       }
-      return { ...content, access: { role: access.role, coach: access.coach, trainee: access.trainee } };
+      return { ...content, access: toAccess(access) };
     },
     { timeout: 20_000 },
   );
@@ -721,10 +730,15 @@ export async function writeFeedback(
  * Makes an independent copy for a new owner (research R7): new ids everywhere, feedback reset,
  * feedbackable flags and 1RMs kept. The copy starts its own history.
  */
-export async function copyProgram(tx: Tx, sourceId: string, newOwnerId: string): Promise<string> {
+export async function copyProgram(
+  tx: Tx,
+  sourceId: string,
+  newOwnerId: string,
+  nameFor: (sourceName: string) => string = (sourceName) => sourceName,
+): Promise<string> {
   const source = await loadContent(tx, { id: sourceId });
   const copy: Program = {
-    name: source.name,
+    name: nameFor(source.name),
     unitSystem: source.unitSystem,
     dayLabeling: source.dayLabeling,
     oneRepMaxes: source.oneRepMaxes,
@@ -785,7 +799,7 @@ export function copyToMyPrograms(userId: string, programId: string): Promise<{ i
   return prisma.$transaction(
     async (tx) => {
       requireRole(await getProgramAccess(tx, userId, programId), CAN_COPY);
-      return { id: await copyProgram(tx, programId, userId) };
+      return { id: await copyProgram(tx, programId, userId, copyName) };
     },
     { timeout: 20_000 },
   );

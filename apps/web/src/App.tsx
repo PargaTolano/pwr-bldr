@@ -11,7 +11,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
     return { failed: true };
   }
   render() {
-    return this.state.failed ? <p role="alert" className="p-6">{UNEXPECTED}</p> : this.props.children;
+    return this.state.failed ? <p role="alert" className="p-8 text-body text-danger">{UNEXPECTED}</p> : this.props.children;
   }
 }
 
@@ -21,7 +21,7 @@ export const createQueryClient = () =>
   });
 
 const withFallback = (items: RouteObject[]): RouteObject[] =>
-  items.map((route) => ({ ...route, errorElement: <p role="alert" className="p-6">{UNEXPECTED}</p> }));
+  items.map((route) => ({ ...route, errorElement: <p role="alert" className="p-8 text-body text-danger">{UNEXPECTED}</p> }));
 
 export function App() {
   const [client] = useState(createQueryClient);

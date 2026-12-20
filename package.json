@@ -6,7 +6,8 @@
   "scripts": {
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "generate": "prisma generate"
+    "generate": "prisma generate",
+    "visual": "docker compose -p pwr-bldr-visual -f docker/docker-compose.yml -f docker/docker-compose.visual.yml down -v --remove-orphans && docker compose -p pwr-bldr-visual -f docker/docker-compose.yml -f docker/docker-compose.visual.yml up --build --abort-on-container-exit --exit-code-from visual"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

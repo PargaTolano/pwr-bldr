@@ -1,4 +1,4 @@
-import { type DayLabeling, type ProgramContent } from "@pwr-bldr/shared";
+import { type ProgramContent } from "@pwr-bldr/shared";
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -8,17 +8,18 @@ import { useCopyProgram } from "../api/shares";
 import { useCalcPreview } from "../api/useCalcPreview";
 import { useRoundedRpe } from "../api/useRoundedRpe";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { CollapseContext } from "../components/collapse";
 import { FeedbackContext, type ViewFeedback } from "../components/feedback";
+import { Icon } from "../components/Icon";
+import { ProgramHeader } from "../components/ProgramHeader";
+import { useCollapsed } from "../lib/useCollapsed";
 import type { PageEditing } from "../components/DayCard";
 import { type ExerciseRef, OneRepMaxPanel } from "../components/OneRepMaxPanel";
 import { ReauthDialog } from "../components/ReauthDialog";
 import { ShareDialog } from "../components/ShareDialog";
 import { SortableList } from "../components/SortableList";
-import { UnitSelectors } from "../components/UnitSelectors";
 import { UnsavedChangesGuard } from "../components/UnsavedChangesGuard";
 import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
-import { NativeSelect } from "../components/ui/native-select";
 import { WeekView } from "../components/WeekView";
 import { useDisplayPreferences } from "../lib/displayPreferences";
 import { canUseWeekdays, draftReducer } from "../lib/draftReducer";
@@ -38,15 +39,19 @@ export function ProgramDetail() {
 
 function ProgramPage({ id }: { id: string }) {
   const query = useProgram(id);
-  if (query.isPending) return <p>Loading…</p>;
+  if (query.isPending) return <p className="text-body text-text-muted">Loading…</p>;
   if (query.data) return <Editor saved={query.data} reload={() => query.refetch()} />;
   const notFound = query.error instanceof ApiError && query.error.status === 404;
   return (
-    <div className="space-y-2">
-      <p role="alert">{notFound ? NO_ACCESS : friendlyMessage(query.error, "load the program")}</p>
-      <Link className="underline" to="/programs">
-        Back to programs
-      </Link>
+    <div className="flex flex-col items-start gap-2">
+      <p role="alert" className="text-body text-danger">
+        {notFound ? NO_ACCESS : friendlyMessage(query.error, "load the program")}
+      </p>
+      <Button variant="ghost" asChild>
+        <Link to="/programs">
+          Back to programs
+        </Link>
+      </Button>
     </div>
   );
 }
@@ -61,10 +66,11 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
   const [target, setTarget] = useState<ExerciseRef | null>(null);
   const [sharing, setSharing] = useState(false);
   const copy = useCopyProgram();
+  const collapse = useCollapsed();
   const recordFeedback = useFeedback(saved.id);
   const navigate = useNavigate();
   useCalcPreview(draft, dispatch);
-  const { role, coach, trainee } = saved.access;
+  const { role, coach, trainee, traineeDeleted } = saved.access;
   const canEdit = role === "OWNER" || role === "FULL";
   const canCopy = role !== "TRAINEE";
   const viewFeedback = useMemo<ViewFeedback>(
@@ -145,81 +151,48 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
   return (
     <RoundedRpeContext.Provider value={roundedRpe}>
     <FeedbackContext.Provider value={draft ? null : viewFeedback}>
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          {draft ? (
-            <>
-              <Input
-                className="w-72 text-lg"
-                aria-label="Program name"
-                aria-invalid={!!errors.name}
-                value={draft.name}
-                onChange={(e) => dispatch({ type: "rename", name: e.target.value })}
-              />
-              {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
-            </>
-          ) : (
-            <h1 className="text-2xl font-semibold">{program.name}</h1>
-          )}
-          <UnitSelectors unitSystem={program.unitSystem} />
-          {(coach || trainee) && (
-            <p className="text-sm text-muted-foreground">
-              {coach && <>Coach: {coach}</>}
-              {coach && trainee && " · "}
-              {trainee && <>Trainee: {trainee}</>}
-            </p>
-          )}
+    <div className="flex flex-col gap-4 md:gap-6">
+      {traineeDeleted && (
+        <div
+          role="status"
+          className="sticky top-0 z-20 flex items-center gap-2 rounded-md border border-warning bg-warning-subtle px-4 py-3 text-body text-warning backdrop-blur"
+        >
+          <Icon.TriangleAlert className="shrink-0" />
+          <span className="min-w-0 wrap-anywhere">
+            {trainee}&apos;s account has been deleted. You can still view this copy of their program.
+          </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {draft ? (
-            <>
-              <NativeSelect
-                className="w-40"
-                aria-label="Day labels"
-                value={draft.dayLabeling}
-                onChange={(e) => {
-                  const labeling = e.target.value as DayLabeling;
-                  if (labeling === "WEEKDAYS" && !canUseWeekdays(draft)) {
-                    toast.error("Reduce every week to 7 days or fewer first.");
-                    return;
-                  }
-                  dispatch({ type: "setLabeling", labeling });
-                }}
-              >
-                <option value="NUMBERED">Numbered days</option>
-                <option value="WEEKDAYS">Weekdays</option>
-              </NativeSelect>
-              <Button variant="outline" onClick={() => (dirty ? setDiscarding(true) : stopEditing())}>
-                Discard
-              </Button>
-              <Button onClick={submit} disabled={errorCount > 0 || save.isPending}>
-                Save
-              </Button>
-            </>
-          ) : (
-            <>
-              {role === "OWNER" && (
-                <Button variant="outline" onClick={() => setSharing(true)}>
-                  Share
-                </Button>
-              )}
-              {canCopy && (
-                <Button variant="outline" onClick={copyToMine} disabled={copy.isPending}>
-                  Copy to my programs
-                </Button>
-              )}
-              {canEdit && <Button onClick={() => dispatch({ type: "start", program: saved })}>Edit</Button>}
-            </>
-          )}
-        </div>
-      </div>
+      )}
+      <ProgramHeader
+        mode={draft ? "editing" : role === "TRAINEE" ? "trainee" : canEdit ? "viewer-editor" : "view-copy"}
+        name={draft ? draft.name : program.name}
+        nameError={errors.name}
+        onRename={(name) => dispatch({ type: "rename", name })}
+        unitSystem={program.unitSystem}
+        coach={coach}
+        dayLabeling={program.dayLabeling}
+        onLabelingChange={(labeling) => {
+          if (labeling === "WEEKDAYS" && draft && !canUseWeekdays(draft)) {
+            toast.error("Reduce every week to 7 days or fewer first.");
+            return;
+          }
+          dispatch({ type: "setLabeling", labeling });
+        }}
+        onDiscard={() => (dirty ? setDiscarding(true) : stopEditing())}
+        onSave={submit}
+        saveDisabled={errorCount > 0 || save.isPending}
+        onShare={role === "OWNER" ? () => setSharing(true) : undefined}
+        onCopy={canCopy ? copyToMine : undefined}
+        copyDisabled={copy.isPending}
+        onEdit={() => dispatch({ type: "start", program: saved })}
+      />
       {errorCount > 0 && (
-        <p role="status" className="text-sm text-destructive">
+        <p role="status" className="text-body text-danger">
           Fix the highlighted fields before saving.
         </p>
       )}
 
+      <CollapseContext.Provider value={collapse}>
       <OneRepMaxPanel
         program={program}
         editing={!!draft}
@@ -229,25 +202,30 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
         onRemove={(exerciseId) => dispatch({ type: "removeOneRepMax", exerciseId })}
       />
 
-      {program.weeks.length === 0 && (
-        <p className="text-muted-foreground">
-          No weeks yet.{!draft && " Choose Edit to build the program."}
-        </p>
-      )}
-      <SortableList
-        items={program.weeks}
-        onMove={draft ? (from, to) => dispatch({ type: "moveWeek", from, to }) : undefined}
-        label={(_, w) => `Week ${w + 1}`}
-      >
-        {(week, w, sort) => (
-          <WeekView program={program} week={week} index={w} editing={editing} sort={sort} />
+      {/* Weeks and "Add week": a column with gap 12 (design "Program editor"). */}
+      <div className="flex flex-col gap-3">
+        {program.weeks.length === 0 && (
+          <p className="text-body text-text-muted">
+            No weeks yet.{!draft && " Choose Edit to build the program."}
+          </p>
         )}
-      </SortableList>
-      {draft && (
-        <Button variant="outline" onClick={() => dispatch({ type: "addWeek" })}>
-          Add week
-        </Button>
-      )}
+        <SortableList
+          items={program.weeks}
+          onMove={draft ? (from, to) => dispatch({ type: "moveWeek", from, to }) : undefined}
+          label={(_, w) => `Week ${w + 1}`}
+        >
+          {(week, w, sort) => (
+            <WeekView program={program} week={week} index={w} editing={editing} sort={sort} />
+          )}
+        </SortableList>
+        {draft && (
+          <Button variant="secondary" className="self-start" onClick={() => dispatch({ type: "addWeek" })}>
+            <Icon.Plus />
+            Add week
+          </Button>
+        )}
+      </div>
+      </CollapseContext.Provider>
 
       <UnsavedChangesGuard dirty={dirty} />
       <ConfirmDialog

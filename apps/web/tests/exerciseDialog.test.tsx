@@ -20,14 +20,15 @@ async function openDialog(equipment: string | null) {
 }
 
 describe("exercise dialog", () => {
-  it("shows name, instructions, images, then equipment", async () => {
+  it("shows name, equipment tag, images, then instructions", async () => {
     const dialog = await openDialog("barbell");
     const text = dialog.textContent ?? "";
-    expect(text.indexOf("Plank")).toBeLessThan(text.indexOf("Hold still"));
-    expect(text.indexOf("Hold still")).toBeLessThan(text.indexOf("barbell"));
+    expect(text.indexOf("Plank")).toBeLessThan(text.indexOf("barbell"));
+    expect(text.indexOf("barbell")).toBeLessThan(text.indexOf("Hold still"));
     const image = within(dialog).getByRole("img");
-    const equipment = within(dialog).getByRole("heading", { name: "Equipment" });
-    expect(image.compareDocumentPosition(equipment) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const instructions = within(dialog).getByRole("heading", { name: "Instructions" });
+    expect(image.compareDocumentPosition(instructions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(dialog).queryByRole("heading", { name: "Equipment" })).not.toBeInTheDocument();
   });
 
   it.each([null, "body only"])("says no equipment is required for %s", async (equipment) => {

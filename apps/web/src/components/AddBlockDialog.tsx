@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { blockSchema } from "@pwr-bldr/shared";
+import { useId } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "./ui/button";
 import { Modal } from "./Modal";
@@ -20,12 +21,28 @@ export function AddBlockDialog({ onClose, onAdd }: Props) {
     defaultValues: { title: "", description: "" },
   });
   const { errors } = form.formState;
+  const formId = useId();
 
   return (
-    <Modal open onClose={onClose} title="Add new block">
+    <Modal
+      open
+      onClose={onClose}
+      title="Add block"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId}>
+            Add block
+          </Button>
+        </>
+      }
+    >
       <form
+        id={formId}
         noValidate
-        className="space-y-4"
+        className="flex flex-col gap-4"
         onSubmit={form.handleSubmit(({ title, description }) => {
           onAdd(title, description ?? undefined);
           onClose();
@@ -37,7 +54,6 @@ export function AddBlockDialog({ onClose, onAdd }: Props) {
         <Field label="Description (optional)" error={errors.description?.message}>
           {(props) => <Textarea {...props} {...form.register("description")} />}
         </Field>
-        <Button type="submit">Add block</Button>
       </form>
     </Modal>
   );

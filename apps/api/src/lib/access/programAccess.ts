@@ -16,6 +16,8 @@ export interface ProgramAccessInfo {
   program: { id: string; ownerId: string; version: number; editVersion: number };
   coach: string | null;
   trainee: string | null;
+  /** The coach must be told that the trainee's account is logically deleted (R-13). */
+  traineeDeleted: boolean;
 }
 
 /**
@@ -37,7 +39,7 @@ export async function getProgramAccess(
       owner: { select: { email: true } },
       shares: {
         where: { revokedAt: null },
-        select: { recipientId: true, level: true, recipient: { select: { email: true } } },
+        select: { recipientId: true, level: true, recipient: { select: { email: true, deletedAt: true } } },
       },
     },
   });
@@ -58,6 +60,7 @@ export async function getProgramAccess(
     },
     coach: coaching ? program.owner.email : null,
     trainee: coaching ? coaching.recipient.email : null,
+    traineeDeleted: role === "OWNER" && !!coaching?.recipient.deletedAt,
   };
 }
 

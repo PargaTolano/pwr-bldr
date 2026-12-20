@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { shareInput, type ShareLevel, type ShareSummary } from "@pwr-bldr/shared";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { ApiError } from "../api/client";
@@ -42,6 +42,7 @@ export function ShareDialog({ programId, onOwnershipLost, onClose }: Props) {
     defaultValues: { email: "", level: "FULL" as ShareLevel },
   });
   const level = form.watch("level");
+  const formId = useId();
 
   const submit = form.handleSubmit((input) =>
     share.mutate(input, {
@@ -77,14 +78,28 @@ export function ShareDialog({ programId, onOwnershipLost, onClose }: Props) {
   };
 
   return (
-    <Modal open onClose={onClose} title="Share program">
-      <form noValidate className="space-y-4" onSubmit={submit}>
+    <Modal
+      open
+      onClose={onClose}
+      title="Share program"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} disabled={share.isPending}>
+            Share
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} noValidate className="flex flex-col gap-4" onSubmit={submit}>
         <Field label="Email" error={form.formState.errors.email?.message}>
           {(props) => <Input type="email" autoComplete="off" {...props} {...form.register("email")} />}
         </Field>
         <Field label="Permission">
           {(props) => (
-            <NativeSelect {...props} {...form.register("level")}>
+            <NativeSelect {...props} className="w-full" {...form.register("level")}>
               {(Object.keys(LEVEL_LABELS) as ShareLevel[]).map((value) => (
                 <option key={value} value={value}>
                   {LEVEL_LABELS[value]}
@@ -93,30 +108,26 @@ export function ShareDialog({ programId, onOwnershipLost, onClose }: Props) {
             </NativeSelect>
           )}
         </Field>
-        <p className="text-sm text-muted-foreground">{LEVEL_HINTS[level]}</p>
-        <Button type="submit" disabled={share.isPending}>
-          Share
-        </Button>
+        <p className="text-body text-text-muted">{LEVEL_HINTS[level]}</p>
       </form>
 
-      <section aria-label="Current shares" className="space-y-2">
-        <h3 className="text-sm font-medium">Shared with</h3>
+      <section aria-label="Current shares" className="flex flex-col gap-2">
+        <h3 className="text-h3 text-text">Shared with</h3>
         {shares.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-body text-danger">
             {friendlyMessage(shares.error, "load the shares")}
           </p>
         )}
         {shares.data?.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nobody yet.</p>
+          <p className="text-body text-text-muted">Nobody yet.</p>
         )}
-        <ul className="space-y-1">
+        <ul className="flex flex-col gap-1">
           {shares.data?.map((item) => (
-            <li key={item.id} className="flex items-center justify-between gap-2 text-sm">
-              <span>
+            <li key={item.id} className="flex items-center justify-between gap-2 text-body">
+              <span className="min-w-0 wrap-anywhere">
                 {item.recipientEmail} · {LEVEL_LABELS[item.level]}
               </span>
               <Button
-                size="sm"
                 variant="ghost"
                 aria-label={`Revoke ${item.recipientEmail}`}
                 onClick={() => setRevoking(item)}

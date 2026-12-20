@@ -1,15 +1,18 @@
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "@/lib/cn"
 
+// Text field control (constitution, Design System; design component "Text field"): 36 px high,
+// padding 0/12, radius 8, surface-sunken with border, Body text. Values are drawn in the muted
+// text colour. Focus: 2 px primary border. 44 px high on touch screens (FR-007).
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
     <input
       type={type}
       data-slot="input"
       className={cn(
-        "h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30",
-        "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
+        "h-9 w-full min-w-0 rounded-md border [@media(pointer:coarse)]:h-11 border-border-color bg-surface-sunken px-3 text-body text-text-muted caret-primary outline-none placeholder:text-text-muted selection:bg-primary selection:text-on-primary disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+        "focus:border-2 focus:border-primary",
+        "aria-invalid:border-danger aria-invalid:bg-danger-subtle",
         className
       )}
       {...props}

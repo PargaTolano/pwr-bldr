@@ -1,85 +1,114 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:is(.dark *));
-
+/*
+ * Design tokens: the constitution's Design System (v1.3.0), taken from the design file
+ * pwr-bldr-ux.figcraft. One dark theme only.
+ */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.15 0.005 285);
-  --card: oklch(1 0 0);
-  --muted: oklch(0.96 0.003 285);
-  --muted-foreground: oklch(0.5 0.015 285);
-  --border: oklch(0.9 0.005 285);
-  --primary: oklch(0.21 0.006 285);
-  --primary-foreground: oklch(0.98 0 0);
-  --destructive: oklch(0.55 0.21 27);
-  --card-foreground: var(--foreground);
-  --popover: var(--card);
-  --popover-foreground: var(--foreground);
-  --secondary: var(--muted);
-  --secondary-foreground: var(--foreground);
-  --accent: var(--muted);
-  --accent-foreground: var(--foreground);
-  --input: var(--border);
-  --ring: oklch(0.6 0.015 285);
-  --radius: 0.625rem;
-  /* Status colors (004 FR-013, research R10). Text variants are readable in each theme. */
-  --success: #2ea043;
-  --info: #0969da;
-  --success-text: #1a7f37;
-  --info-text: #0969da;
+  color-scheme: dark;
+
+  --background: #06080a;
+  --surface-sunken: #08151f;
+  --surface: #0a2233;
+  --surface-raised: #0c3046;
+  /* "border" and "accent" are the same colour in the design. */
+  --border-color: #0f405e;
+  --accent: #0f405e;
+  --text: #f4f5f7;
+  --text-muted: #b4bbc4;
+  --primary: #0fbf9b;
+  --primary-hover: #6ed0b4;
+  --on-primary: #06080a;
+  --secondary: #0f6a64;
+  --warning: #e0a23c;
+  --danger: #e0505e;
+  --info: #41aaef;
+  --success-subtle: #0fbf9b24;
+  --warning-subtle: #e0a23c29;
+  --danger-subtle: #e0505e29;
 }
 
-.dark {
-  color-scheme: dark;
-  --background: oklch(0.15 0.005 285);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.2 0.006 285);
-  --muted: oklch(0.27 0.006 285);
-  --muted-foreground: oklch(0.72 0.015 285);
-  --border: oklch(0.32 0.008 285);
-  --primary: oklch(0.92 0.004 285);
-  --primary-foreground: oklch(0.2 0.006 285);
-  --destructive: oklch(0.7 0.19 25);
-  --success: #2ea043;
-  --info: #0969da;
-  --success-text: #2ea043;
-  --info-text: #4493f8;
-}
+/* Desktop layout from 768 px (`md`); below it the mobile frames apply (research R4). */
 
 @theme inline {
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-success: var(--success);
-  --color-info: var(--info);
-  --color-success-text: var(--success-text);
-  --color-info-text: var(--info-text);
+  --font-sans: "Inter Variable", sans-serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
+
   --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border-color);
+  --color-border-color: var(--border-color);
+  --color-accent: var(--accent);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
   --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-destructive: var(--destructive);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  /* Focus indication uses the primary colour. */
+  --color-focus: var(--primary);
+  --color-secondary: var(--secondary);
+  --color-success: var(--primary);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-info: var(--info);
+  /* Radii and elevation (literal values; inline theme cannot reference itself) */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-menu: 0 12px 28px -6px rgb(15 23 42 / 0.055);
 }
 
-* {
-  border-color: var(--border);
+/* Text styles (constitution, Typography) */
+@utility text-display { font-size: 32px; line-height: 40px; font-weight: 600; letter-spacing: -0.01em; }
+@utility text-h1 { font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.01em; }
+@utility text-h2 { font-size: 22px; line-height: 28px; font-weight: 600; }
+@utility text-h3 { font-size: 16px; line-height: 24px; font-weight: 600; }
+@utility text-body-lg { font-size: 16px; line-height: 24px; font-weight: 400; }
+@utility text-body { font-size: 14px; line-height: 20px; font-weight: 400; }
+@utility text-body-strong { font-size: 14px; line-height: 20px; font-weight: 600; }
+@utility text-body-sm { font-size: 12px; line-height: 16px; font-weight: 400; }
+@utility text-label { font-size: 13px; line-height: 16px; font-weight: 500; }
+@utility text-caption { font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.04em; }
+@utility text-code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
+@layer base {
+  /* Default border colour; in the base layer so border utilities override it. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border-color);
+  }
+
+  /* Keyboard focus is always a 2 px primary line (FR-011). Controls that draw their own ring
+     remove the outline with a utility, which wins over this layer. */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  body {
+    @apply font-sans text-body bg-background text-text;
+  }
+
+  /* Number fields show no spin buttons: the design draws none, and Chrome keeps room for them,
+     which clips values such as 100.06 in the set table's cells. */
+  input[type="number"] {
+    appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
 }

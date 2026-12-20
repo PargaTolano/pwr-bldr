@@ -34,10 +34,16 @@ describe("create exercise", () => {
     expect(screen.getAllByRole("button", { name: "Details of Barbell Squat" })).toHaveLength(2);
   });
 
+  it("opens with the name field focused", async () => {
+    const { user } = await openPicker(created);
+    const dialog = await openForm(user);
+    expect(within(dialog).getByLabelText("Name")).toHaveFocus();
+  });
+
   it("requires a name", async () => {
     const { user, calls } = await openPicker(created);
     const dialog = await openForm(user);
-    await user.click(within(dialog).getByRole("button", { name: "Create" }));
+    await user.click(within(dialog).getByRole("button", { name: "Create exercise" }));
     expect(await within(dialog).findByText("Name the exercise.")).toBeInTheDocument();
     expect(calls).not.toContain("POST /exercises");
   });
@@ -50,10 +56,10 @@ describe("create exercise", () => {
     });
     const dialog = await openForm(user);
     await user.type(within(dialog).getByLabelText("Name"), "Zercher Squat");
-    await user.type(within(dialog).getByLabelText("Instructions (one step per line)"), "Brace{enter}{enter}Squat");
+    await user.type(within(dialog).getByLabelText("Instructions"), "Brace{enter}{enter}Squat");
     await user.selectOptions(within(dialog).getByLabelText("Equipment"), "barbell");
-    await user.click(within(dialog).getAllByRole("checkbox", { name: "quadriceps" })[0]!);
-    await user.click(within(dialog).getByRole("button", { name: "Create" }));
+    await user.click(within(dialog).getAllByRole("button", { name: "quadriceps" })[0]!);
+    await user.click(within(dialog).getByRole("button", { name: "Create exercise" }));
     expect(await screen.findByRole("button", { name: "Zercher Squat" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(sent).toMatchObject({
@@ -80,7 +86,7 @@ describe("create exercise", () => {
       file("c.gif", "image/gif"),
     ]);
     await user.click(within(dialog).getByRole("button", { name: "Remove image b.jpg" }));
-    await user.click(within(dialog).getByRole("button", { name: "Create" }));
+    await user.click(within(dialog).getByRole("button", { name: "Create exercise" }));
     await screen.findByRole("button", { name: "Zercher Squat" });
     expect(names).toEqual(["a.png", "c.gif"]);
   });

@@ -28,7 +28,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel, onConfir
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <Button variant="destructive" onClick={onConfirm}>
+          <Button variant="danger" onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </AlertDialogFooter>

@@ -7,16 +7,18 @@ import {
   MECHANICS,
   MUSCLES,
 } from "@pwr-bldr/shared";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useId, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { ApiError } from "../api/client";
 import { useCreateExercise } from "../api/exercises";
 import { friendlyMessage } from "../lib/errorMessages";
 import { Field } from "./Field";
+import { Icon } from "./Icon";
 import { ImageChooser } from "./ImageChooser";
 import { Modal } from "./Modal";
 import { ReauthDialog } from "./ReauthDialog";
 import { Button } from "./ui/button";
+import { Chip } from "./ui/chip";
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
@@ -33,6 +35,8 @@ const MUSCLE_GROUPS = [
   ["primaryMuscles", "Primary muscles"],
   ["secondaryMuscles", "Secondary muscles"],
 ] as const;
+
+const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 interface Values {
   name: string;
@@ -71,6 +75,11 @@ export function CreateExerciseDialog({ onClose, onCreated }: Props) {
   const [failure, setFailure] = useState<string>();
   const [reauth, setReauth] = useState(false);
   const errors = form.formState.errors;
+  const formId = useId();
+  const chosen = {
+    primaryMuscles: useWatch({ control: form.control, name: "primaryMuscles" }),
+    secondaryMuscles: useWatch({ control: form.control, name: "secondaryMuscles" }),
+  };
 
   const send = form.handleSubmit((values) => {
     setFailure(undefined);
@@ -103,52 +112,92 @@ export function CreateExerciseDialog({ onClose, onCreated }: Props) {
   });
 
   return (
-    <Modal open onClose={onClose} title="Create exercise">
-      <form noValidate className="space-y-4" onSubmit={send}>
-        <Field label="Name" error={errors.name?.message}>
-          {(props) => <Input {...props} {...form.register("name")} />}
-        </Field>
-        <Field label="Instructions (one step per line)" error={errors.instructions?.message}>
-          {(props) => <Textarea {...props} {...form.register("instructions")} />}
-        </Field>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {SELECTS.map(([name, label, options]) => (
-            <Field key={name} label={label} error={errors[name]?.message}>
-              {(props) => (
-                <NativeSelect {...props} {...form.register(name)}>
-                  <option value="">Not set</option>
-                  {options.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </NativeSelect>
-              )}
-            </Field>
-          ))}
+    <Modal
+      open
+      onClose={onClose}
+      title="Create exercise"
+      classNames={{ body: "gap-5", footer: "rounded-none" }}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} disabled={create.isPending}>
+            <Icon.Plus />
+            Create exercise
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} noValidate className="flex flex-col gap-5" onSubmit={send}>
+        <div className="flex flex-col gap-4">
+          <Field label="Name" error={errors.name?.message}>
+            {(props) => <Input {...props} {...form.register("name")} data-autofocus />}
+          </Field>
+          <Field label="Instructions" error={errors.instructions?.message}>
+            {(props) => (
+              <Textarea
+                {...props}
+                {...form.register("instructions")}
+                placeholder="One step per line"
+                className="h-24 field-sizing-fixed resize-none p-3 text-text-muted"
+              />
+            )}
+          </Field>
+        </div>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-caption text-text-muted uppercase">Details</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {SELECTS.map(([name, label, options]) => (
+              <Field key={name} label={label} error={errors[name]?.message}>
+                {(props) => (
+                  <NativeSelect {...props} {...form.register(name)} className="w-full">
+                    <option value="">Not set</option>
+                    {options.map((option) => (
+                      <option key={option} value={option}>
+                        {capitalize(option)}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                )}
+              </Field>
+            ))}
+          </div>
         </div>
         {MUSCLE_GROUPS.map(([name, legend]) => (
-          <fieldset key={name} className="rounded-md border border-border p-3">
-            <legend className="px-1 text-sm">{legend}</legend>
-            <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+          <div key={name} role="group" aria-labelledby={`${formId}-${name}`} className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span id={`${formId}-${name}`} className="text-label text-text">
+                {legend}
+              </span>
+              <span className="text-caption text-primary">{chosen[name].length} selected</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
               {MUSCLES.map((muscle) => (
-                <label key={muscle} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" value={muscle} {...form.register(name)} />
+                <Chip
+                  key={muscle}
+                  selected={chosen[name].includes(muscle)}
+                  onClick={() =>
+                    form.setValue(
+                      name,
+                      chosen[name].includes(muscle)
+                        ? chosen[name].filter((other) => other !== muscle)
+                        : [...chosen[name], muscle],
+                    )
+                  }
+                >
                   {muscle}
-                </label>
+                </Chip>
               ))}
             </div>
-          </fieldset>
+          </div>
         ))}
         <ImageChooser images={images} onChange={setImages} error={imageError} onError={setImageError} />
         {failure && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-body text-danger">
             {failure}
           </p>
         )}
-        <Button type="submit" disabled={create.isPending}>
-          Create
-        </Button>
       </form>
       {/* Outside the form, so logging in does not submit it. */}
       {reauth && <ReauthDialog onClose={() => setReauth(false)} onSuccess={() => void send()} />}

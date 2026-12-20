@@ -1,35 +1,31 @@
 "use client"
 
-import {
-  CircleCheckIcon,
-  InfoIcon,
-  Loader2Icon,
-  OctagonXIcon,
-  TriangleAlertIcon,
-} from "lucide-react"
-import { useTheme } from "next-themes"
+import { Icon } from "../Icon"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
+// Toasts use only Design System tokens: surface-raised, border, radius 8, menu shadow, Body text.
+// The app has one dark theme.
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
-
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
-      className="toaster group"
+      theme="dark"
+      className="toaster group !font-sans"
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        success: <Icon.CircleCheck className="text-primary" />,
+        info: <Icon.Info className="text-info" />,
+        warning: <Icon.TriangleAlert className="text-warning" />,
+        error: <Icon.OctagonX className="text-danger" />,
+        loading: <Icon.Loader2 className="animate-spin" />,
+      }}
+      toastOptions={{
+        classNames: { toast: "!text-body !shadow-menu", title: "!text-body", description: "!text-body-sm !text-text-muted" },
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          "--normal-bg": "var(--surface-raised)",
+          "--normal-text": "var(--text)",
+          "--normal-border": "var(--border-color)",
+          "--border-radius": "8px",
         } as React.CSSProperties
       }
       {...props}
