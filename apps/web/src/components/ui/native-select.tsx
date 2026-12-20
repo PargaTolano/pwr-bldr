@@ -29,8 +29,4 @@ function NativeSelectOption({ className, ...props }: React.ComponentProps<"optio
   return <option data-slot="native-select-option" className={cn("bg-surface-raised text-text", className)} {...props} />
 }
 
-function NativeSelectOptGroup({ className, ...props }: React.ComponentProps<"optgroup">) {
-  return <optgroup data-slot="native-select-optgroup" className={cn("bg-surface-raised text-text", className)} {...props} />
-}
-
-export { NativeSelect, NativeSelectOptGroup, NativeSelectOption }
+export { NativeSelect, NativeSelectOption }

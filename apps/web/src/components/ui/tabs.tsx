@@ -8,19 +8,6 @@ import { Tabs as TabsPrimitive } from "radix-ui"
 // border, radius 8, padding 4, 2 px gap; segments 28 px, padding 6/12, 6 px gap, radius 4, Label
 // text, muted; the selected segment is surface-raised with text colour.
 
-function Tabs({
-  className,
-  ...props
-}: React.ComponentProps<typeof TabsPrimitive.Root>) {
-  return (
-    <TabsPrimitive.Root
-      data-slot="tabs"
-      className={cn("flex flex-col gap-2", className)}
-      {...props}
-    />
-  )
-}
-
 function TabsList({
   className,
   ...props
@@ -53,17 +40,4 @@ function TabsTrigger({
   )
 }
 
-function TabsContent({
-  className,
-  ...props
-}: React.ComponentProps<typeof TabsPrimitive.Content>) {
-  return (
-    <TabsPrimitive.Content
-      data-slot="tabs-content"
-      className={cn("flex-1 outline-none", className)}
-      {...props}
-    />
-  )
-}
-
-export { Tabs, TabsList, TabsTrigger, TabsContent }
+export { TabsList, TabsTrigger, }

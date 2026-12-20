@@ -12,6 +12,8 @@ Compares the running app with the design file `pwr-bldr-ux.figcraft` (repo root)
 - `measure.ts`: reads boxes and computed styles and compares them (1 px geometry, exact colour and type).
 - Surfaces with no frame (`surfaces` in `capture.ts`) are only screenshotted, into
   `frames/undrawn/`, and reviewed by eye.
+- `audit.ts`: every screen at 390 to 1920 px (no sideways scroll, clipping or overlap) and a Tab
+  pass (reachable, named, visible focus). Its findings are sections of the same report.
 - `accepted.json`: the only differences allowed (contracts/ui.md).
 - `run.ts`: runs everything and writes `specs/006-restyle-design-system/frames/report.md`.
 

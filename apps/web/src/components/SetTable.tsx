@@ -94,7 +94,8 @@ export function SetTable({ block, exercise, index, unitSystem, editing }: Props)
       <div role="table" aria-label={`Sets of ${name}`} className="flex flex-col" style={{ minWidth }}>
         <div role="rowgroup">
           <div role="row" data-slot="set-table-header" className="flex h-8 items-center bg-surface-sunken px-2 text-text-muted">
-            <span role="columnheader" className={cn(headCell, "pl-5")} style={{ width: SET_WIDTH }}>
+            {/* Indented past the drag grip while editing; with no grip it starts where the numbers do. */}
+            <span role="columnheader" className={cn(headCell, editing && "pl-5")} style={{ width: SET_WIDTH }}>
               Set
             </span>
             <span role="columnheader" className={cn(headCell, "px-2")} style={{ width: STATUS_WIDTH }}>

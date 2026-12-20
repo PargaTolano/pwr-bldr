@@ -187,13 +187,13 @@ colour or type style outside the Design System.
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T063 Check widths 390, 600, 767, 768, 1024, 1440 and 1920 in `capture.mjs`: no overlap, no clipped controls, no page-level horizontal scroll (SC-005); fix in the affected components
-- [ ] T064 [P] Keyboard and screen reader pass: every control reachable with Tab, visible 2 px focus, names per contracts/ui.md; extend `apps/web/tests/touchTargets.test.tsx` for new controls (IconButton, Chip, pills used as buttons)
-- [ ] T065 [P] Update `apps/web/tests/contrast.test.ts` for new colour pairs; the two known shortfalls stay as accepted exceptions (constitution, Pending revisits)
-- [ ] T066 Remove dead code left by the restyle (unused components, variants, CSS utilities) across `apps/web/src/`
-- [ ] T067 Run `pnpm -r typecheck`, `pnpm -r test`, `pnpm --filter @pwr-bldr/web build` and the visual check; all must pass and `frames/report.md` must list no differences outside `accepted.json`
-- [ ] T068 Rebuild the normal stack (`docker compose -f docker/docker-compose.yml up --build`) and walk quickstart.md "Manual" at 1440 and 390 px
-- [ ] T069 Put the `frames/*.png` and `frames/*.app.png` pairs in `specs/006-restyle-design-system/frames/review.md` side by side and ask the design owner to accept each screen (SC-006); record accepted exceptions there
+- [X] T063 Check widths 390, 600, 767, 768, 1024, 1440 and 1920 in `capture.mjs`: no overlap, no clipped controls, no page-level horizontal scroll (SC-005); fix in the affected components
+- [X] T064 [P] Keyboard and screen reader pass: every control reachable with Tab, visible 2 px focus, names per contracts/ui.md; extend `apps/web/tests/touchTargets.test.tsx` for new controls (IconButton, Chip, pills used as buttons)
+- [X] T065 [P] Update `apps/web/tests/contrast.test.ts` for new colour pairs; the two known shortfalls stay as accepted exceptions (constitution, Pending revisits)
+- [X] T066 Remove dead code left by the restyle (unused components, variants, CSS utilities) across `apps/web/src/`
+- [X] T067 Run `pnpm -r typecheck`, `pnpm -r test`, `pnpm --filter @pwr-bldr/web build` and the visual check; all must pass and `frames/report.md` must list no differences outside `accepted.json`
+- [X] T068 Rebuild the normal stack (`docker compose -f docker/docker-compose.yml up --build`) and walk quickstart.md "Manual" at 1440 and 390 px
+- [X] T069 Put the `frames/*.png` and `frames/*.app.png` pairs in `specs/006-restyle-design-system/frames/review.md` side by side and ask the design owner to accept each screen (SC-006); record accepted exceptions there
 
 ---
 

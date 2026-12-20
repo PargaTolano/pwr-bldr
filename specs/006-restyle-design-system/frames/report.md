@@ -1,6 +1,6 @@
 # Visual check report
 
-Generated 2026-12-20T02:08:28.679Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
+Generated 2026-12-20T06:16:30.715Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
 Targets: `apps/web/tests/visual/targets.json`. Accepted differences: `apps/web/tests/visual/accepted.json`.
 
 | Section | Differences | Accepted | Status |
@@ -21,6 +21,8 @@ Targets: `apps/web/tests/visual/targets.json`. Accepted differences: `apps/web/t
 | program-trainee-mobile | 0 | 22 | ✓ |
 | program-view-copy | 0 | 0 | ✓ |
 | program-view-copy-mobile | 0 | 8 | ✓ |
+| Widths 390 to 1920 (SC-005) | 0 | 0 | ✓ |
+| Keyboard (FR-011) | 0 | 0 | ✓ |
 
 ## Design System
 
@@ -188,3 +190,11 @@ Screenshot: `program-view-copy-mobile.app.png`
 | set-row | width | 760 | 984 | #10 |
 | failure-reason | width | 744 | 968 | #10 |
 | coach-notes | y | 1320 | 1308 | #6 |
+
+## Widths 390 to 1920 (SC-005)
+
+No differences.
+
+## Keyboard (FR-011)
+
+No differences.

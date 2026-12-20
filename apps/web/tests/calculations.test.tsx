@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { openEditor, SQUAT, uid, withExercises } from "./helpers";
 
@@ -52,9 +52,9 @@ describe("calculations", () => {
     await waitFor(() => expect(screen.getByLabelText(RPE)).toHaveValue(7));
     // Calculated values carry the description "Calculated" (research R6).
     expect(screen.getAllByText("Calculated").length).toBe(2);
-    // Typing a value makes it manual.
-    await user.clear(screen.getByLabelText(RPE));
-    await user.type(screen.getByLabelText(RPE), "7");
+    // Typing a value makes it manual. Set in one step: clearing first would return the cell to
+    // automatic, and the calculated 7 could arrive before the typing.
+    fireEvent.change(screen.getByLabelText(RPE), { target: { value: "6" } });
     await user.click(screen.getByRole("button", { name: "Set 1RM for Barbell Squat" }));
     const dialog = screen.getByRole("dialog");
     const field = within(dialog).getByLabelText("One rep max (kg)");
@@ -62,7 +62,7 @@ describe("calculations", () => {
     await user.type(field, "120");
     await user.click(within(dialog).getByRole("button", { name: "Use this 1RM" }));
     await waitFor(() => expect(screen.getByLabelText(WEIGHT)).toHaveValue(96));
-    expect(screen.getByLabelText(RPE)).toHaveValue(7);
+    expect(screen.getByLabelText(RPE)).toHaveValue(6);
   });
 
   it("calculates whichever of weight and percentage was not typed", async () => {

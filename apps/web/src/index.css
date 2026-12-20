@@ -1,7 +1,5 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:is(.dark *));
-
 /*
  * Design tokens: the constitution's Design System (v1.3.0), taken from the design file
  * pwr-bldr-ux.figcraft. One dark theme only.
@@ -30,10 +28,7 @@
   --danger-subtle: #e0505e29;
 }
 
-@theme {
-  /* Desktop layout from 768 px; below it the mobile frames apply (research R4). */
-  --breakpoint-desk: 768px;
-}
+/* Desktop layout from 768 px (`md`); below it the mobile frames apply (research R4). */
 
 @theme inline {
   --font-sans: "Inter Variable", sans-serif;
@@ -93,6 +88,13 @@
   ::before,
   ::after {
     border-color: var(--border-color);
+  }
+
+  /* Keyboard focus is always a 2 px primary line (FR-011). Controls that draw their own ring
+     remove the outline with a utility, which wins over this layer. */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 
   body {

@@ -45,3 +45,6 @@ Only these may remain. Anything new needs your approval.
    in a program; the app's empty card is as wide as the other cards. Approved 2026-12-19.
 10. On mobile the set table keeps Notes at least 240 px wide and scrolls sideways, so its rows are
     wider than the 760 px drawn (984 px, 1056 px while editing). Approved 2026-12-19.
+11. Where the set table has no drag grip (trainee, view-and-copy and viewing), the "Set" header
+    starts at the left with the set numbers, not indented as drawn. Design owner's change,
+    2026-12-20.

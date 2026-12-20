@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Page } from "playwright-core";
+import { auditKeyboard, auditWidths } from "./audit";
 import { scenes, surfaces, type Ctx } from "./capture";
 import type { Spec, Targets } from "./design";
 import { compare, measure, type Difference, type Probe } from "./measure";
@@ -269,6 +270,47 @@ async function undrawn(browser: Browser, ctx: Ctx) {
   }
 }
 
+// ---- Widths and keyboard ----
+
+/** Runs audit.ts over every screen the frames and the undrawn surfaces reach. */
+async function audit(browser: Browser, ctx: Ctx) {
+  const widths: Section = { name: "Widths 390 to 1920 (SC-005)", diffs: [] };
+  const keyboard: Section = { name: "Keyboard (FR-011)", diffs: [] };
+  sections.push(widths, keyboard);
+  const newcomer = await session(browser, BASE, "newcomer@example.com");
+  const screens = [
+    ...scenes(ctx)
+      .filter((s) => !s.frame.endsWith("-mobile"))
+      .map((s) => ({ name: s.frame, who: s.who as string, act: s.steps[0]!.act })),
+    ...surfaces(ctx),
+  ];
+  for (const screen of screens) {
+    const context =
+      screen.who === "anonymous"
+        ? await browser.newContext({ baseURL: BASE })
+        : { coach: ctx.coach, trainee: ctx.trainee, newcomer }[screen.who as "coach"].context;
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const add = (section: Section, problems: string[]) => {
+      for (const actual of new Set(problems)) section.diffs.push({ slot: screen.name, prop: "audit", expected: "none", actual });
+    };
+    try {
+      await screen.act(page);
+      add(widths, await auditWidths(page));
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate("document.querySelectorAll('[data-audit-seen]').forEach((e) => e.removeAttribute('data-audit-seen'))");
+        add(keyboard, (await auditKeyboard(page)).map((p) => `${width} px: ${p}`));
+      }
+    } catch (e) {
+      add(widths, [`could not reach the screen: ${(e as Error).message.split("\n")[0]}`]);
+    }
+    await page.close({ runBeforeUnload: false });
+    if (screen.who === "anonymous") await context.close();
+  }
+}
+
 // ---- Report ----
 
 function report(): number {
@@ -310,7 +352,11 @@ async function main() {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   try {
     if (only !== "frames") await components(browser);
-    if (only !== "components") await undrawn(browser, await frames(browser));
+    if (only !== "components") {
+      const ctx = await frames(browser);
+      await undrawn(browser, ctx);
+      await audit(browser, ctx);
+    }
   } finally {
     await browser.close();
   }

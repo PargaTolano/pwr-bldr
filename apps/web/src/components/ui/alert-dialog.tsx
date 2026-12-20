@@ -11,10 +11,6 @@ function AlertDialog(props: React.ComponentProps<typeof AlertDialogPrimitive.Roo
   return <AlertDialogPrimitive.Root {...props} />
 }
 
-function AlertDialogTrigger(props: React.ComponentProps<typeof AlertDialogPrimitive.Trigger>) {
-  return <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />
-}
-
 function AlertDialogContent({
   className,
   width = "default",
@@ -75,26 +71,12 @@ function AlertDialogCancel({ className, ...props }: React.ComponentProps<typeof 
   )
 }
 
-function AlertDialogAction({
-  className,
-  variant = "primary",
-  ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Action> & Pick<React.ComponentProps<typeof Button>, "variant">) {
-  return (
-    <Button variant={variant} asChild>
-      <AlertDialogPrimitive.Action data-slot="alert-dialog-action" className={className} {...props} />
-    </Button>
-  )
-}
-
 export {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 }
