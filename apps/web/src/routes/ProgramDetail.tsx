@@ -39,15 +39,19 @@ export function ProgramDetail() {
 
 function ProgramPage({ id }: { id: string }) {
   const query = useProgram(id);
-  if (query.isPending) return <p>Loading…</p>;
+  if (query.isPending) return <p className="text-body text-text-muted">Loading…</p>;
   if (query.data) return <Editor saved={query.data} reload={() => query.refetch()} />;
   const notFound = query.error instanceof ApiError && query.error.status === 404;
   return (
-    <div className="space-y-2">
-      <p role="alert">{notFound ? NO_ACCESS : friendlyMessage(query.error, "load the program")}</p>
-      <Link className="underline" to="/programs">
-        Back to programs
-      </Link>
+    <div className="flex flex-col items-start gap-2">
+      <p role="alert" className="text-body text-danger">
+        {notFound ? NO_ACCESS : friendlyMessage(query.error, "load the program")}
+      </p>
+      <Button variant="ghost" asChild>
+        <Link to="/programs">
+          Back to programs
+        </Link>
+      </Button>
     </div>
   );
 }
@@ -153,8 +157,10 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
           role="status"
           className="sticky top-0 z-20 flex items-center gap-2 rounded-md border border-warning bg-warning-subtle px-4 py-3 text-body text-warning backdrop-blur"
         >
-          <Icon.TriangleAlert />
-          {trainee}&apos;s account has been deleted. You can still view this copy of their program.
+          <Icon.TriangleAlert className="shrink-0" />
+          <span className="min-w-0 wrap-anywhere">
+            {trainee}&apos;s account has been deleted. You can still view this copy of their program.
+          </span>
         </div>
       )}
       <ProgramHeader

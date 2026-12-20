@@ -27,7 +27,7 @@ export function AddBlockDialog({ onClose, onAdd }: Props) {
     <Modal
       open
       onClose={onClose}
-      title="Add new block"
+      title="Add block"
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -42,7 +42,7 @@ export function AddBlockDialog({ onClose, onAdd }: Props) {
       <form
         id={formId}
         noValidate
-        className="space-y-4"
+        className="flex flex-col gap-4"
         onSubmit={form.handleSubmit(({ title, description }) => {
           onAdd(title, description ?? undefined);
           onClose();

@@ -175,11 +175,11 @@ fits and its footer stays reachable.
 **Independent Test**: Each surface checked on screen at 1440 and 390 px; a token audit finds no
 colour or type style outside the Design System.
 
-- [ ] T058 [P] [US5] `apps/web/src/components/AuthForm.tsx`, `apps/web/src/routes/Login.tsx`, `apps/web/src/routes/Signup.tsx`: centred 400 px card (surface, border, radius 12, padding 24, gap 16) under the Top bar brand; Heading 2 title; Text fields; full-width Primary submit; Body small muted switch link in primary
-- [ ] T059 [P] [US5] `apps/web/src/components/ShareDialog.tsx`, `AddBlockDialog.tsx`, `AddDayDialog.tsx`, `ColumnDialog.tsx`, `ReauthDialog.tsx`, `ConfirmDialog.tsx`, `UnsavedChangesGuard.tsx`: shared dialog layout (T022) and fields only; confirmations use Danger for destructive confirm buttons
-- [ ] T060 [P] [US5] Empty, loading and error states in `apps/web/src/routes/ProgramList.tsx` and `apps/web/src/routes/ProgramDetail.tsx`, toasts in `apps/web/src/components/ui/sonner.tsx`, and the R-13 notice: shared tokens and type styles only
-- [ ] T061 [US5] Add `apps/web/tests/tokens.test.ts` that scans `apps/web/src/**/*.tsx` and fails on any hex/rgb colour literal, arbitrary colour class (`bg-[#…]`, `text-[#…]`) or font size outside the text-style utilities (SC-003)
-- [ ] T062 [US5] Extend `apps/web/tests/visual/capture.mjs` to also screenshot every undrawn surface at both widths into `frames/undrawn/`, and review them by eye against the shared components
+- [X] T058 [P] [US5] `apps/web/src/components/AuthForm.tsx`, `apps/web/src/routes/Login.tsx`, `apps/web/src/routes/Signup.tsx`: centred 400 px card (surface, border, radius 12, padding 24, gap 16) under the Top bar brand; Heading 2 title; Text fields; full-width Primary submit; Body small muted switch link in primary
+- [X] T059 [P] [US5] `apps/web/src/components/ShareDialog.tsx`, `AddBlockDialog.tsx`, `AddDayDialog.tsx`, `ColumnDialog.tsx`, `ReauthDialog.tsx`, `ConfirmDialog.tsx`, `UnsavedChangesGuard.tsx`: shared dialog layout (T022) and fields only; confirmations use Danger for destructive confirm buttons
+- [X] T060 [P] [US5] Empty, loading and error states in `apps/web/src/routes/ProgramList.tsx` and `apps/web/src/routes/ProgramDetail.tsx`, toasts in `apps/web/src/components/ui/sonner.tsx`, and the R-13 notice: shared tokens and type styles only
+- [X] T061 [US5] Add `apps/web/tests/tokens.test.ts` that scans `apps/web/src/**/*.tsx` and fails on any hex/rgb colour literal, arbitrary colour class (`bg-[#…]`, `text-[#…]`) or font size outside the text-style utilities (SC-003)
+- [X] T062 [US5] Extend `apps/web/tests/visual/capture.mjs` to also screenshot every undrawn surface at both widths into `frames/undrawn/`, and review them by eye against the shared components
 
 **Checkpoint**: Nothing looks out of place.
 

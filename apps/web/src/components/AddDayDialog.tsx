@@ -56,7 +56,7 @@ export function AddDayDialog({ days, useWeekdays, onClose, onAdd }: Props) {
     >
       <Field label="Type">
         {(props) => (
-          <NativeSelect {...props} value={dayType} onChange={(e) => setDayType(e.target.value as DayType)}>
+          <NativeSelect {...props} className="w-full" value={dayType} onChange={(e) => setDayType(e.target.value as DayType)}>
             <option value="TRAINING">Training day</option>
             <option value="REST">Rest day</option>
           </NativeSelect>
@@ -67,6 +67,7 @@ export function AddDayDialog({ days, useWeekdays, onClose, onAdd }: Props) {
           {(props) => (
             <NativeSelect
               {...props}
+              className="w-full"
               value={weekday ?? ""}
               onChange={(e) => setWeekday(e.target.value as Weekday)}
             >

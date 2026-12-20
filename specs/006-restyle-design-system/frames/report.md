@@ -1,6 +1,6 @@
 # Visual check report
 
-Generated 2026-12-19T17:33:13.103Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
+Generated 2026-12-20T02:08:28.679Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
 Targets: `apps/web/tests/visual/targets.json`. Accepted differences: `apps/web/tests/visual/accepted.json`.
 
 | Section | Differences | Accepted | Status |

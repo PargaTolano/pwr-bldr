@@ -10,6 +10,8 @@ Compares the running app with the design file `pwr-bldr-ux.figcraft` (repo root)
 - `seed.ts`: the data drawn in the frames, created through the API.
 - `capture.ts`: how to reach each drawn screen and state.
 - `measure.ts`: reads boxes and computed styles and compares them (1 px geometry, exact colour and type).
+- Surfaces with no frame (`surfaces` in `capture.ts`) are only screenshotted, into
+  `frames/undrawn/`, and reviewed by eye.
 - `accepted.json`: the only differences allowed (contracts/ui.md).
 - `run.ts`: runs everything and writes `specs/006-restyle-design-system/frames/report.md`.
 

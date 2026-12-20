@@ -267,3 +267,129 @@ function programScenes(ctx: Ctx): Scene[] {
 export function scenes(ctx: Ctx): Scene[] {
   return [...listScenes(), ...programScenes(ctx)];
 }
+
+// ---- Surfaces with no frame (T062): screenshots only, reviewed by eye. ----
+
+export interface Surface {
+  name: string;
+  who: "coach" | "anonymous" | "newcomer";
+  act: (page: Page) => Promise<void>;
+}
+
+const answer = (page: Page, url: RegExp, method: string, status: number) =>
+  page.route(url, (route) =>
+    route.request().method() === method ? route.fulfill({ status, json: {} }) : route.fallback(),
+  );
+
+export function surfaces(ctx: Ctx): Surface[] {
+  const program = `/programs/${ctx.seeded.owned}`;
+  const content = /\/api\/programs\/[^/]+\/content$/;
+  const oneProgram = /\/api\/programs\/[^/]+$/;
+  const list = /\/api\/programs$/;
+  const click = async (p: Page, name: string) => {
+    await p.getByRole("button", { name, exact: true }).first().click();
+    await settle(p);
+  };
+  const coach = (name: string, act: Surface["act"]): Surface => ({ name, who: "coach", act });
+  const editing = async (p: Page) => {
+    await open(p, program, "Week 1");
+    await edit(p);
+  };
+  const columns = async (p: Page) => {
+    await editing(p);
+    await p.getByRole("button", { name: "Table columns" }).first().focus();
+    await p.keyboard.press("Enter");
+    await settle(p);
+  };
+  const auth = (name: string, path: string, submit?: string): Surface => ({
+    name,
+    who: "anonymous",
+    act: async (p) => {
+      await p.goto(path);
+      await p.locator('[data-slot="form-card"]').waitFor();
+      if (submit) await p.getByRole("button", { name: submit }).click();
+      await settle(p);
+    },
+  });
+  const save = async (p: Page, status: number) => {
+    await answer(p, content, "PUT", status);
+    await editing(p);
+    await click(p, "Save changes");
+  };
+
+  return [
+    auth("login", "/login"),
+    auth("login-errors", "/login", "Log in"),
+    auth("signup", "/signup"),
+    { name: "list-empty", who: "newcomer", act: (p) => open(p, "/programs", "No programs yet. Create your first one.") },
+    coach("list-loading", async (p) => {
+      await p.route(list, () => {}); // never answered
+      await open(p, "/programs", "Loading…");
+    }),
+    coach("list-error", async (p) => {
+      await answer(p, list, "GET", 500);
+      await p.goto("/programs");
+      await p.getByRole("alert").waitFor();
+    }),
+    coach("program-loading", async (p) => {
+      await p.route(oneProgram, () => {});
+      await open(p, program, "Loading…");
+    }),
+    coach("program-error", async (p) => {
+      await answer(p, oneProgram, "GET", 404);
+      await open(p, program, "Back to programs");
+    }),
+    coach("trainee-deleted-notice", async (p) => {
+      await p.route(oneProgram, async (route) => {
+        const response = await route.fetch();
+        const body = (await response.json()) as { access: object };
+        const access = { ...body.access, traineeDeleted: true, trainee: ctx.trainee.email };
+        await route.fulfill({ response, json: { ...body, access } });
+      });
+      await open(p, program, "Week 1");
+    }),
+    coach("share-dialog", async (p) => {
+      await open(p, program, "Week 1");
+      await click(p, "Share");
+      await p.getByRole("button", { name: /^Revoke / }).first().waitFor();
+    }),
+    coach("confirm-revoke", async (p) => {
+      await open(p, program, "Week 1");
+      await click(p, "Share");
+      await p.getByRole("button", { name: /^Revoke / }).first().click();
+      await settle(p);
+    }),
+    coach("confirm-delete", async (p) => {
+      await open(p, "/programs", "UL UFB");
+      await click(p, "Delete UL UFB");
+    }),
+    coach("add-block-dialog", async (p) => {
+      await editing(p);
+      await click(p, "Add block");
+    }),
+    coach("add-day-dialog", async (p) => {
+      await editing(p);
+      await click(p, "Add day");
+    }),
+    coach("column-add-dialog", async (p) => {
+      await columns(p);
+      await click(p, "Add column");
+    }),
+    coach("column-edit-dialog", async (p) => {
+      await columns(p);
+      await click(p, "Rename column Reps");
+    }),
+    coach("unsaved-changes", async (p) => {
+      await editing(p);
+      await p.getByLabel("Program name").fill("UL UFB (edited)");
+      await p.getByRole("link", { name: "Programs" }).click();
+      await settle(p);
+    }),
+    coach("reauth-dialog", (p) => save(p, 401)),
+    coach("toast-error", async (p) => {
+      await save(p, 500);
+      await p.locator("[data-sonner-toast]").waitFor();
+      await p.waitForTimeout(800); // until it has slid in
+    }),
+  ];
+}

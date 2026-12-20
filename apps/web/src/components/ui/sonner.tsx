@@ -9,7 +9,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme="dark"
-      className="toaster group"
+      className="toaster group !font-sans"
       icons={{
         success: <Icon.CircleCheck className="text-primary" />,
         info: <Icon.Info className="text-info" />,
@@ -18,7 +18,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         loading: <Icon.Loader2 className="animate-spin" />,
       }}
       toastOptions={{
-        classNames: { toast: "!text-body !shadow-menu", description: "!text-body-sm !text-text-muted" },
+        classNames: { toast: "!text-body !shadow-menu", title: "!text-body", description: "!text-body-sm !text-text-muted" },
       }}
       style={
         {

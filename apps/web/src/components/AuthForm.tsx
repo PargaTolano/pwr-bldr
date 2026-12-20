@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginInput, registerInput } from "@pwr-bldr/shared";
+import { type ReactNode, useId } from "react";
 import { useForm } from "react-hook-form";
 import { useLogin, useRegister } from "../api/auth";
 import { friendlyMessage } from "../lib/errorMessages";
@@ -7,7 +8,15 @@ import { Button } from "./ui/button";
 import { Field } from "./Field";
 import { Input } from "./ui/input";
 
-export function AuthForm({ mode, onSuccess }: { mode: "login" | "signup"; onSuccess?: () => void }) {
+interface Props {
+  mode: "login" | "signup";
+  onSuccess?: () => void;
+  /** Places the submit button apart from the fields, such as in a dialog footer. */
+  layout?: (form: ReactNode, submit: ReactNode) => ReactNode;
+}
+
+export function AuthForm({ mode, onSuccess, layout }: Props) {
+  const formId = useId();
   const login = useLogin();
   const register = useRegister();
   const submit = mode === "login" ? login : register;
@@ -18,10 +27,16 @@ export function AuthForm({ mode, onSuccess }: { mode: "login" | "signup"; onSucc
   });
   const { errors } = form.formState;
 
-  return (
+  const button = (
+    <Button type="submit" form={formId} className={layout ? undefined : "w-full"} disabled={submit.isPending}>
+      {mode === "login" ? "Log in" : "Sign up"}
+    </Button>
+  );
+  const fields = (
     <form
+      id={formId}
       noValidate
-      className="space-y-4"
+      className="flex flex-col gap-4"
       onSubmit={form.handleSubmit((values) => submit.mutate(values, { onSuccess }))}
     >
       <Field label="Email" error={errors.email?.message}>
@@ -44,9 +59,8 @@ export function AuthForm({ mode, onSuccess }: { mode: "login" | "signup"; onSucc
           {friendlyMessage(submit.error, action)}
         </p>
       )}
-      <Button type="submit" className="w-full" disabled={submit.isPending}>
-        {mode === "login" ? "Log in" : "Sign up"}
-      </Button>
+      {!layout && button}
     </form>
   );
+  return layout ? layout(fields, button) : fields;
 }

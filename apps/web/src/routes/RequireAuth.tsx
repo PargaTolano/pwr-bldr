@@ -15,7 +15,7 @@ export function RequireAuth() {
   const [confirming, setConfirming] = useState(false);
 
   if (me.isPending) return <p className="p-8 text-body text-text-muted">Loading…</p>;
-  if (me.isError) return <p className="p-8 text-body text-text-muted">{UNEXPECTED}</p>;
+  if (me.isError) return <p role="alert" className="p-8 text-body text-danger">{UNEXPECTED}</p>;
   if (!me.data) return <Navigate to="/login" replace />;
 
   const logOut = () => {

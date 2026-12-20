@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Page } from "playwright-core";
-import { scenes, type Ctx } from "./capture";
+import { scenes, surfaces, type Ctx } from "./capture";
 import type { Spec, Targets } from "./design";
 import { compare, measure, type Difference, type Probe } from "./measure";
 import { COACH, TRAINEE, seed, session, shareUlUfb } from "./seed";
@@ -183,7 +183,7 @@ async function components(browser: Browser) {
 
 const slotSelector = (slot: string) => (slot === "dialog" ? '[data-slot="dialog-content"]' : `[data-slot="${slot}"]`);
 
-async function frames(browser: Browser) {
+async function frames(browser: Browser): Promise<Ctx> {
   const coach = await session(browser, BASE, COACH);
   const trainee = await session(browser, BASE, TRAINEE);
   // Frames are measured at device scale 2 for the same reason as the gallery (see components).
@@ -236,6 +236,37 @@ async function frames(browser: Browser) {
     }
     await page.close({ runBeforeUnload: false });
   }
+  return ctx;
+}
+
+// ---- Surfaces with no frame ----
+
+/** Screenshots every undrawn surface at both widths, for review by eye (FR-013). */
+async function undrawn(browser: Browser, ctx: Ctx) {
+  const newcomer = await session(browser, BASE, "newcomer@example.com");
+  const dir = join(OUT, "undrawn");
+  mkdirSync(dir, { recursive: true });
+  for (const surface of surfaces(ctx)) {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      const name = `${surface.name}.${viewport.width}`;
+      const context =
+        surface.who === "anonymous"
+          ? await browser.newContext({ baseURL: BASE })
+          : (surface.who === "coach" ? ctx.coach : newcomer).context;
+      const page = await context.newPage();
+      page.setDefaultTimeout(8000);
+      await page.setViewportSize(viewport);
+      try {
+        await surface.act(page);
+        await page.evaluate("document.fonts.ready");
+        await page.screenshot({ path: join(dir, `${name}.app.png`) });
+      } catch (e) {
+        sections.push({ name: `undrawn/${name}`, diffs: [], error: (e as Error).message.split("\n")[0] });
+      }
+      await page.close({ runBeforeUnload: false });
+      if (surface.who === "anonymous") await context.close();
+    }
+  }
 }
 
 // ---- Report ----
@@ -279,7 +310,7 @@ async function main() {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   try {
     if (only !== "frames") await components(browser);
-    if (only !== "components") await frames(browser);
+    if (only !== "components") await undrawn(browser, await frames(browser));
   } finally {
     await browser.close();
   }

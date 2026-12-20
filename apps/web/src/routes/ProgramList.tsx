@@ -167,10 +167,10 @@ export function ProgramList() {
           </div>
 
           {inFilter.length === 0 && (
-            <p className="rounded-lg border border-dashed border-border-color p-8 text-center text-text-muted">{EMPTY[tab]}</p>
+            <p className="rounded-lg border border-dashed border-border-color p-8 text-center text-body text-text-muted">{EMPTY[tab]}</p>
           )}
           {inFilter.length > 0 && sorted.length === 0 && (
-            <p className="p-8 text-center text-text-muted">No programs match ‘{term.trim()}’.</p>
+            <p className="p-8 text-center text-body text-text-muted">No programs match ‘{term.trim()}’.</p>
           )}
 
           {sorted.length > 0 && (

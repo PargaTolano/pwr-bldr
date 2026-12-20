@@ -89,13 +89,13 @@ export function ColumnDialog({ block, column, onClose, onSubmit }: Props) {
         </>
       }
     >
-      <form id={formId} noValidate className="space-y-4" onSubmit={submit}>
+      <form id={formId} noValidate className="flex flex-col gap-4" onSubmit={submit}>
         <Field label="Column name" error={form.formState.errors.name?.message}>
           {(props) => <Input {...props} {...form.register("name")} />}
         </Field>
         <Field label="Data type">
           {(props) => (
-            <NativeSelect {...props} {...form.register("type")}>
+            <NativeSelect {...props} className="w-full" {...form.register("type")}>
               {types.map((option) => (
                 <option key={option} value={option}>
                   {COLUMN_TYPE_NAMES[option]}
