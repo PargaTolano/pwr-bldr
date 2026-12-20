@@ -136,5 +136,19 @@
     "section": "program-*-mobile",
     "slot": "failure-reason",
     "prop": "width"
+  },
+  {
+    "id": 6,
+    "reason": "The exercise details come from the catalogue (two images, other instructions) and the Tip box is not built (difference 2): the dialog and its body are shorter than drawn.",
+    "section": "dialog-exercise-details",
+    "slot": "dialog*",
+    "prop": "height"
+  },
+  {
+    "id": 6,
+    "reason": "The frame draws image placeholders with an icon; the app shows the exercise's real images, and the icon only when one fails.",
+    "section": "dialog-exercise-details",
+    "slot": "dialog-body",
+    "prop": "icon"
   }
 ]

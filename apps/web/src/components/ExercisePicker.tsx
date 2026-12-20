@@ -3,6 +3,7 @@ import { useExerciseSearch } from "../api/exercises";
 import { friendlyMessage } from "../lib/errorMessages";
 import { CreateExerciseDialog } from "./CreateExerciseDialog";
 import { ExerciseDetailDialog } from "./ExerciseDetailDialog";
+import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -33,31 +34,45 @@ export function ExercisePicker({ taken, takenNote = "already in this block", onC
       open
       onClose={onClose}
       title="Choose exercise"
+      classNames={{ header: "pb-3", body: "max-h-[388px] gap-0 px-4 pb-2", footer: "gap-3 rounded-none" }}
+      subheader={
+        <div className="shrink-0 px-6 pb-3">
+          <SearchField
+            data-autofocus
+            aria-label="Search exercises"
+            placeholder="Search exercises"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </div>
+      }
       footer={
         <>
-          <p className="mr-auto text-body-sm text-text-muted">Can&apos;t find it? Add your own.</p>
+          <p className="min-w-0 flex-1 text-body-sm text-text-muted">Can&apos;t find it? Add your own.</p>
           <Button variant="secondary" onClick={() => setCreating(true)}>
+            <Icon.Plus />
             Create exercise
           </Button>
         </>
       }
     >
-      <SearchField
-        autoFocus
-        aria-label="Search exercises"
-        placeholder="Search exercises"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
-      {results.isError && <p role="alert">{friendlyMessage(results.error, "search exercises")}</p>}
-      {results.data?.length === 0 && <p className="text-text-muted">No exercises found</p>}
-      <ul className="max-h-72 shrink-0 overflow-y-auto">
+      {results.isError && (
+        <p role="alert" className="px-2 text-body text-danger">
+          {friendlyMessage(results.error, "search exercises")}
+        </p>
+      )}
+      {results.data?.length === 0 && <p className="px-2 text-body text-text-muted">No exercises found</p>}
+      <ul className="flex flex-col gap-1">
         {results.data?.map((exercise) => (
-          <li key={exercise.id} className="flex items-center gap-1">
+          <li
+            key={exercise.id}
+            data-slot="exercise-option"
+            className="group flex h-11 shrink-0 items-center gap-2 rounded-md pr-2 pl-3 hover:bg-surface-raised"
+          >
             <button
               type="button"
               disabled={taken.has(exercise.id)}
-              className="flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left text-body hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-40 [@media(pointer:coarse)]:min-h-11"
+              className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-md text-left text-body text-text outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-40"
               onClick={() => {
                 onPick(exercise.id, exercise.name);
                 onClose();
@@ -66,13 +81,18 @@ export function ExercisePicker({ taken, takenNote = "already in this block", onC
               <span className="truncate" title={exercise.name}>
                 {exercise.name}
               </span>{" "}
-              <Badge>{exercise.equipment ?? "no equipment"}</Badge>{" "}
-              {exercise.custom && <Badge>Custom</Badge>}
-              {taken.has(exercise.id) && <span className="text-body-sm">{` (${takenNote})`}</span>}
+              <Badge className="group-hover:bg-surface">{exercise.equipment ?? "no equipment"}</Badge>{" "}
+              {exercise.custom && <Badge className="group-hover:bg-surface">Custom</Badge>}
+              {taken.has(exercise.id) && <span className="truncate text-body-sm">{` (${takenNote})`}</span>}
             </button>
-            <Button variant="ghost" aria-label={`Details of ${exercise.name}`} onClick={() => setDetails(exercise.id)}>
+            <button
+              type="button"
+              aria-label={`Details of ${exercise.name}`}
+              className="relative shrink-0 rounded-sm text-label text-text-muted outline-none group-hover:text-primary hover:text-primary focus-visible:text-primary focus-visible:ring-2 focus-visible:ring-focus [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-x-2 [@media(pointer:coarse)]:after:-inset-y-3.5 [@media(pointer:coarse)]:after:content-['']"
+              onClick={() => setDetails(exercise.id)}
+            >
               Details
-            </Button>
+            </button>
           </li>
         ))}
       </ul>

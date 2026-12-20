@@ -4,6 +4,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   CircleCheck,
   CircleSmall,
   Columns2,
@@ -36,6 +37,7 @@ function wrap(Base: React.ComponentType<LucideProps>) {
 export const Icon = {
   ChevronDown: wrap(ChevronDown),
   ChevronRight: wrap(ChevronRight),
+  ChevronUp: wrap(ChevronUp),
   Plus: wrap(Plus),
   X: wrap(X),
   Check: wrap(Check),

@@ -1,6 +1,6 @@
 # Visual check report
 
-Generated 2026-12-19T16:50:45.829Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
+Generated 2026-12-19T17:33:13.103Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
 Targets: `apps/web/tests/visual/targets.json`. Accepted differences: `apps/web/tests/visual/accepted.json`.
 
 | Section | Differences | Accepted | Status |
@@ -8,15 +8,15 @@ Targets: `apps/web/tests/visual/targets.json`. Accepted differences: `apps/web/t
 | Design System | 0 | 3 | ✓ |
 | program-list | 0 | 1 | ✓ |
 | program-list-mobile | 0 | 0 | ✓ |
-| dialog-new-program | 10 | 0 | ✗ |
-| dialog-new-program-units-open | 10 | 0 | ✗ |
-| dialog-new-program-day-labels-open | 10 | 0 | ✗ |
+| dialog-new-program | 0 | 0 | ✓ |
+| dialog-new-program-units-open | 0 | 0 | ✓ |
+| dialog-new-program-day-labels-open | 0 | 0 | ✓ |
 | program-editor | 0 | 19 | ✓ |
 | program-editor-mobile | 0 | 3 | ✓ |
 | exercise-empty | 0 | 4 | ✓ |
-| dialog-choose-exercise | 9 | 0 | ✗ |
-| dialog-create-exercise | 13 | 0 | ✗ |
-| dialog-exercise-details | 7 | 0 | ✗ |
+| dialog-choose-exercise | 0 | 0 | ✓ |
+| dialog-create-exercise | 0 | 0 | ✓ |
+| dialog-exercise-details | 0 | 3 | ✓ |
 | program-trainee | 0 | 0 | ✓ |
 | program-trainee-mobile | 0 | 22 | ✓ |
 | program-view-copy | 0 | 0 | ✓ |
@@ -50,52 +50,19 @@ No differences.
 
 Screenshot: `dialog-new-program.app.png`
 
-| Slot | Property | Design | App | Accepted |
-|---|---|---|---|---|
-| dialog | width | 540 | 560 |  |
-| dialog | height | 307 | 367 |  |
-| dialog-header | width | 538 | 558 |  |
-| dialog-header | height | 80 | 64 |  |
-| dialog-body | y | 81 | 65 |  |
-| dialog-body | width | 538 | 558 |  |
-| dialog-body | height | 160 | 236 |  |
-| dialog-footer | y | 242 | 302 |  |
-| dialog-footer | width | 538 | 558 |  |
-| dialog-footer | icon | {"size":16,"color":"#06080a"} | none |  |
+No differences.
 
 ## dialog-new-program-units-open
 
 Screenshot: `dialog-new-program-units-open.app.png`
 
-| Slot | Property | Design | App | Accepted |
-|---|---|---|---|---|
-| dialog | width | 540 | 560 |  |
-| dialog | height | 307 | 367 |  |
-| dialog-header | width | 538 | 558 |  |
-| dialog-header | height | 80 | 64 |  |
-| dialog-body | y | 81 | 65 |  |
-| dialog-body | width | 538 | 558 |  |
-| dialog-body | height | 160 | 236 |  |
-| dialog-footer | y | 242 | 302 |  |
-| dialog-footer | width | 538 | 558 |  |
-| dialog-footer | icon | {"size":16,"color":"#06080a"} | none |  |
+No differences.
 
 ## dialog-new-program-day-labels-open
 
 Screenshot: `dialog-new-program-day-labels-open.app.png`
 
-| Slot | Property | Design | App | Accepted |
-|---|---|---|---|---|
-| dialog | width | 540 | 560 |  |
-| dialog | height | 307 | 367 |  |
-| dialog-header | width | 538 | 558 |  |
-| dialog-header | height | 80 | 64 |  |
-| dialog-body | y | 81 | 65 |  |
-| dialog-body | width | 538 | 558 |  |
-| dialog-body | height | 160 | 236 |  |
-| dialog-footer | y | 242 | 302 |  |
-| dialog-footer | width | 538 | 558 |  |
-| dialog-footer | icon | {"size":16,"color":"#06080a"} | none |  |
+No differences.
 
 ## program-editor
 
@@ -148,37 +115,13 @@ Screenshot: `exercise-empty.app.png`
 
 Screenshot: `dialog-choose-exercise.app.png`
 
-| Slot | Property | Design | App | Accepted |
-|---|---|---|---|---|
-| dialog | height | 567 | 499 |  |
-| dialog-header | height | 60 | 64 |  |
-| dialog-header | padding | [20,16,12,24] | [20,16,16,24] |  |
-| dialog-footer | y | 502 | 434 |  |
-| dialog-footer | gap | 12 | 8 |  |
-| dialog-footer | radius | [0,0,0,0] | [0,0,11,11] |  |
-| dialog-footer | icon | {"size":16,"color":"#f4f5f7"} | none |  |
-| search-field | y | 61 | 65 |  |
-| exercise-option | present | yes | missing |  |
+No differences.
 
 ## dialog-create-exercise
 
 Screenshot: `dialog-create-exercise.app.png`
 
-| Slot | Property | Design | App | Accepted |
-|---|---|---|---|---|
-| dialog | height | 1097 | 499 |  |
-| dialog-body | height | 966 | 368 |  |
-| dialog-body | gap | 20 | 16 |  |
-| dialog-body | font-size | 13 | 14 |  |
-| dialog-body | font-weight | 500 | 400 |  |
-| dialog-body | line-height | 16 | 20 |  |
-| dialog-body | text-color | #f4f5f7 | #b4bbc4 |  |
-| dialog-footer | y | 1032 | 434 |  |
-| dialog-footer | radius | [0,0,0,0] | [0,0,11,11] |  |
-| dialog-footer | font-size | 13 | 12 |  |
-| dialog-footer | font-weight | 500 | 400 |  |
-| dialog-footer | text-color | #0fbf9b | #b4bbc4 |  |
-| dialog-footer | icon | {"size":16,"color":"#06080a"} | none |  |
+No differences.
 
 ## dialog-exercise-details
 
@@ -186,13 +129,9 @@ Screenshot: `dialog-exercise-details.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| dialog | height | 694 | 666.42 |  |
-| dialog-header | height | 52 | 64 |  |
-| dialog-header | padding | [20,16,4,24] | [20,16,16,24] |  |
-| dialog-header | gap | 8 | 0 |  |
-| dialog-body | y | 93 | 65 |  |
-| dialog-body | gap | 20 | 16 |  |
-| dialog-body | icon | {"size":16,"color":"#f4f5f7"} | none |  |
+| dialog | height | 694 | 582 | #6 |
+| dialog-body | height | 600 | 488 | #6 |
+| dialog-body | icon | {"size":16,"color":"#f4f5f7"} | none | #6 |
 
 ## program-trainee
 

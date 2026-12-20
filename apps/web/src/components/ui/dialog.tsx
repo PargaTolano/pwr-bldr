@@ -17,11 +17,11 @@ export const dialogShell = {
     "fixed inset-0 z-50 bg-background/70 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
   content:
     "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-border-color bg-surface text-text shadow-menu outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[width=default]:max-w-[560px] data-[width=narrow]:max-w-[540px]",
-  header: "flex shrink-0 items-start pt-5 pr-4 pb-4 pl-6",
+  header: "flex shrink-0 items-center pt-5 pr-4 pb-4 pl-6",
   titles: "flex min-w-0 flex-1 flex-col gap-1",
   title: "text-h3 text-text",
   description: "text-body-sm text-text-muted",
-  body: "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6",
+  body: "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6 *:shrink-0",
   divider: "h-px shrink-0 bg-border-color",
   footer: "flex shrink-0 items-center justify-end gap-2 rounded-b-[11px] bg-surface-sunken px-6 py-4",
 }

@@ -49,6 +49,8 @@ async function edit(page: Page) {
 }
 
 const dialogOrigin = '[data-slot="dialog-content"]';
+/** Create exercise opens over the exercise picker, so it is picked out by its muscle chips. */
+const createDialog = '[data-slot="dialog-content"]:has([data-slot="chip"])';
 
 /**
  * The program frames draw Week 1 open with only its first exercise open: the other exercises of
@@ -86,7 +88,9 @@ function listScenes(): Scene[] {
           await open(p, "/programs", "UL UFB");
           await p.getByRole("button", { name: "New program" }).first().click();
           await p.getByRole("dialog").waitFor();
-          if (field) await p.getByRole("dialog").getByLabel(field).focus();
+          // The frames show "UL UFB" typed, then the Name field focused or one of the lists open.
+          await p.getByRole("dialog").getByLabel("Name").fill("UL UFB");
+          if (field) await p.getByRole("dialog").getByLabel(field).click();
           await settle(p);
         },
       },
@@ -193,6 +197,8 @@ function programScenes(ctx: Ctx): Scene[] {
             await p.getByRole("button", { name: /add exercise/i }).first().click();
             await p.getByRole("button", { name: /choose exercise/i }).first().click();
             await p.getByRole("dialog").waitFor();
+            // The frame draws the fourth option hovered.
+            await p.locator('[data-slot="exercise-option"]').nth(3).hover();
             await settle(p);
           },
         },
@@ -204,13 +210,32 @@ function programScenes(ctx: Ctx): Scene[] {
       afterShare: true,
       steps: [
         {
-          origin: dialogOrigin,
+          origin: createDialog,
+          within: createDialog,
           act: async (p) => {
             await open(p, owned(), "Week 1");
             await edit(p);
             await p.getByRole("button", { name: /add exercise/i }).first().click();
             await p.getByRole("button", { name: /choose exercise/i }).first().click();
             await p.getByRole("button", { name: /create exercise/i }).click();
+            // The frame draws the form filled in, with one chosen image and Name focused.
+            const form = p.getByRole("dialog", { name: "Create exercise" });
+            await form.getByLabel("Equipment").selectOption("barbell");
+            await form.getByLabel("Category").selectOption("strength");
+            for (const [group, muscles] of [
+              ["Primary muscles", ["chest", "triceps"]],
+              ["Secondary muscles", ["shoulders"]],
+            ] as const) {
+              for (const muscle of muscles) {
+                await form.getByRole("group", { name: group }).getByRole("button", { name: muscle, exact: true }).click();
+              }
+            }
+            await form.getByLabel("Images").setInputFiles({
+              name: "ce920abd-e303-4113-a919-608ccf67a2cb.jpg",
+              mimeType: "image/jpeg",
+              buffer: Buffer.alloc(184 * 1024),
+            });
+            await form.getByLabel("Name").fill("Close-Grip Floor Press");
             await settle(p);
           },
         },

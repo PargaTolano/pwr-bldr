@@ -22,8 +22,20 @@ State on 2026-12-19, after the first milestone (Phases 1–3, T001–T027). Read
 - Both list frames are clean in `frames/report.md`; the program frames stayed clean.
 - `seed.ts` now creates "UL UFB" last, so the newest-first list has the drawn row order.
 - The initial beside "You" is the viewer's own.
-- Still failing in the report: the six dialog frames (US4).
 - Widths between 390 and 1440 were not checked for the list (T063).
+
+## US4, dialogs (T053–T057, 2026-12-19)
+
+- All six dialog frames are clean in `frames/report.md`; the other frames stayed clean.
+- At 390 × 700 the four dialogs fit, with no sideways scroll and reachable footers (checked with a
+  temporary script; the visual check itself does not cover dialogs at 390 px).
+- `ui/select-menu.tsx` (Radix Select) is used by New program only, because the design draws its
+  open list. Other selects stay native.
+- A dialog field marked `data-autofocus` gets focus on open (`Modal`).
+- New accepted entries (difference 6): Exercise details is 112 px shorter (no Tip box, two
+  catalogue images, other instructions) and shows real images instead of placeholder icons.
+- The dropzone hint is the drawn text ("JPG or PNG…"); WebP and GIF are still accepted.
+- The capture uses a taller viewport for a dialog drawn taller than 900 px (Create exercise).
 
 ## Decided: pill widths (closed T027)
 

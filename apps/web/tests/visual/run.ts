@@ -202,7 +202,10 @@ async function frames(browser: Browser) {
     const who = scene.who === "coach" ? coach : trainee;
     const page = await who.context.newPage();
     page.setDefaultTimeout(8000);
-    await page.setViewportSize({ width: target.viewport[0], height: target.viewport[1] });
+    // A dialog drawn taller than the viewport is measured at its drawn size: the app would
+    // otherwise cap it and scroll its body.
+    const drawn = (target.slots.dialog as Spec | undefined)?.h ?? 0;
+    await page.setViewportSize({ width: target.viewport[0], height: Math.max(target.viewport[1], drawn + 32) });
     try {
       for (const [i, step] of scene.steps.entries()) {
         await step.act(page);
