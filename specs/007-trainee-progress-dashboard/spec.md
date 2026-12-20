@@ -461,9 +461,9 @@ the session bar, Log out, and that every program screen function still works.
   ("Sum of performed reps × weight, in tonnes").
 - Change values are shown as a difference in the metric's unit. The design file decides where a
   percentage is shown instead.
-- The constitution's Design System "Layout" section still describes a top bar with Log out. The
-  design file now draws a sidenav. Under Principle VI the file wins, and that section MUST be
-  amended before source code changes (Governance).
+- Constitution v1.4.0 (2026-12-20) amends the Design System for the sidenav: the Nav item,
+  Sidenav, Session bar and Mobile top bar components, and the sidenav layout. It replaces the
+  former top bar with Log out.
 - Feature 006 is in place. Its visual check procedure, Docker Compose setup and design target
   generation are reused.
 - R-12 is respected: analytics are shown only to the user and their coach, inside the app, with no

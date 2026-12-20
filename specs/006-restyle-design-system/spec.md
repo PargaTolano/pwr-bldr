@@ -15,6 +15,10 @@ The constitution's **Design System** section and the design file `pwr-bldr-ux.fi
 root) define how everything looks. This spec does not restate their values: it says which screens
 must match them and how matching is judged.
 
+> **Note (2026-12-20)**: Constitution v1.4.0 replaces the top bar with a sidenav, which feature
+> 007 builds. Where this spec or its frames show the top bar and its Log out button, the
+> constitution overrides them.
+
 Frames are named below as they appear in the design file. "Desktop" means 1440 px wide, "mobile"
 means 390 px wide.
 

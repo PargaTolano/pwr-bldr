@@ -36,5 +36,5 @@
   constraints, not design choices.
 - Two open points were settled from the design file instead of asking: the header's set total is
   Completed plus Attempted ("443 of 483 sets completed"), and weeks start on Monday.
-- Dependency: the constitution's Design System "Layout" section (top bar with Log out) must be
-  amended to the sidenav before source code changes.
+- Dependency resolved: constitution v1.4.0 (2026-12-20) amends the Design System for the
+  sidenav.
