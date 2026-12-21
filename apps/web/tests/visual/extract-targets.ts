@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { normColor, type BorderSpec, type DesignNode, type Spec, type Targets, type TextSpec } from "./design";
 
-const here = dirname(fileURLToPath(import.meta.url));
+export const here = dirname(fileURLToPath(import.meta.url));
 
 const WEIGHTS: Record<string, number> = { Regular: 400, Medium: 500, "Semi Bold": 600, Bold: 700 };
 
@@ -96,7 +96,7 @@ export function spec(n: DesignNode, frame?: DesignNode): Spec {
   return out;
 }
 
-function index(root: DesignNode): Map<number, DesignNode> {
+export function index(root: DesignNode): Map<number, DesignNode> {
   const m = new Map<number, DesignNode>();
   (function walk(n: DesignNode) {
     m.set(n.id, n);
@@ -285,4 +285,4 @@ function main() {
   console.log(`wrote ${out}: ${Object.keys(targets.frames).length} frames, ${Object.keys(targets.components).length} components`);
 }
 
-main();
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();

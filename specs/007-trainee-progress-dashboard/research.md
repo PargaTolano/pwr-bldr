@@ -57,8 +57,8 @@ Context, or a gap between the spec, the constitution, the code and the design fi
 
 ## R5. "Today", time zone and the fixed date in the visual check
 
-- **Decision**: The browser resolves every relative date: the quick ranges, "today", "last 7 / 14
-  days", "last 4 weeks" and the current period. It sends explicit `from`/`to` dates (or `today`
+- **Decision**: The browser resolves every relative date: the quick ranges, "today", this week (from
+  Monday), the last 14 days, the last 28 days and the current period. It sends explicit `from`/`to` dates (or `today`
   for the trainee list) plus its IANA time zone. The API groups sets into days, Monday weeks and
   months in that time zone. The API never reads its own clock for analytics.
 - **Rationale**: The spec assumes the viewer's local time. The visual check must fix the date to
@@ -119,8 +119,8 @@ Context, or a gap between the spec, the constitution, the code and the design fi
     no value.
   - **Prescribed RPE**: the planned value of the block's RPE column. RIR is not converted.
   - **Est. 1RM per set**: weight > 0 and 1–20 reps, otherwise none. A period's value is the max.
-    The card shows the last period's value, with the change from the first period with data to
-    the last ("+14.4 kg in window").
+    The card shows the best period value in the window, the one the chart highlights. Its change
+    runs from the first period with data to the last ("+14.4 kg in window").
   - **Volume load**: Σ reps × weight over sets that have both. It is shown in tonnes ("137.6 t") or
     thousand pounds ("k lb") when the display unit is lbs. Changes are percentages ("+12.1%",
     "−3.5%").
@@ -185,7 +185,7 @@ Context, or a gap between the spec, the constitution, the code and the design fi
   `timezoneId: "UTC"`.
 - **Known drawing gap**: The "Week by week" table in the frames shows 5 rows for a 12-week window,
   but FR-029 lists every period. The check compares the 5 drawn rows by order, and the 7 extra
-  rows are a proposed accepted difference pending the design owner. Hover states (tooltip on
+  rows are an accepted difference (spec clarification, 2026-12-20). Hover states (tooltip on
   "WEEK OF DEC 7") are reached with a pointer hover in `capture.ts`.
 
 ## R13. Where the code goes under the constitution's fixed module list

@@ -62,7 +62,7 @@ No open unknowns: all resolved in [research.md](research.md).
 | R-12 Aggregated data | Pass. Shown only to the trainee and their coach, inside the app; no export or share. |
 | R-13 Deleted trainee notice | Pass. Top of content on program screens and on the coach view. |
 | R-14 to R-18 | Not touched. |
-| V / R-19 Background jobs | Not applicable. No job is added; calculation is on request (research R4). |
+| V / R-19 Background jobs | Not applicable. No job is added. The stack's worker aggregation is not used yet; see Complexity Tracking. |
 | VI Design file governs UI | Pass. Screens built to the frames; the workspace switcher is not built (no spec). |
 | Design System v1.4.0 | Pass. Sidenav, Nav item, Session bar, Mobile top bar as amended; 44 px hit areas, keyboard, names. |
 | `@finegym/fitness-calc` for supported calculations | Pass. Est. 1RM reuses `estimateOneRepMax`. |
@@ -70,7 +70,13 @@ No open unknowns: all resolved in [research.md](research.md).
 | Error handling | Pass. 400 with field errors, 404 for unknown or not-coached trainee, friendly UI messages. |
 | Zero Shadow Code | Pass. No handle field, picture upload, workspaces, export or test-only API code. |
 
-Post-design re-check: unchanged, no violations. Complexity Tracking is empty.
+Post-design re-check: unchanged, no violations.
+
+## Complexity Tracking
+
+| Departure | Why needed | Simpler alternative rejected because |
+|---|---|---|
+| Technology Stack says worker jobs aggregate exercise trends; 007 calculates on request in the API | No worker app exists yet; results depend on the viewer's time zone and window, so precomputed aggregates would not match; one exercise over a year is a few thousand sets, inside SC-004's 2 s (research R4) | Adding the worker app and R-19 job keys only for this feature adds a service with no gain in correctness or speed. Revisit when the worker app is built. |
 
 ## Project Structure
 

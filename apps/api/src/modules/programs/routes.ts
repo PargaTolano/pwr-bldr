@@ -11,6 +11,7 @@ import {
   exerciseSearchQuery,
   feedbackInput,
   oneRepMaxInput,
+  progressQuery,
   saveProgramInput,
 } from "./schema";
 import * as service from "./service";
@@ -103,4 +104,13 @@ programsRouter.get("/uploads/exercises/:exerciseId/:file", async (req, res, next
   res.sendFile(file, { root, headers: { "X-Content-Type-Options": "nosniff" } }, (error) => {
     if (error) next(res.headersSent ? error : notFound());
   });
+});
+
+programsRouter.get("/progress/exercises", async (req, res) => {
+  res.json(await service.listOwnProgressExercises(userId(req)));
+});
+
+programsRouter.get("/progress", async (req, res) => {
+  const query = progressQuery.parse(req.query);
+  res.json(await service.getOwnProgress(userId(req), query));
 });

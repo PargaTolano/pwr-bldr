@@ -20,7 +20,7 @@ Expected to pass, including the new ones:
   coach scope only their programs; non-coach and other coach get 404; after coaching ends the
   sets move to the trainee (SC-007).
 - `apps/api/tests/trainees.test.ts`: counts, order, 7/14-day and 4-week rules, deleted trainee.
-- `apps/web/tests/sidenav.test.tsx`, `progress.test.tsx`, `traineeList.test.tsx`: links, highlight,
+- `apps/web/tests/sidenav.test.tsx`, `progressDashboard.test.tsx`, `traineeList.test.tsx`, `traineeProgress.test.tsx`: links, highlight,
   drawer focus, filters, invalid window, empty states, "—", mobile table columns, search.
 
 ## 2. Manual run

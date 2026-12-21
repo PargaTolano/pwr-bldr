@@ -1,0 +1,96 @@
+[
+  {
+    "id": 1,
+    "where": "Sidenav and drawer, every frame",
+    "reason": "The design draws a workspace switcher (54 px + 16 gap) above the links; the app has no workspaces, so the links start 74 px higher. Not specified (spec, Design Reference).",
+    "status": "accepted",
+    "section": "{sidenav-states,nav-drawer}",
+    "slot": "nav-links",
+    "prop": "y"
+  },
+  {
+    "id": 2,
+    "where": "Breakdown table, every dashboard frame",
+    "reason": "The design draws 5 rows; the app lists every period of the window (12 weeks: 7 more rows). FR-029, clarified 2026-12-20. The table, its box and the row y inside it differ for that reason alone.",
+    "status": "accepted",
+    "slot": "breakdown",
+    "prop": "height"
+  },
+  {
+    "id": 3,
+    "where": "Breakdown table, every dashboard frame",
+    "reason": "Same as #2: the table is taller.",
+    "status": "accepted",
+    "slot": "data-table",
+    "prop": "height"
+  },
+  {
+    "id": 4,
+    "where": "Breakdown table header, dashboard and coach view",
+    "reason": "The first row starts 8 px lower than drawn: the drawn header is shorter than the shared Data table's 40 px header row (constitution, Design System), which the app uses unchanged. Proposed to the design owner.",
+    "status": "proposed, needs design owner",
+    "slot": "data-table-row",
+    "prop": "y"
+  },
+  {
+    "id": 5,
+    "where": "Page height, every frame",
+    "reason": "Follows from #2 and from the mobile differences below. On the trainee list the design hugs its content, while the app's content column is as tall as the window.",
+    "status": "accepted",
+    "slot": "main",
+    "prop": "height"
+  },
+  {
+    "id": 6,
+    "where": "Units selector and filter chips",
+    "reason": "Hug widths: the browser sets text a pixel or so apart from the design tool's measure.",
+    "status": "accepted",
+    "maxPerTextRun": 2
+  },
+  {
+    "id": 12,
+    "where": "Units selector",
+    "reason": "Right-aligned hug: its x moves by the width difference in #6.",
+    "status": "accepted",
+    "slot": "units",
+    "prop": "x"
+  },
+  {
+    "id": 7,
+    "where": "Chart tooltip, dashboard and coach view",
+    "reason": "The tooltip opens at the top right of the plot rather than beside the bar, and its rows are 4 px apart, so it is 8 px shorter than drawn. It carries the same rows and wording.",
+    "status": "proposed, needs design owner",
+    "slot": "chart-tooltip",
+    "prop": "{x,y,height}"
+  },
+  {
+    "id": 8,
+    "where": "Mobile dashboard and coach view: header, filters, tiles",
+    "reason": "The summary line (\"36 sessions · 443 of 483 sets completed · Sep 28 – Dec 20, 2026\") wraps to two lines at 390 px and so does the delta line in a stat tile (\"+x% vs prior 12 weeks\"), so the header and tiles are taller. Everything below shifts down by the same amount. Proposed to the design owner: shorter mobile wording.",
+    "status": "proposed, needs design owner",
+    "section": "*-mobile",
+    "slot": "{page-header,units,filters,stat-tiles,chart-e1rm,chart-metric,chart-outcomes,chart-effort,breakdown,data-table,data-table-row}",
+    "prop": "{y,height}"
+  },
+  {
+    "id": 9,
+    "where": "Trainee list on mobile, row gap",
+    "reason": "Fields are 4 px apart in the app, 8 px in the design; the row height matches the design.",
+    "status": "accepted",
+    "section": "trainee-list-mobile",
+    "slot": "data-table-row",
+    "prop": "gap"
+  },
+  {
+    "id": 10,
+    "where": "Empty trainee list",
+    "reason": "The empty list (\"No trainees yet\") can only be reached by a coach with no trainees, which the app cannot show for a non-coach (they are sent to Programs); the visual check answers the list request as a coach with none. Needs a design-owner decision on who sees this state.",
+    "status": "proposed, needs design owner"
+  },
+  {
+    "id": 11,
+    "where": "Any drawn number",
+    "reason": "Some frame numbers contradict each other (for example Dec 7 sets 42 beside 42/44, and the Nov 16 top-set e1RM), so the seed cannot match all of them; the app shows the calculated value.",
+    "status": "proposed, needs design owner"
+  }
+]

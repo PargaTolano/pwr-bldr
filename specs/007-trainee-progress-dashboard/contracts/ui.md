@@ -80,5 +80,5 @@ UTC.
 | Where | Difference | Reason | Status |
 |---|---|---|---|
 | Sidenav, every frame | No workspace switcher; links move up 70 px (switcher 54 + gap 16) | Not specified (spec Design Reference) | Accepted in spec |
-| Breakdown table | Rows beyond the 5 drawn (7 more weeks in 12W) | FR-029 lists every period | Proposed, needs design owner |
+| Breakdown table | Rows beyond the 5 drawn (7 more weeks in 12W) | FR-029; clarified 2026-12-20 | Accepted in spec |
 | Any drawn number | Value differs where frame numbers contradict each other | Seed cannot satisfy all at once | Listed per number once found, needs design owner |

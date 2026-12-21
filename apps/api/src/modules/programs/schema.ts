@@ -9,6 +9,7 @@ export {
   feedbackKey,
   performedError,
   oneRepMaxInput,
+  progressQuery,
   saveProgramInput,
   weightIssues,
 } from "@pwr-bldr/shared";
@@ -22,8 +23,13 @@ export type {
   ExerciseSet,
   ExerciseSummary,
   FeedbackInput,
+  ExerciseOption,
+  Period,
+  ProgressQuery,
+  ProgressResponse,
   Program,
   ProgramContent,
   ProgramListItem,
   SaveProgramInput,
+  Summary,
 } from "@pwr-bldr/shared";

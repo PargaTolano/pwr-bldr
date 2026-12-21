@@ -28,6 +28,9 @@ which frames, and how a match is judged.
 **Drawn but not built**: the workspace switcher in the sidenav. The links move up into its place.
 This is an accepted difference in the visual check.
 
+**Built beyond the drawing**: the breakdown table lists every period in the window. The frames
+draw only 5 rows, so the extra rows are an accepted difference in the visual check.
+
 **Not drawn**: loading and error states of the new screens, and the sidenav on the existing program
 screens. They are composed only from Design System components and tokens.
 
@@ -39,6 +42,16 @@ screens. They are composed only from Design System components and tokens.
   total? → A: Sets marked Completed or Attempted in the time window, as drawn ("443 of 483 sets
   completed"). Pending sets have no date, so they are never in a window (taken from the frames).
 - Q: Which day does a week start on? → A: Monday, as drawn ("WEEK OF DEC 7" is a Monday).
+- Q: For a 12-week window, should the "Week by week" table list all 12 weeks, when the design
+  draws only 5 rows? → A: List every period in the window, newest first. The rows beyond the 5
+  drawn are an accepted difference.
+- Q: Should "trained this week" on the trainee list mean the calendar week from Monday to today,
+  or the last 7 days? → A: The calendar week: a performed set from this Monday through today.
+- Q: Should the Est. 1RM summary card show the best estimated 1RM in the window, or the one from
+  the most recent period with data? → A: The best value in the window. Its change runs from the
+  first period with data to the last.
+- Q: Should the "% done" on the trainee list count the last 28 days up to today, or the current
+  calendar week plus the 3 full weeks before it? → A: The last 28 days, including today.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -168,7 +181,7 @@ counts, filters, search and completion percentages.
 5. **Given** a search term, **When** it matches part of a handle or email, **Then** only those
    trainees are listed.
 6. **Given** an active trainee, **When** their row is shown, **Then** it shows the percentage of their
-   Completed sets out of Completed and Attempted sets in the last 4 weeks.
+   Completed sets out of Completed and Attempted sets in the last 28 days, including today.
 7. **Given** a coach with no trainees, **When** the list opens, **Then** a message explains how to
    start coaching, with a "Go to programs" button that opens the program list.
 
@@ -299,8 +312,8 @@ the session bar, Log out, and that every program screen function still works.
   one performed set of the selected exercise.
 - **FR-015**: Summary cards MUST show estimated 1RM, volume load, percentage of sets completed and
   average RPE.
-- **FR-016**: Estimated 1RM MUST show its change from the first to the last period with data inside
-  the window.
+- **FR-016**: The estimated 1RM card MUST show the best estimated 1RM in the window, the same value
+  the chart highlights. Its change MUST run from the first period with data to the last.
 - **FR-017**: Volume load and sets completed MUST show their change against the previous window of
   the same length.
 - **FR-018**: Average RPE MUST show its difference from the average prescribed RPE of the same sets.
@@ -327,8 +340,9 @@ the session bar, Log out, and that every program screen function still works.
   data to date.
 - **FR-027**: A set outcomes chart MUST show Completed and Attempted sets per period.
 - **FR-028**: An effort chart MUST compare performed RPE with prescribed RPE per period.
-- **FR-029**: A breakdown table MUST list each period, newest first, with sessions, sets completed
-  out of total, volume, change against the previous period, top set, estimated 1RM and average RPE.
+- **FR-029**: A breakdown table MUST list every period in the window, newest first, with no limit
+  on the number of rows and no "show more" control. Each row has sessions, sets completed out of
+  total, volume, change against the previous period, top set, estimated 1RM and average RPE.
 - **FR-030**: With no performed sets in the window, a message MUST be shown with a "Show all time"
   button that sets the window to All.
 
@@ -341,12 +355,13 @@ the session bar, Log out, and that every program screen function still works.
   recent first, with trainees who have never trained last.
 - **FR-033**: The header MUST show the total number of trainees and how many trained this week.
 - **FR-034**: Filters All, This week and Inactive MUST each show their count. A trainee trained
-  this week if they performed at least one set in the last 7 days. A trainee is Inactive if they
+  this week if they performed at least one set in the current calendar week, from Monday through
+  today. A trainee is Inactive if they
   performed no set in the last 14 days. Only sets in the coach's programs count.
 - **FR-035**: The user MUST be able to search trainees by part of their handle or email, case
   ignored.
 - **FR-036**: Trainees who are not Inactive MUST show the percentage of Completed sets out of
-  Completed and Attempted sets in the last 4 weeks.
+  Completed and Attempted sets in the last 28 days, including today.
 - **FR-037**: A coach with no trainees MUST see a message explaining how to start coaching, with a
   "Go to programs" button.
 
@@ -378,8 +393,9 @@ the session bar, Log out, and that every program screen function still works.
 
 **Design and visual check**
 
-- **FR-047**: The new screens MUST match the frames listed in Design Reference. The only accepted
-  difference so far is the missing workspace switcher.
+- **FR-047**: The new screens MUST match the frames listed in Design Reference. The accepted
+  differences so far are the missing workspace switcher and the breakdown table rows beyond the 5
+  drawn.
 - **FR-048**: The visual check MUST follow the procedure of feature 006: it lives in the web app's
   visual test suite and runs inside Docker Compose with its own database. It MUST be written first
   and fail before the screens are built.
@@ -416,7 +432,7 @@ the session bar, Log out, and that every program screen function still works.
 - **Time window**: From and To dates, or a quick range. It is used with the previous window of the
   same length for comparisons.
 - **Trainee (as seen by a coach)**: A person who trains on at least one program the coach coaches.
-  It has handle, email, programs, last session, status (this week, active, Inactive) and 4-week
+  It has handle, email, programs, last session, status (this week, active, Inactive) and 28-day
   completion rate.
 - **Display unit preference**: The viewer's weight and distance units, kept on their device. It is
   shared with the program screens.
@@ -449,7 +465,7 @@ the session bar, Log out, and that every program screen function still works.
   program history entry that recorded the status change (R-08). Where none exists, the set has no
   date and is left out of analytics.
 - The performed date is set by the system and cannot be edited in this feature.
-- "Today", "this week", "last 7 days", "last 14 days" and calendar days use the viewer's local
+- "Today", "this week", "last 14 days" and calendar days use the viewer's local
   time.
 - Prescribed RPE comes from the set's planned RPE value. Sets with no RPE column are left out of
   the RPE figures.

@@ -1,0 +1,78 @@
+import type { SessionUser } from "@pwr-bldr/shared";
+import { useRef, useState, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { toast } from "sonner";
+import { useLogout } from "../../api/auth";
+import { friendlyMessage } from "../../lib/errorMessages";
+import { UnsavedContext } from "../../lib/unsaved";
+import { ConfirmDialog } from "../ConfirmDialog";
+import { MobileTopBar } from "./MobileTopBar";
+import { NavDrawer } from "./NavDrawer";
+import { Sidenav } from "./Sidenav";
+
+const SECTIONS: [string, string][] = [
+  ["/progress", "Progress"],
+  ["/trainees", "Trainees"],
+  ["/programs", "Programs"],
+];
+const sectionOf = (pathname: string) => SECTIONS.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? "Programs";
+
+/**
+ * The frame of every signed-in screen (007 US7): from 768 px a sticky full-height rail beside the
+ * content, below it a top bar and a drawer. It owns the log-out flow with the unsaved-changes
+ * confirmation. The content column keeps the old main padding and width rules (research R4).
+ */
+export function AppShell({ user, children }: { user: SessionUser; children: ReactNode }) {
+  const logout = useLogout();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const unsaved = useRef(false);
+  const menu = useRef<HTMLButtonElement>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+
+  const logOut = () => {
+    setConfirming(false);
+    setDrawer(false);
+    unsaved.current = false;
+    logout.mutate(undefined, {
+      onSuccess: () => navigate("/login"),
+      onError: (error) => toast.error(friendlyMessage(error, "log out")),
+    });
+  };
+  const requestLogOut = () => (unsaved.current ? setConfirming(true) : logOut());
+
+  return (
+    <UnsavedContext.Provider value={unsaved}>
+      <div className="flex min-h-dvh flex-col md:flex-row">
+        <MobileTopBar ref={menu} section={sectionOf(pathname)} onOpen={() => setDrawer(true)} />
+        <div className="max-md:hidden md:sticky md:top-0 md:h-dvh md:shrink-0">
+          <Sidenav email={user.email} onLogOut={requestLogOut} />
+        </div>
+        <NavDrawer
+          open={drawer}
+          onOpenChange={setDrawer}
+          email={user.email}
+          onLogOut={requestLogOut}
+          returnFocus={() => menu.current?.focus()}
+        />
+        {/* Design "Main": 24/16/32 and gap 16 below 768 px; from 768 px 32 px top, 64 px bottom,
+            gap 24, and content capped at 1176 px, centred with at least 32 px each side. */}
+        <main
+          data-slot="main"
+          className="flex min-w-0 flex-1 flex-col gap-4 px-4 pt-6 pb-8 md:gap-6 md:px-6 md:pt-8 md:pb-16 [&>*]:mx-auto [&>*]:w-full [&>*]:max-w-[1176px]"
+        >
+          {children}
+        </main>
+      </div>
+      <ConfirmDialog
+        open={confirming}
+        title="Unsaved changes"
+        description="Logging out now loses the changes you have not saved."
+        confirmLabel="Log out anyway"
+        onConfirm={logOut}
+        onCancel={() => setConfirming(false)}
+      />
+    </UnsavedContext.Provider>
+  );
+}

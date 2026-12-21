@@ -14,7 +14,7 @@ export function Segmented({
 }: {
   value: string;
   onValueChange: (value: string) => void;
-  items: { value: string; label: string; count: number }[];
+  items: { value: string; label: string; count?: number }[];
   label: string;
   className?: string;
 }) {
@@ -24,9 +24,11 @@ export function Segmented({
         {items.map((item) => (
           <TabsTrigger key={item.value} value={item.value}>
             {item.label}
-            <span className="text-caption tabular-nums text-text-muted group-data-[state=active]/tab:text-primary">
-              {item.count}
-            </span>
+            {item.count !== undefined && (
+              <span className="text-caption tabular-nums text-text-muted group-data-[state=active]/tab:text-primary">
+                {item.count}
+              </span>
+            )}
           </TabsTrigger>
         ))}
       </TabsList>

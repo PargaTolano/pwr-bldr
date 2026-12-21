@@ -81,7 +81,7 @@ charts leave gaps (FR-026).
 | Field | Rule |
 |---|---|
 | `sessions`, `completed`, `performed` | over the window; `performed` = completed + attempted |
-| `e1rm`, `e1rmChange` | last period with data; change = last − first period with data |
+| `e1rm`, `e1rmChange` | best period value in the window; change = last − first period with data |
 | `volumeKg`, `volumeChange` | window total; % against previous window |
 | `completionRate`, `completionChange` | % and points against previous window |
 | `rpe`, `prescribedRpe` | means over sets having both |
@@ -99,9 +99,9 @@ charts leave gaps (FR-026).
 | `deleted` | trainee account logically deleted (R-13) |
 | `programs` | names of the coach's programs coached for this trainee |
 | `lastSessionAt` | latest `performedAt` in those programs, or null |
-| `trainedThisWeek` | a performed set in the last 7 days ending `today` |
+| `trainedThisWeek` | a performed set from the Monday of `today`'s week through `today` |
 | `inactive` | no performed set in the last 14 days (includes never) |
-| `completionRate` | last 4 weeks, Completed ÷ (Completed + Attempted); null when inactive |
+| `completionRate` | last 28 days including `today`, Completed ÷ (Completed + Attempted); null when inactive |
 
 List order: `lastSessionAt` descending, nulls last; ties by handle.
 

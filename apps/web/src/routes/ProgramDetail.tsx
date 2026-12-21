@@ -1,3 +1,4 @@
+import { TraineeDeletedNotice } from "../components/TraineeDeletedNotice";
 import { type ProgramContent } from "@pwr-bldr/shared";
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -152,17 +153,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
     <RoundedRpeContext.Provider value={roundedRpe}>
     <FeedbackContext.Provider value={draft ? null : viewFeedback}>
     <div className="flex flex-col gap-4 md:gap-6">
-      {traineeDeleted && (
-        <div
-          role="status"
-          className="sticky top-0 z-20 flex items-center gap-2 rounded-md border border-warning bg-warning-subtle px-4 py-3 text-body text-warning backdrop-blur"
-        >
-          <Icon.TriangleAlert className="shrink-0" />
-          <span className="min-w-0 wrap-anywhere">
-            {trainee}&apos;s account has been deleted. You can still view this copy of their program.
-          </span>
-        </div>
-      )}
+      {traineeDeleted && <TraineeDeletedNotice trainee={trainee ?? ""} what="this copy of their program" />}
       <ProgramHeader
         mode={draft ? "editing" : role === "TRAINEE" ? "trainee" : canEdit ? "viewer-editor" : "view-copy"}
         name={draft ? draft.name : program.name}
