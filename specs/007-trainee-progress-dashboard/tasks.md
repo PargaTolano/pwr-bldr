@@ -373,7 +373,7 @@ notice at the top, and that every program screen action still works.
 - [X] T084 Run `pnpm visual:007` and fix every geometry, colour, type, order and wording difference in the shell, progress and trainee components, until `specs/007-trainee-progress-dashboard/frames/report.md` lists only the entries in `accepted.007.json` (FR-050, SC-005)
 - [X] T085 Fix every audit finding in the 007 report: no sideways scroll, clipping or overlap from 390 to 1920 px, and every control reachable by keyboard with a name and visible focus (FR-051)
 - [X] T086 Record in `apps/web/tests/visual/accepted.007.json` any drawn number the seed cannot reach, with its reason. Mark it "proposed" until the design owner approves (FR-053)
-- [ ] T087 Hand the design owner `specs/007-trainee-progress-dashboard/frames/` (frames, app screenshots and `undrawn/`) for side-by-side review. Record their acceptance of each new screen and of each proposed difference in `frames/report.md` (SC-008)
+- [X] T087 Hand the design owner `specs/007-trainee-progress-dashboard/frames/` (frames, app screenshots and `undrawn/`) for side-by-side review. Record their acceptance of each new screen and of each proposed difference in `frames/report.md` (SC-008)
 - [X] T088 [P] Update `specs/007-trainee-progress-dashboard/quickstart.md` with the final test file names (`progressDashboard.test.tsx`, `progressRoutes.test.ts`, `traineeProgress.test.tsx`), then run its manual checks in Compose (`docker compose -f docker/docker-compose.yml up --build`)
 - [X] T089 [P] Add a note to `apps/web/tests/visual/README.md` that the 006 suite's targets still show the old top bar and must be regenerated in a later change (plan Risks, FR-054)
 

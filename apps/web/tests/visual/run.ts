@@ -5,7 +5,7 @@
 //   BASE_URL=http://web:5173 FRAMES_DIR=/out tsx tests/visual/run.ts [--only components|frames]
 //
 // In Compose this runs in the `visual` service (docker/docker-compose.visual.yml).
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Page } from "playwright-core";
@@ -488,6 +488,9 @@ function report(): number {
       body.push("");
     } else if (!s.error) body.push("No differences.", "");
   }
+  // The design owner's sign-off is written by hand, so it is copied in rather than lost on a rerun.
+  const review = join(OUT, "review.md");
+  if (f007 && existsSync(review)) body.push(readFileSync(review, "utf8").trimEnd(), "");
   writeFileSync(join(OUT, "report.md"), [...lines, ...summary, "", ...body].join("\n"));
   return open;
 }
