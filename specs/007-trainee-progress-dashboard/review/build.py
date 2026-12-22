@@ -19,7 +19,7 @@ for f in FRAMES:
     diffs = f'<table><tr><th>Slot</th><th>Property</th><th>Design</th><th>App</th><th>Accepted</th></tr>{cells}</table>' if rows else "<p>No differences</p>"
     out.append(f'<section><h2>{f}</h2><div class="pair"><figure><figcaption>Design</figcaption>{img("design/"+f+".png","Design image")}</figure>'
                f'<figure><figcaption>App</figcaption>{img("app/"+f+".app.png","App image")}</figure></div><details><summary>Differences ({len(rows)})</summary>{diffs}</details></section>')
-und = sorted({n.rsplit(".", 2)[0] for n in os.listdir(os.path.join(here, "undrawn")) if n.endswith(".png")})
+und = sorted({n.rsplit(".", 3)[0] for n in os.listdir(os.path.join(here, "undrawn")) if n.endswith(".png")})
 u = "".join(f'<div><h3>{n}</h3><div class="pair">' + img(f"undrawn/{n}.1440.app.png", "Desktop image") + img(f"undrawn/{n}.390.app.png", "Mobile image") + "</div></div>" for n in und)
 page = f'''<!doctype html><meta charset="utf-8"><title>007 side by side</title>
 <style>body{{background:#06080a;color:#f4f5f7;font:14px system-ui;margin:24px}}h2{{margin:40px 0 8px}}.pair{{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}}
