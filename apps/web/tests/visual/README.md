@@ -23,8 +23,13 @@ Run it with `pnpm visual` from the repo root (Docker Compose project `pwr-bldr-v
 
 - Target pages and frames: pages "Trainee Dashboard" (node 5546) and "Trainees" (7614), and the
   frames "Sidenav — states" (7506) and "Nav drawer · Mobile" (7465). `targets.007.json` is generated
-  from figcraft `get_node` dumps (depth 14) with `extract-targets.ts`; `targets.json` is not touched.
-- `accepted.007.json`: the three accepted or proposed differences of contracts/ui.md.
+  from figcraft `get_node` dumps (depth 14) with `extract-targets007.ts`; `targets.json` is not touched.
+- `texts.ts`: besides the slots' boxes, compares every text in a slot (wording, type style, colour,
+  alignment) and every chart mark (grid lines, bars, dots, lines). Table rows below the drawn ones
+  are not compared.
+- `accepted.007.json`: the allowed differences, one entry per cause. An entry with `status`
+  "proposed" waits for the design owner; the report counts it apart. Numbers are listed one by one
+  with their exact `expected` and `actual`, so a new wrong number still fails.
 - Run it with `pnpm visual:007` (Compose project `pwr-bldr-visual-007`). It fixes the browser clock
   to `2026-12-20T12:00:00` with time zone UTC, and backdates `ExerciseSet.performedAt` with one SQL
   update after seeding (research R12). Output goes to `specs/007-trainee-progress-dashboard/frames/`.

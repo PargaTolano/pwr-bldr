@@ -55,9 +55,9 @@ Header "Trainees", summary "{n} trainees · {m} trained this week"; segmented fi
 week / Inactive with counts; search "Search trainees" (handle or email, case ignored); table
 Trainee (avatar, handle, pill "{p}% done" or "Inactive"), Email, Program, "Last session ↓"
 (date line, time line). Rows open `/trainees/:id`. Mobile: one card per trainee with the same
-fields. Empty: "No trainees yet", "Share a program with trainee permissions to start coaching.",
-Primary "Go to programs". A search or filter with no match shows "No trainees match" with the
-current search kept.
+fields. There is no empty list: a non-coach is redirected (FR-037). A search with no
+match shows "No trainees match ‘{term}’." with the search kept; an empty filter says "No trainees
+have trained this week." or "No trainees are inactive."
 
 ## Visual check (feature 007)
 
@@ -66,7 +66,7 @@ current search kept.
 | Trainee Dashboard | 1440 | `@trainee`'s own view, Bench Press, Weekly, Sep 28 – Dec 20, 2026 |
 | Trainee Dashboard · Mobile | 390 | same |
 | Trainee Dashboard · States | 1440 | daily 2-week, monthly 6-month, metric menu open, invalid window, empty window |
-| Trainee list / · Mobile / · Empty | 1440 / 390 / 1440 | coach with 3 trainees; a user with none |
+| Trainee list / · Mobile | 1440 / 390 | coach with 3 trainees |
 | Trainee dashboard · Coach view / · Mobile | 1440 / 390 | coach viewing `@trainee` |
 | Sidenav — states | 216 | coach (with Trainees), personal (without) |
 | Nav drawer · Mobile | 390 | drawer open |
@@ -81,4 +81,10 @@ UTC.
 |---|---|---|---|
 | Sidenav, every frame | No workspace switcher; links move up 70 px (switcher 54 + gap 16) | Not specified (spec Design Reference) | Accepted in spec |
 | Breakdown table | Rows beyond the 5 drawn (7 more weeks in 12W) | FR-029; clarified 2026-12-20 | Accepted in spec |
-| Any drawn number | Value differs where frame numbers contradict each other | Seed cannot satisfy all at once | Listed per number once found, needs design owner |
+| Page height, every frame | Dashboards 336 px taller (the 7 rows above); lists fill the window | Follows from the rows; the design hugs its content | Proposed, needs design owner |
+| Units selector, filter row, trainee list filter | Segment widths 1–2 px off, texts beside them up to 4 px | The browser and the design tool measure text differently | Proposed, needs design owner |
+| Tooltip, week of Dec 7 | Sets 44, drawn 42 | The table row draws 42/44; the tooltip counts performed sets | Proposed, needs design owner |
+| Est. 1RM, Nov 30 | 115.2 kg, drawn 115.0 kg (table and chart point) | The drawn top set 102.5 kg × 4 is worth 115.2 kg | Proposed, needs design owner |
+| Est. 1RM, Dec 7 | 118.0 kg, drawn 116.5 kg (table and chart point) | The drawn top set 105 kg × 4 is worth 118.0 kg | Proposed, needs design owner |
+
+The full list, with ids, is `apps/web/tests/visual/accepted.007.json`.

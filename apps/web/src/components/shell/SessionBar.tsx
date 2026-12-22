@@ -14,7 +14,8 @@ export function SessionBar({ email, onLogOut }: { email: string; onLogOut: () =>
       <div className="flex h-10 min-w-0 items-center gap-2 px-1">
         <span
           aria-hidden="true"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-success-subtle text-label text-primary"
+          data-slot="session-avatar"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-label text-text"
         >
           {initials(handle, 2)}
         </span>

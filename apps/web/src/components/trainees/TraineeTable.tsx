@@ -1,5 +1,5 @@
 import type { TraineeSummary } from "@pwr-bldr/shared";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Icon } from "../Icon";
 import {
   DataTable,
@@ -10,7 +10,7 @@ import {
   DataTableHeaderRow,
   DataTableRow,
 } from "../ui/table";
-import { Avatar, formatDate, formatTime, programNames, StatusPill } from "./parts";
+import { Avatar, formatDate, formatTime, ProgramAvatar, programNames, StatusPill } from "./parts";
 
 const COLUMN = {
   trainee: "md:flex-1",
@@ -21,10 +21,12 @@ const COLUMN = {
 };
 
 /**
- * The list (FR-032..FR-035, FR-046): rows open the trainee's dashboard. From 768 px columns; below
- * it each row stacks its fields and the header is hidden. Long text is cut off, full text in `title`.
+ * The list (FR-032..FR-035, FR-046). A click anywhere on a row opens the trainee's dashboard; the
+ * handle link does the same for the keyboard. From 768 px columns; below it each row stacks its
+ * fields 8 px apart and the header is hidden. Long text is cut off, full text in `title`.
  */
 export function TraineeTable({ trainees }: { trainees: TraineeSummary[] }) {
+  const navigate = useNavigate();
   return (
     <DataTable aria-label="Trainees">
       <DataTableHeader className="max-md:hidden">
@@ -40,7 +42,15 @@ export function TraineeTable({ trainees }: { trainees: TraineeSummary[] }) {
       </DataTableHeader>
       <DataTableBody>
         {trainees.map((t) => (
-          <DataTableRow key={t.userId} className="relative max-md:h-auto max-md:flex-col max-md:items-start max-md:gap-1 max-md:py-3 max-md:pr-2 max-md:pl-4">
+          <DataTableRow
+            key={t.userId}
+            className="relative cursor-pointer max-md:h-auto max-md:flex-col max-md:items-start max-md:gap-2 max-md:py-3 max-md:pr-2 max-md:pl-4"
+            onClick={(event) => {
+              // The link handles its own clicks (new tab, middle click); selecting text is not a click.
+              if ((event.target as Element).closest("a") || window.getSelection()?.toString()) return;
+              navigate(`/trainees/${t.userId}`);
+            }}
+          >
             <DataTableCell className={`${COLUMN.trainee} flex items-center gap-2 max-md:px-0`}>
               <Link
                 to={`/trainees/${t.userId}`}
@@ -53,16 +63,17 @@ export function TraineeTable({ trainees }: { trainees: TraineeSummary[] }) {
             </DataTableCell>
             <DataTableCell className={`${COLUMN.email} flex items-center gap-2 max-md:px-0`}>
               <Avatar handle={t.handle} />
-              <span className="block truncate text-body text-text-muted" title={t.email}>
+              <span className="block truncate text-body text-text" title={t.email}>
                 {t.email}
               </span>
             </DataTableCell>
-            <DataTableCell className={`${COLUMN.program} max-md:px-0`}>
+            <DataTableCell className={`${COLUMN.program} flex items-center gap-2 max-md:px-0`}>
+              <ProgramAvatar />
               <span className="block truncate" title={programNames(t)}>
                 {programNames(t)}
               </span>
             </DataTableCell>
-            <DataTableCell className={`${COLUMN.last} flex flex-col items-start whitespace-nowrap max-md:px-0`}>
+            <DataTableCell className={`${COLUMN.last} flex flex-col items-start whitespace-nowrap max-md:flex-row max-md:items-center max-md:gap-2 max-md:px-0`}>
               {t.lastSessionAt ? (
                 <>
                   <span className="text-body text-text">{formatDate(t.lastSessionAt)}</span>

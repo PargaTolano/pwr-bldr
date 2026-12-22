@@ -4,7 +4,6 @@ import { ApiError } from "../api/client";
 import { useProgressExercises } from "../api/progress";
 import { ProgressDashboard } from "../components/progress/ProgressDashboard";
 import { TraineeDeletedNotice } from "../components/TraineeDeletedNotice";
-import { Icon } from "../components/Icon";
 import { Button } from "../components/ui/button";
 
 /** A coach's view of one trainee's dashboard (007 US6), limited to the programs they coach. */
@@ -37,8 +36,7 @@ export function TraineeProgress() {
         title={<h1 className="text-h1 text-text">{handle ?? "Trainee"}</h1>}
         back={
           <div className="self-start">
-            <Button variant="ghost" className="text-primary" onClick={() => navigate("/trainees")}>
-              <Icon.ChevronRight className="rotate-180 text-text" />
+            <Button variant="ghost" className="max-md:h-11" onClick={() => navigate("/trainees")}>
               All trainees
             </Button>
           </div>

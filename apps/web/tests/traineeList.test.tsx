@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { mockApi, renderAt, session } from "./helpers";
 
@@ -69,7 +69,8 @@ describe("trainee list", () => {
     open(list(three));
     await screen.findByText("3 trainees · 1 trained this week");
     const row = within(screen.getByRole("table", { name: "Trainees" })).getAllByRole("row")[1]!;
-    expect(within(row).getByText("P")).toBeInTheDocument();
+    // The handle's initial, and the program's "P" that only the mobile card shows.
+    expect(within(row).getAllByText("P").map((e) => e.className.includes("md:hidden"))).toEqual([false, true]);
     expect(within(row).getByRole("link", { name: "@person1" })).toHaveAttribute("href", expect.stringContaining("/trainees/"));
     expect(within(row).getByText("92% done")).toBeInTheDocument();
     expect(within(row).getByText("person1@example.com")).toBeInTheDocument();
@@ -78,6 +79,20 @@ describe("trainee list", () => {
     const never = within(screen.getByRole("table", { name: "Trainees" })).getAllByRole("row")[3]!;
     expect(within(never).getByText("Inactive")).toBeInTheDocument();
     expect(within(never).getByText("—")).toBeInTheDocument();
+  });
+
+  it("opens the trainee's dashboard from anywhere on the row", async () => {
+    const { router } = open(list(three));
+    fireEvent.click(await screen.findByText("person1@example.com"));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/trainees/${three[0]!.userId}`));
+  });
+
+  it("says why a filter is empty when there is no search term", async () => {
+    const { user } = open(list([trainee(1, { trainedThisWeek: false })]));
+    await user.click(await screen.findByRole("tab", { name: /^This week\s*0$/ }));
+    expect(screen.getByText("No trainees have trained this week.")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /^Inactive\s*0$/ }));
+    expect(screen.getByText("No trainees are inactive.")).toBeInTheDocument();
   });
 
   it("lists one row per trainee, stacked below 768 px", async () => {
@@ -93,14 +108,6 @@ describe("trainee list", () => {
     await screen.findByText("3 trainees · 1 trained this week");
     const email = "x".repeat(60) + "@example.com";
     for (const el of screen.getAllByTitle(email)) expect(el).toHaveClass("truncate");
-  });
-
-  it("shows the empty state with a button to the programs", async () => {
-    const { user, router } = open(list([]));
-    expect(await screen.findByText("No trainees yet")).toBeInTheDocument();
-    expect(screen.getByText("Share a program with trainee permissions to start coaching.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Go to programs" }));
-    expect(router.state.location.pathname).toBe("/programs");
   });
 
   it("sends a non-coach back to the programs", async () => {

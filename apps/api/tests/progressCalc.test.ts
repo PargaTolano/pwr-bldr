@@ -198,7 +198,8 @@ describe("windows", () => {
   it("starts All at the first performed date and has no previous window", () => {
     const { window, summary } = calculateProgress(fixture, { ...query, all: true, from: undefined });
     expect(window).toEqual({ from: "2026-11-30", to: "2026-12-20", previous: null });
-    expect(summary.e1rmChange).toBeNull();
+    // The 1RM change runs inside the window, so it does not need a previous one (FR-016).
+    expect(summary.e1rmChange).toBe(Math.round((e1(90, 5) - e1(100, 5)) * 10) / 10);
     expect(summary.volumeChange).toBeNull();
     expect(summary.completionChange).toBeNull();
   });

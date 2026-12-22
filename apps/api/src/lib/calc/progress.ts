@@ -321,8 +321,9 @@ function totals(sets: Dated[]): Totals {
 }
 
 /**
- * The window summary (research R9). `previous` is null for All, and then every change is null.
- * The 1RM change runs from the first period with a value to the last one.
+ * The window summary (research R9). `previous` is null for All, and then the changes against it are
+ * null. The 1RM change runs inside the window, from the first period with a value to the last one
+ * (FR-016), so All has it too.
  */
 export function summarize(
   allSets: PerformedSet[],
@@ -342,7 +343,7 @@ export function summarize(
     completed: now.completed,
     performed: now.performed,
     e1rm: withE1rm.length ? Math.max(...withE1rm) : null,
-    e1rmChange: window.previous && first !== undefined && last !== undefined ? round1(last - first) : null,
+    e1rmChange: first !== undefined && last !== undefined ? round1(last - first) : null,
     volumeKg: now.volumeKg,
     volumeChange: before ? percentChange(now.volumeKg, before.volumeKg) : null,
     completionRate: now.completionRate,

@@ -1,36 +1,45 @@
 import { fromKg, type Granularity, type Period } from "@pwr-bldr/shared";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { type ChartConfig, ChartContainer } from "../ui/chart";
-import { formatWeight, periodLabel } from "../../lib/progressFormat";
+import { lineTicks } from "../../lib/chartTicks";
+import { axisLabels, DASH, formatWeight } from "../../lib/progressFormat";
 import type { Units } from "../../lib/progressMetrics";
 import { ChartCard, Legend } from "./ChartCard";
+import { DOT, LINE_MARGIN, LINE_WIDTH, PLOT_TEXT, X_AXIS, Y_AXIS, yAxisWidth } from "./chartParts";
 
 const config: ChartConfig = { e1rm: { label: "Estimated 1RM", color: "var(--primary)" } };
 
-/** "Estimated 1RM": the best set per period, the window's best highlighted, gaps for empty periods. */
-const NOUN = { day: "day", week: "week", month: "month" } as const;
-
+/** "Estimated 1RM": the best set per period, the window's best labelled, gaps for empty periods. */
 export function E1rmChart({ periods, granularity, units, exercise }: { periods: Period[]; granularity: Granularity; units: Units; exercise: string }) {
-  const data = periods.map((p) => ({
-    label: periodLabel(p.start, granularity),
+  const labels = axisLabels(periods.map((p) => p.start), granularity);
+  const data = periods.map((p, i) => ({
+    label: labels[i],
     e1rm: p.e1rm === null ? null : Math.round(fromKg(p.e1rm, units.weight) * 10) / 10,
   }));
-  const best = Math.max(...data.map((d) => d.e1rm ?? -Infinity));
+  const values = data.flatMap((d) => (d.e1rm === null ? [] : [d.e1rm]));
+  const best = Math.max(...values);
   const bestIndex = data.findIndex((d) => d.e1rm === best);
-  const bestPeriod = periods[bestIndex];
+  const bestText = `Best ${formatWeight(periods[bestIndex]?.e1rm, units.weight)}`;
+  const ticks = lineTicks(Math.min(...values), best);
+  const anchor = bestIndex === data.length - 1 ? "end" : bestIndex === 0 ? "start" : "middle";
   return (
     <ChartCard
       slot="chart-e1rm"
       title="Estimated 1RM"
-      subtitle={`Best set per ${NOUN[granularity]} · ${exercise}`}
-      legend={<Legend className="max-md:hidden" items={[{ label: `Est. 1RM (${units.weight})`, className: "bg-primary", line: true }]} />}
+      subtitle={
+        <>
+          <span className="max-md:hidden">{`Best set per ${granularity} · ${exercise}`}</span>
+          <span className="md:hidden">{`Best set per ${granularity}, ${units.weight}`}</span>
+        </>
+      }
+      legend={<Legend className="max-md:hidden" items={[{ label: `Est. 1RM (${units.weight})`, className: "bg-primary" }]} />}
     >
-      <div role="img" aria-label={`Estimated 1RM by period. Best ${bestPeriod ? formatWeight(bestPeriod.e1rm, units.weight) : "—"}.`}>
-        <ChartContainer config={config} className="aspect-auto h-50 w-full md:h-60">
-          <LineChart accessibilityLayer={false} data={data} margin={{ top: 16, right: 16, bottom: 0, left: 0 }}>
+      <div role="img" aria-label={`Estimated 1RM by period. ${values.length ? bestText : `Best ${DASH}`}.`}>
+        <ChartContainer config={config} className={`aspect-auto h-50 md:h-60 ${LINE_WIDTH}`}>
+          <LineChart accessibilityLayer={false} data={data} margin={LINE_MARGIN}>
             <CartesianGrid vertical={false} stroke="var(--border-color)" />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={24} stroke="var(--text-muted)" />
-            <YAxis width={48} tickLine={false} axisLine={false} domain={["auto", "auto"]} stroke="var(--text-muted)" />
+            <XAxis {...X_AXIS} />
+            <YAxis {...Y_AXIS} width={yAxisWidth(ticks.map(String))} ticks={ticks} domain={[ticks[0]!, ticks[ticks.length - 1]!]} />
             <Line
               dataKey="e1rm"
               type="monotone"
@@ -41,9 +50,17 @@ export function E1rmChart({ periods, granularity, units, exercise }: { periods: 
               dot={(props: { cx?: number; cy?: number; index?: number; key?: React.Key | null }) => {
                 const { cx, cy, index } = props;
                 const key = props.key ?? index;
-                if (cx === undefined || cy === undefined) return <g key={key} />;
-                const isBest = index === bestIndex;
-                return <circle key={key} cx={cx} cy={cy} r={isBest ? 6 : 3} fill="var(--primary)" stroke={isBest ? "var(--surface)" : "none"} strokeWidth={2} />;
+                if (typeof cx !== "number" || typeof cy !== "number") return <g key={key} />;
+                return (
+                  <g key={key}>
+                    <circle {...DOT} cx={cx} cy={cy} />
+                    {index === bestIndex && (
+                      <text x={cx} y={cy - 16} dy="0.355em" textAnchor={anchor} className={PLOT_TEXT} fill="var(--text)">
+                        {bestText}
+                      </text>
+                    )}
+                  </g>
+                );
               }}
             />
           </LineChart>

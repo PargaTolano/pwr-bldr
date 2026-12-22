@@ -37,6 +37,7 @@ describe("sidenav links", () => {
     renderAt(`/programs/${PID}`);
     const programs = await within(await rail()).findByRole("link", { name: "Programs" });
     expect(programs).toHaveAttribute("aria-current", "page");
+    expect(programs).toHaveClass("bg-surface-raised", "text-text");
     expect(within(await rail()).getByRole("link", { name: "Progress" })).not.toHaveAttribute("aria-current");
   });
 
@@ -61,7 +62,7 @@ describe("session bar", () => {
     const bar = await screen.findAllByText("@coach");
     expect(bar.length).toBeGreaterThan(0);
     expect(screen.getAllByText("coach@example.com").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("CO").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("CO")[0]).toHaveClass("bg-secondary", "text-text");
   });
 
   it("logs out and goes to the login page", async () => {

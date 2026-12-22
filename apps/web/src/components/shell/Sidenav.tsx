@@ -29,10 +29,10 @@ export function Sidenav({ email, onLogOut, className = "w-54" }: { email: string
       <div className="flex flex-col gap-4">
       <Brand />
       <div data-slot="nav-links" className="flex flex-col gap-1">
-        <NavItem to="/programs" icon={<Icon.Dumbbell />}>
+        <NavItem to="/programs" icon={<Icon.Programs />}>
           Programs
         </NavItem>
-        <NavItem to="/progress" icon={<Icon.TrendingUp />}>
+        <NavItem to="/progress" icon={<Icon.Progress />}>
           Progress
         </NavItem>
         {trainees.data?.isCoach && (

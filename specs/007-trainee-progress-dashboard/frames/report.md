@@ -1,21 +1,20 @@
 # Visual check report
 
-Generated 2026-12-21T02:24:49.313Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
+Generated 2026-12-22T17:44:06.368Z against http://127.0.0.1:5180. Geometry within 1 px; colour and type exact.
 Targets: `apps/web/tests/visual/targets.007.json`. Accepted differences: `apps/web/tests/visual/accepted.007.json`.
 
-| Section | Differences | Accepted | Status |
-|---|---|---|---|
-| trainee-dashboard | 0 | 9 | ✓ |
-| trainee-dashboard-mobile | 0 | 17 | ✓ |
-| trainee-list | 0 | 2 | ✓ |
-| trainee-list-mobile | 0 | 2 | ✓ |
-| trainee-list-empty | 0 | 1 | ✓ |
-| coach-view | 0 | 9 | ✓ |
-| coach-view-mobile | 0 | 14 | ✓ |
-| sidenav-states | 0 | 1 | ✓ |
-| nav-drawer | 0 | 1 | ✓ |
-| Widths 390 to 1920 (SC-005) | 0 | 0 | ✓ |
-| Keyboard (FR-011) | 0 | 0 | ✓ |
+| Section | Differences | Accepted | Proposed | Status |
+|---|---|---|---|---|
+| trainee-dashboard | 0 | 2 | 18 | ✓ |
+| trainee-dashboard-mobile | 0 | 2 | 8 | ✓ |
+| trainee-list | 0 | 0 | 4 | ✓ |
+| trainee-list-mobile | 0 | 0 | 2 | ✓ |
+| coach-view | 0 | 2 | 18 | ✓ |
+| coach-view-mobile | 0 | 2 | 8 | ✓ |
+| sidenav-states | 0 | 1 | 0 | ✓ |
+| nav-drawer | 0 | 1 | 0 | ✓ |
+| Widths 390 to 1920 (SC-005) | 0 | 0 | 0 | ✓ |
+| Keyboard (FR-011) | 0 | 0 | 0 | ✓ |
 
 ## trainee-dashboard
 
@@ -23,15 +22,26 @@ Screenshot: `trainee-dashboard.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| main | height | 1816 | 2160 | #5 |
-| units | x | 1182 | 1184 | #12 |
-| units | width | 234 | 232 (4 text runs) | #6 |
-| breakdown | height | 312 | 656 | #2 |
-| data-table | height | 276 | 620 | #3 |
-| data-table-row | y | 1510 | 1518 | #4 |
-| chart-tooltip | x | 1000 | 1205 | #7 |
-| chart-tooltip | y | 845 | 825 | #7 |
-| chart-tooltip | height | 106 | 98 | #7 |
+| main | height | 1816 | 2152 | #5 (proposed) |
+| units | x | 1182 | 1184 | #12 (proposed) |
+| units | width | 234 | 232 (4 text runs) | #6 (proposed) |
+| filters › "Aggregate" | x | 333.5–399.5 | 337.5–402.5 | #13 (proposed) |
+| filters › "Daily" | x | 350.5–381.5 | 354.5–383.5 | #13 (proposed) |
+| filters › "From" | x | 621–653 | 625–658 | #13 (proposed) |
+| filters › "Sep 28, 2026" | x | 634–724 | 638–730 | #13 (proposed) |
+| filters › "To" | x | 779–795 | 783–798 | #13 (proposed) |
+| filters › "Dec 20, 2026" | x | 792–882 | 796–888 | #13 (proposed) |
+| filters › "Range" | x | 937–977 | 941–980 | #13 (proposed) |
+| filters › "4W" | x | 954–976 | 958–980 | #13 (proposed) |
+| filters › "12W" | x | 1002–1029 | 1006–1032 | #13 (proposed) |
+| filters › "6M" | x | 1055–1076 | 1058–1078 | #13 (proposed) |
+| chart-e1rm › dot 10 | y | 177 | 175.48 | #20 (proposed) |
+| chart-e1rm › dot 11 | y | 165.6 | 154.2 | #21 (proposed) |
+| chart-tooltip › "42" | wording | 42 | 44 | #17 (proposed) |
+| breakdown | height | 312 | 648 | #2 |
+| breakdown › "116.5 kg" | wording | 116.5 kg | 118.0 kg | #19 (proposed) |
+| breakdown › "115.0 kg" | wording | 115.0 kg | 115.2 kg | #18 (proposed) |
+| data-table | height | 276 | 612 | #3 |
 
 ## trainee-dashboard-mobile
 
@@ -39,23 +49,16 @@ Screenshot: `trainee-dashboard-mobile.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| main | height | 2352 | 2724 | #5 |
-| page-header | height | 100 | 116 | #8 |
-| units | y | 152 | 168 | #8 |
-| units | width | 234 | 232 (4 text runs) | #6 |
-| filters | y | 196 | 212 | #8 |
-| filters | height | 276 | 272 | #8 |
-| stat-tiles | y | 488 | 500 | #8 |
-| stat-tiles | height | 244 | 260 | #8 |
-| chart-e1rm | y | 748 | 776 | #8 |
-| chart-metric | y | 1058 | 1086 | #8 |
-| chart-outcomes | y | 1436 | 1464 | #8 |
-| chart-effort | y | 1750 | 1778 | #8 |
-| breakdown | y | 2064 | 2092 | #8 |
-| breakdown | height | 312 | 656 | #2 |
-| data-table | y | 2100 | 2128 | #8 |
-| data-table | height | 276 | 620 | #3 |
-| data-table-row | y | 2134 | 2170 | #4 |
+| main | height | 2352 | 2688 | #5 (proposed) |
+| page-header › "Distance" | x | 131–181 | 129–179 | #13 (proposed) |
+| page-header › "m" | x | 189–201 | 187–199 | #13 (proposed) |
+| units | width | 234 | 232 (4 text runs) | #6 (proposed) |
+| chart-e1rm › dot 10 | y | 153 | 151.8 | #22 (proposed) |
+| chart-e1rm › dot 11 | y | 144 | 135 | #23 (proposed) |
+| breakdown | height | 312 | 648 | #2 |
+| breakdown › "116.5 kg" | wording | 116.5 kg | 118.0 kg | #19 (proposed) |
+| breakdown › "115.0 kg" | wording | 115.0 kg | 115.2 kg | #18 (proposed) |
+| data-table | height | 276 | 612 | #3 |
 
 ## trainee-list
 
@@ -63,8 +66,10 @@ Screenshot: `trainee-list.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| main | height | 466 | 900 | #5 |
-| filter | width | 252 | 253.36 (6 text runs) | #6 |
+| main | height | 466 | 900 | #14 (proposed) |
+| toolbar › "2" | x | 142–149 | 140.45–147.89999999999998 | #13 (proposed) |
+| toolbar › "Inactive" | x | 175–224 | 173.91–222.91 | #13 (proposed) |
+| filter | width | 252 | 253.36 (6 text runs) | #6 (proposed) |
 
 ## trainee-list-mobile
 
@@ -72,16 +77,8 @@ Screenshot: `trainee-list-mobile.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| main | height | 651 | 788 | #5 |
-| data-table-row | gap | 8 | 4 | #9 |
-
-## trainee-list-empty
-
-Screenshot: `trainee-list-empty.app.png`
-
-| Slot | Property | Design | App | Accepted |
-|---|---|---|---|---|
-| main | height | 378 | 900 | #5 |
+| main | height | 651 | 788 | #15 (proposed) |
+| toolbar › "Inactive" | x | 265.67–314.67 | 264.44–313.44 | #13 (proposed) |
 
 ## coach-view
 
@@ -89,15 +86,26 @@ Screenshot: `coach-view.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| main | height | 1852 | 2196 | #5 |
-| units | x | 1182 | 1184 | #12 |
-| units | width | 234 | 232 (4 text runs) | #6 |
-| breakdown | height | 312 | 656 | #2 |
-| data-table | height | 276 | 620 | #3 |
-| data-table-row | y | 1546 | 1554 | #4 |
-| chart-tooltip | x | 1000 | 1205 | #7 |
-| chart-tooltip | y | 881 | 861 | #7 |
-| chart-tooltip | height | 106 | 98 | #7 |
+| main | height | 1852 | 2188 | #5 (proposed) |
+| units | x | 1182 | 1184 | #12 (proposed) |
+| units | width | 234 | 232 (4 text runs) | #6 (proposed) |
+| filters › "Aggregate" | x | 333.5–399.5 | 337.5–402.5 | #13 (proposed) |
+| filters › "Daily" | x | 350.5–381.5 | 354.5–383.5 | #13 (proposed) |
+| filters › "From" | x | 621–653 | 625–658 | #13 (proposed) |
+| filters › "Sep 28, 2026" | x | 634–724 | 638–730 | #13 (proposed) |
+| filters › "To" | x | 779–795 | 783–798 | #13 (proposed) |
+| filters › "Dec 20, 2026" | x | 792–882 | 796–888 | #13 (proposed) |
+| filters › "Range" | x | 937–977 | 941–980 | #13 (proposed) |
+| filters › "4W" | x | 954–976 | 958–980 | #13 (proposed) |
+| filters › "12W" | x | 1002–1029 | 1006–1032 | #13 (proposed) |
+| filters › "6M" | x | 1055–1076 | 1058–1078 | #13 (proposed) |
+| chart-e1rm › dot 10 | y | 177 | 175.48 | #20 (proposed) |
+| chart-e1rm › dot 11 | y | 165.6 | 154.2 | #21 (proposed) |
+| chart-tooltip › "42" | wording | 42 | 44 | #17 (proposed) |
+| breakdown | height | 312 | 648 | #2 |
+| breakdown › "116.5 kg" | wording | 116.5 kg | 118.0 kg | #19 (proposed) |
+| breakdown › "115.0 kg" | wording | 115.0 kg | 115.2 kg | #18 (proposed) |
+| data-table | height | 276 | 612 | #3 |
 
 ## coach-view-mobile
 
@@ -105,20 +113,16 @@ Screenshot: `coach-view-mobile.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| main | height | 2404 | 2760 | #5 |
-| units | width | 234 | 232 (4 text runs) | #6 |
-| filters | height | 276 | 272 | #8 |
-| stat-tiles | y | 540 | 536 | #8 |
-| stat-tiles | height | 244 | 260 | #8 |
-| chart-e1rm | y | 800 | 812 | #8 |
-| chart-metric | y | 1110 | 1122 | #8 |
-| chart-outcomes | y | 1488 | 1500 | #8 |
-| chart-effort | y | 1802 | 1814 | #8 |
-| breakdown | y | 2116 | 2128 | #8 |
-| breakdown | height | 312 | 656 | #2 |
-| data-table | y | 2152 | 2164 | #8 |
-| data-table | height | 276 | 620 | #3 |
-| data-table-row | y | 2186 | 2206 | #4 |
+| main | height | 2404 | 2740 | #5 (proposed) |
+| page-header › "Distance" | x | 131–181 | 129–179 | #13 (proposed) |
+| page-header › "m" | x | 189–201 | 187–199 | #13 (proposed) |
+| units | width | 234 | 232 (4 text runs) | #6 (proposed) |
+| chart-e1rm › dot 10 | y | 153 | 151.8 | #22 (proposed) |
+| chart-e1rm › dot 11 | y | 144 | 135 | #23 (proposed) |
+| breakdown | height | 312 | 648 | #2 |
+| breakdown › "116.5 kg" | wording | 116.5 kg | 118.0 kg | #19 (proposed) |
+| breakdown › "115.0 kg" | wording | 115.0 kg | 115.2 kg | #18 (proposed) |
+| data-table | height | 276 | 612 | #3 |
 
 ## sidenav-states
 

@@ -76,7 +76,7 @@ afterEach(() => vi.useRealTimers());
 
 async function open(path = "/progress") {
   const view = renderAt(path);
-  await screen.findByText(/sessions · /);
+  await screen.findByText(/^\d+ sessions · /);
   return view;
 }
 
@@ -93,7 +93,9 @@ describe("own dashboard (US1)", () => {
   it("reads the header as sessions, sets and the window", async () => {
     stub();
     await open();
-    expect(screen.getByText("36 sessions · 443 of 483 sets completed · Sep 28 – Dec 20, 2026")).toBeInTheDocument();
+    expect(screen.getByText("36 sessions · 443 of 483 sets completed · Sep 28 – Dec 20, 2026")).toHaveClass("max-md:hidden");
+    // The mobile frame draws a shorter line.
+    expect(screen.getByText("Sep 28 – Dec 20, 2026 · 36 sessions")).toHaveClass("md:hidden");
   });
 
   it("has no edit controls", async () => {
@@ -149,7 +151,7 @@ describe("filters (US2)", () => {
     expect(await screen.findByText("From must be before To")).toBeInTheDocument();
     expect(screen.getByLabelText("From")).toHaveAttribute("aria-invalid", "true");
     expect(progressUrls().length).toBe(before);
-    expect(screen.getByText(/36 sessions/)).toBeInTheDocument(); // last valid results stay
+    expect(screen.getByText(/^36 sessions/)).toBeInTheDocument(); // last valid results stay
   });
 
   it("refuses a window over ten years with its own message", async () => {
@@ -175,7 +177,7 @@ describe("filters (US2)", () => {
     expect(screen.getAllByText("118.4 kg").length).toBeGreaterThan(0);
     const before = progressUrls().length;
     fireEvent.change(screen.getByLabelText("Weight unit"), { target: { value: "lbs" } });
-    expect(await screen.findAllByText("261 lbs")).not.toHaveLength(0); // 118.4 kg
+    expect(await screen.findAllByText("261.0 lbs")).not.toHaveLength(0); // 118.4 kg
     expect(progressUrls().length).toBe(before);
     expect(window.localStorage.getItem("pwr-bldr:display:u")).toContain("lbs");
   });
@@ -196,13 +198,47 @@ describe("tiles and charts (US3)", () => {
     await open();
     const tiles = screen.getByRole("heading", { name: "Progress" }).closest("[data-slot=progress-dashboard]")!.querySelector("[data-slot=stat-tiles]") as HTMLElement;
     expect(within(tiles).getByText("118.4 kg")).toBeInTheDocument();
-    expect(within(tiles).getByText("+14.4 kg in window")).toBeInTheDocument();
+    expect(within(tiles).getByText("+14.4 kg")).toHaveClass("text-primary");
+    expect(within(tiles).getByText("in window")).toBeInTheDocument();
     expect(within(tiles).getByText("137.6 t")).toBeInTheDocument();
-    expect(within(tiles).getByText("+12.1% vs prior 12 weeks")).toBeInTheDocument();
+    expect(within(tiles).getByText("+12.1%")).toHaveClass("text-primary");
+    // Volume and Sets completed both compare with the prior window.
+    expect(within(tiles).getAllByText("vs prior 12 weeks")).toHaveLength(2);
     expect(within(tiles).getByText("92%")).toBeInTheDocument();
-    expect(within(tiles).getByText("+3 pts")).toBeInTheDocument();
+    expect(within(tiles).getByText("+3 pts")).toHaveClass("text-primary");
     expect(within(tiles).getByText("7.6")).toBeInTheDocument();
-    expect(within(tiles).getByText("+0.2 vs plan 7.4")).toBeInTheDocument();
+    // Harder than planned is a warning.
+    expect(within(tiles).getByText("+0.2")).toHaveClass("text-warning");
+    expect(within(tiles).getByText("vs plan 7.4")).toBeInTheDocument();
+  });
+
+  it("keeps the 1RM change for All and reads the other changes as a dash", async () => {
+    const summary = { ...fixture.summary, volumeChange: null, completionChange: null };
+    stub(undefined, { ...fixture, window: { ...fixture.window, previous: null }, summary });
+    await open("/progress?range=All");
+    const tiles = document.querySelector("[data-slot=stat-tiles]") as HTMLElement;
+    expect(within(tiles).getByText("+14.4 kg")).toBeInTheDocument();
+    expect(within(tiles).getAllByText("—")).toHaveLength(2);
+    expect(within(tiles).queryByText(/vs prior/)).toBeNull();
+  });
+
+  it("titles the charts after the aggregate", async () => {
+    stub();
+    const { user } = await open();
+    expect(screen.getByRole("heading", { name: "Volume load by week" })).toBeInTheDocument();
+    expect(screen.getByText("Sum of performed reps × weight, in tonnes")).toBeInTheDocument();
+    expect(screen.getByText("Weekly average")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Daily" }));
+    expect(await screen.findByText("Daily average")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Monthly" }));
+    expect(await screen.findByText("Monthly average")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Volume load by month" })).toBeInTheDocument();
+  });
+
+  it("labels the best estimated 1RM on its chart", async () => {
+    stub();
+    await open();
+    expect(screen.getByText("Best 118.4 kg")).toBeInTheDocument();
   });
 
   it("reads volume as k lb in lbs", async () => {
@@ -228,7 +264,7 @@ describe("tiles and charts (US3)", () => {
     expect(within(tip).getByText("WEEK OF DEC 7")).toBeInTheDocument();
     expect(within(tip).getByText("14.1 t")).toBeInTheDocument();
     expect(within(tip).getByText(/vs previous/)).toBeInTheDocument();
-    expect(within(tip).getByText("Sets 42")).toBeInTheDocument();
+    expect(within(tip).getByText("Sets").nextSibling).toHaveTextContent("42");
     fireEvent.mouseLeave(screen.getByRole("img", { name: "WEEK OF DEC 7: 14.1 t" }));
     expect(screen.queryByRole("tooltip")).toBeNull();
     fireEvent.focus(screen.getByRole("img", { name: "WEEK OF DEC 14: 13.6 t" }));
@@ -257,7 +293,9 @@ describe("breakdown table (US4)", () => {
     expect(within(rows[1]!).getByText("Dec 14")).toBeInTheDocument();
     expect(within(rows[1]!).getByText("40/43")).toBeInTheDocument();
     expect(within(rows[1]!).getByText("13.6 t")).toBeInTheDocument();
-    expect(within(rows[1]!).getByText("−3.5%")).toBeInTheDocument();
+    expect(within(rows[1]!).getByText("−3.5%")).toHaveClass("text-warning");
+    // Numbers are right-aligned; calculated ones always have one decimal.
+    expect(within(rows[1]!).getByText("112.0 kg")).toHaveClass("text-right", "text-code");
     expect(within(rows[1]!).getByText("100 kg × 5")).toBeInTheDocument();
   });
 

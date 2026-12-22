@@ -21,12 +21,13 @@ which frames, and how a match is judged.
 | Screen | Frames | Page |
 |---|---|---|
 | Progress dashboard | Trainee Dashboard, Trainee Dashboard · Mobile, Trainee Dashboard · States | Trainee Dashboard |
-| Trainee list | Trainee list, Trainee list · Mobile, Trainee list · Empty | Trainees |
+| Trainee list | Trainee list, Trainee list · Mobile | Trainees |
 | Coach's view of a trainee | Trainee dashboard · Coach view, Trainee dashboard · Coach view · Mobile | Trainees |
 | Sidenav and drawer | Sidenav — states, Nav drawer · Mobile | Programs |
 
 **Drawn but not built**: the workspace switcher in the sidenav. The links move up into its place.
-This is an accepted difference in the visual check.
+This is an accepted difference in the visual check. The "Trainee list · Empty" frame is not built
+either: a user with no trainees is not a coach and never sees the list.
 
 **Built beyond the drawing**: the breakdown table lists every period in the window. The frames
 draw only 5 rows, so the extra rows are an accepted difference in the visual check.
@@ -35,6 +36,12 @@ draw only 5 rows, so the extra rows are an accepted difference in the visual che
 screens. They are composed only from Design System components and tokens.
 
 ## Clarifications
+
+### Session 2026-12-22
+
+- Q: Who sees the empty trainee list, when a coach is someone with at least one trainee and everyone
+  else is redirected? → A: Nobody. The empty list is dropped and the redirect to the program list
+  stays.
 
 ### Session 2026-12-20
 
@@ -182,8 +189,8 @@ counts, filters, search and completion percentages.
    trainees are listed.
 6. **Given** an active trainee, **When** their row is shown, **Then** it shows the percentage of their
    Completed sets out of Completed and Attempted sets in the last 28 days, including today.
-7. **Given** a coach with no trainees, **When** the list opens, **Then** a message explains how to
-   start coaching, with a "Go to programs" button that opens the program list.
+7. **Given** a user who coaches none, **When** they open the trainee list's address, **Then** the
+   program list opens.
 
 ---
 
@@ -362,8 +369,8 @@ the session bar, Log out, and that every program screen function still works.
   ignored.
 - **FR-036**: Trainees who are not Inactive MUST show the percentage of Completed sets out of
   Completed and Attempted sets in the last 28 days, including today.
-- **FR-037**: A coach with no trainees MUST see a message explaining how to start coaching, with a
-  "Go to programs" button.
+- **FR-037**: A user who coaches none MUST be sent to the program list when they open the trainee
+  list.
 
 **Coach's view of a trainee**
 

@@ -8,10 +8,14 @@ sections = {}
 for part in re.split(r"\n## ", report)[1:]:
     name, _, body = part.partition("\n")
     sections[name.strip()] = [l for l in body.splitlines() if l.startswith("| ") and not l.startswith("| Slot") and not l.startswith("|---")]
-FRAMES = ["trainee-dashboard", "trainee-dashboard-mobile", "trainee-list", "trainee-list-mobile", "trainee-list-empty",
+FRAMES = ["trainee-dashboard", "trainee-dashboard-mobile", "trainee-list", "trainee-list-mobile",
           "coach-view", "coach-view-mobile", "sidenav-states", "nav-drawer"]
 def img(path, label):
-    return f'<a href="{path}"><img src="{path}" alt="{label}" loading="lazy"></a>' if os.path.exists(os.path.join(here, path)) else f'<p class="none">No {label.lower()}</p>'
+    file = os.path.join(here, path)
+    if not os.path.exists(file):
+        return f'<p class="none">No {label.lower()}</p>'
+    src = f"{path}?v={int(os.path.getmtime(file))}"  # a re-run keeps the name, so the browser would show its cached copy
+    return f'<a href="{src}"><img src="{src}" alt="{label}" loading="lazy"></a>'
 out = []
 for f in FRAMES:
     rows = sections.get(f, [])

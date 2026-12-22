@@ -1,6 +1,7 @@
 import type { ExerciseOption, Granularity } from "@pwr-bldr/shared";
+import { formatDay } from "../../lib/progressFormat";
 import { RANGES, type Range } from "../../lib/progressWindow";
-import { Input } from "../ui/input";
+import { DateField } from "../ui/date-field";
 import { Label } from "../ui/label";
 import { NativeSelect, NativeSelectOption } from "../ui/native-select";
 import { Segmented } from "../ui/segmented";
@@ -10,6 +11,13 @@ const GRANULARITY: { value: Granularity; label: string }[] = [
   { value: "week", label: "Weekly" },
   { value: "month", label: "Monthly" },
 ];
+
+/** A chosen value on this screen is drawn in the text colour, with the chevron 12 px from the edge. */
+export const DASHBOARD_SELECT = "pr-3 [&_select]:text-text [&_[data-slot=native-select-icon]]:text-text";
+
+const FIELD = "flex min-w-0 flex-col gap-2";
+/** Below 768 px a segmented control fills the row in equal parts, as on the program list. */
+const SEGMENTED = "h-9 max-md:flex max-md:w-full max-md:[&>button]:min-w-0 max-md:[&>button]:flex-1 max-md:[&>button]:px-0";
 
 /**
  * The dashboard filters (FR-010..FR-013): Exercise, Aggregate, From, To and Range. The From error
@@ -32,12 +40,12 @@ export function Filters(props: {
   const all = props.range === "All";
   const selected = props.exercises.find((e) => e.exerciseId === props.exercise);
   return (
-    <div data-slot="filters" className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end md:gap-4">
-      <div className="flex min-w-0 flex-col gap-1.5">
+    <div data-slot="filters" className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-start md:justify-between md:gap-4">
+      <div className={`${FIELD} md:w-65`}>
         <Label htmlFor="progress-exercise">Exercise</Label>
         <NativeSelect
           id="progress-exercise"
-          className="w-full md:w-64 [&_[data-slot=native-select-icon]]:text-text"
+          className={`${DASHBOARD_SELECT} w-full`}
           disabled={props.exercises.length === 0}
           value={props.exercise ?? ""}
           title={selected?.name}
@@ -50,47 +58,56 @@ export function Filters(props: {
           ))}
         </NativeSelect>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-body-sm text-text-muted">Aggregate</span>
+      <div className={FIELD}>
+        <span className="text-label text-text">Aggregate</span>
         <Segmented
           label="Aggregate"
+          className={SEGMENTED}
           value={props.granularity}
           onValueChange={(v) => props.onGranularity(v as Granularity)}
-          items={GRANULARITY.map((g) => (g))}
+          items={GRANULARITY}
         />
       </div>
-      <div className="flex gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <Label htmlFor="progress-from">From</Label>
-          <Input
-            id="progress-from"
-            type="date"
-            value={all ? "" : props.from}
-            disabled={all}
-            aria-invalid={props.fromError !== null}
-            aria-describedby={props.fromError ? "progress-from-error" : undefined}
-            onChange={(e) => props.onFrom(e.target.value)}
+      <div className="flex min-w-0 flex-col gap-3 md:flex-row md:flex-wrap md:gap-2">
+        <div className="flex gap-2">
+          <div className={`${FIELD} flex-1 md:w-37.5 md:flex-none`}>
+            <Label htmlFor="progress-from">From</Label>
+            <DateField
+              id="progress-from"
+              value={all ? "" : props.from}
+              text={all || !props.from ? "" : formatDay(props.from)}
+              disabled={all}
+              aria-invalid={props.fromError !== null}
+              aria-describedby={props.fromError ? "progress-from-error" : undefined}
+              onChange={(e) => props.onFrom(e.target.value)}
+            />
+            {props.fromError && (
+              <p id="progress-from-error" role="alert" className="text-body-sm text-danger">
+                {props.fromError}
+              </p>
+            )}
+          </div>
+          <div className={`${FIELD} flex-1 md:w-37.5 md:flex-none`}>
+            <Label htmlFor="progress-to">To</Label>
+            <DateField
+              id="progress-to"
+              value={props.to}
+              text={props.to ? formatDay(props.to) : ""}
+              onChange={(e) => props.onTo(e.target.value)}
+            />
+          </div>
+        </div>
+        <div className={FIELD}>
+          <span className="text-label text-text">Range</span>
+          <Segmented
+            label="Range"
+            className={SEGMENTED}
+            value={props.range ?? ""}
+            onValueChange={(v) => props.onRange(v as Range)}
+            items={RANGES.map((r) => ({ value: r, label: r }))}
           />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <Label htmlFor="progress-to">To</Label>
-          <Input id="progress-to" type="date" value={props.to} onChange={(e) => props.onTo(e.target.value)} />
-        </div>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-body-sm text-text-muted">Range</span>
-        <Segmented
-          label="Range"
-          value={props.range ?? ""}
-          onValueChange={(v) => props.onRange(v as Range)}
-          items={RANGES.map((r) => ({ value: r, label: r }))}
-        />
-      </div>
-      {props.fromError && (
-        <p id="progress-from-error" role="alert" className="w-full text-body text-danger">
-          {props.fromError}
-        </p>
-      )}
     </div>
   );
 }

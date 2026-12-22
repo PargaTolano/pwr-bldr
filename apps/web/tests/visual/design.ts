@@ -12,6 +12,7 @@ export interface DesignNode {
   fills?: { type: string; color?: string; visible?: boolean }[];
   strokes?: { type: string; color?: string; visible?: boolean }[];
   strokeWeight?: number;
+  dashes?: number[];
   strokeSides?: { top?: number; right?: number; bottom?: number; left?: number } | string[];
   cornerRadius?: number | [number, number, number, number];
   layout?: { mode: string; gap: number; padding: [number, number, number, number] };
@@ -62,9 +63,35 @@ export interface Spec {
   icon?: { size: number; color: string };
 }
 
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** One drawn text: its wording, type style and, when known, its box inside the slot. */
+export interface TextTarget extends TextSpec {
+  text: string;
+  box?: Box;
+}
+
+/** One drawn mark of a chart, its box inside the slot (feature 007, T091). */
+export interface Mark {
+  kind: "bar" | "dot" | "grid" | "line";
+  box: Box;
+  color: string;
+  /** Lines only: the dash pattern, empty when solid. */
+  dash?: string;
+}
+
 export interface FrameTargets {
   viewport: [number, number];
   slots: Record<string, Spec>;
+  /** Slot → every text drawn inside it (feature 007). */
+  texts?: Record<string, TextTarget[]>;
+  /** Chart slot → its marks (feature 007). */
+  marks?: Record<string, Mark[]>;
 }
 
 export interface Targets {

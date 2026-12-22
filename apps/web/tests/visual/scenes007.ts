@@ -5,7 +5,7 @@ import type { Step } from "./capture";
 
 export interface Scene007 {
   frame: string;
-  who: "coach" | "trainee" | "solo";
+  who: "coach" | "trainee";
   steps: Step[];
 }
 
@@ -23,8 +23,12 @@ const dashboard = (page: Page) => open(page, "/progress", "Estimated 1RM");
 /** Hover the "WEEK OF DEC 7" bar (the bar's tooltip, drawn in the dashboard frames). */
 const hoverBar = async (page: Page) => {
   const bar = page.getByRole("img", { name: /^WEEK OF DEC 7:/ });
-  await bar.scrollIntoViewIfNeeded();
-  await bar.hover({ force: true });
+  // The bar's top is just inside the window. Hovering it there keeps the page unscrolled, so the
+  // sticky sidenav is captured where it is drawn.
+  const box = (await bar.boundingBox())!;
+  const last = page.viewportSize()!.height - 1;
+  if (box.y < last) await page.mouse.move(box.x + box.width / 2, Math.min(box.y + box.height / 2, last));
+  else await bar.hover({ force: true });
   await settle(page);
 };
 
@@ -36,9 +40,14 @@ const coachView = async (page: Page) => {
   await settle(page);
 };
 
+/** The dashboard frames are drawn with the tooltip open, so the screenshot is taken with it open too. */
 const withTooltip = (act: Step["act"]): Step[] => [
-  { act, slots: undefined },
-  { act: hoverBar, slots: ["chart-tooltip"] },
+  {
+    act: async (page) => {
+      await act(page);
+      await hoverBar(page);
+    },
+  },
 ];
 
 export function scenes007(): Scene007[] {
@@ -48,17 +57,6 @@ export function scenes007(): Scene007[] {
     { frame: "trainee-dashboard-mobile", who: "trainee", steps: [{ act: dashboard }] },
     { frame: "trainee-list", who: "coach", steps: [{ act: list }] },
     { frame: "trainee-list-mobile", who: "coach", steps: [{ act: list }] },
-    { frame: "trainee-list-empty", who: "solo", steps: [
-        {
-          // A non-coach is sent away from /trainees, so the empty list is shown by answering as a coach with none.
-          act: async (p) => {
-            await p.route("**/api/coaching/trainees*", (route) =>
-              route.fulfill({ json: { isCoach: true, counts: { all: 0, active: 0, pending: 0, inactive: 0 }, trainees: [] } }),
-            );
-            await open(p, "/trainees", "No trainees yet");
-          },
-        },
-      ] },
     { frame: "coach-view", who: "coach", steps: withTooltip(coachView) },
     { frame: "coach-view-mobile", who: "coach", steps: [{ act: coachView }] },
     { frame: "sidenav-states", who: "coach", steps: [{ act: (p) => open(p, "/programs", "Programs") }] },
@@ -68,7 +66,7 @@ export function scenes007(): Scene007[] {
       steps: [
         {
           within: '[data-slot="nav-drawer"]',
-          slots: ["sidenav", "brand", "nav-links", "session-bar"],
+          slots: ["sidenav", "brand", "nav-links", "session-bar", "nav-item-selected", "session-avatar"],
           act: async (page) => {
             await open(page, "/programs", "Programs");
             await page.getByRole("button", { name: "Open navigation" }).click();

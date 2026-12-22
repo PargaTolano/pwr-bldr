@@ -11,86 +11,152 @@
   {
     "id": 2,
     "where": "Breakdown table, every dashboard frame",
-    "reason": "The design draws 5 rows; the app lists every period of the window (12 weeks: 7 more rows). FR-029, clarified 2026-12-20. The table, its box and the row y inside it differ for that reason alone.",
+    "reason": "The design draws 5 rows; the app lists every period of the window (12 weeks: 7 more rows of 48 px = 336 px). FR-029, clarified 2026-12-20. The five drawn rows are compared one by one.",
     "status": "accepted",
     "slot": "breakdown",
-    "prop": "height"
+    "prop": "height",
+    "section": "{trainee-dashboard,trainee-dashboard-mobile,coach-view,coach-view-mobile}",
+    "delta": 336
   },
   {
     "id": 3,
     "where": "Breakdown table, every dashboard frame",
-    "reason": "Same as #2: the table is taller.",
+    "reason": "Same as #2: 7 more rows.",
     "status": "accepted",
     "slot": "data-table",
-    "prop": "height"
-  },
-  {
-    "id": 4,
-    "where": "Breakdown table header, dashboard and coach view",
-    "reason": "The first row starts 8 px lower than drawn: the drawn header is shorter than the shared Data table's 40 px header row (constitution, Design System), which the app uses unchanged. Proposed to the design owner.",
-    "status": "proposed, needs design owner",
-    "slot": "data-table-row",
-    "prop": "y"
+    "prop": "height",
+    "section": "{trainee-dashboard,trainee-dashboard-mobile,coach-view,coach-view-mobile}",
+    "delta": 336
   },
   {
     "id": 5,
-    "where": "Page height, every frame",
-    "reason": "Follows from #2 and from the mobile differences below. On the trainee list the design hugs its content, while the app's content column is as tall as the window.",
-    "status": "accepted",
+    "where": "Page height, every dashboard frame",
+    "reason": "Follows from #2 alone: 336 px of table rows.",
+    "status": "proposed, needs design owner",
+    "section": "{trainee-dashboard,trainee-dashboard-mobile,coach-view,coach-view-mobile}",
     "slot": "main",
-    "prop": "height"
+    "prop": "height",
+    "delta": 336
   },
   {
     "id": 6,
-    "where": "Units selector and filter chips",
+    "where": "Units selector and trainee list filter",
     "reason": "Hug widths: the browser sets text a pixel or so apart from the design tool's measure.",
-    "status": "accepted",
+    "status": "proposed, needs design owner",
     "maxPerTextRun": 2
   },
   {
     "id": 12,
     "where": "Units selector",
     "reason": "Right-aligned hug: its x moves by the width difference in #6.",
-    "status": "accepted",
+    "status": "proposed, needs design owner",
     "slot": "units",
     "prop": "x"
   },
   {
-    "id": 7,
-    "where": "Chart tooltip, dashboard and coach view",
-    "reason": "The tooltip opens at the top right of the plot rather than beside the bar, and its rows are 4 px apart, so it is 8 px shorter than drawn. It carries the same rows and wording.",
+    "id": 13,
+    "where": "Texts beside a hugging control: filter row, trainee list filter, mobile units",
+    "reason": "Follows from #6: each segment is up to 1 px narrower or wider than drawn, which moves the texts beside it by up to 4 px.",
     "status": "proposed, needs design owner",
-    "slot": "chart-tooltip",
-    "prop": "{x,y,height}"
+    "slot": "{filters,toolbar,page-header} › *",
+    "prop": "x",
+    "maxShift": 4.1
   },
   {
-    "id": 8,
-    "where": "Mobile dashboard and coach view: header, filters, tiles",
-    "reason": "The summary line (\"36 sessions · 443 of 483 sets completed · Sep 28 – Dec 20, 2026\") wraps to two lines at 390 px and so does the delta line in a stat tile (\"+x% vs prior 12 weeks\"), so the header and tiles are taller. Everything below shifts down by the same amount. Proposed to the design owner: shorter mobile wording.",
+    "id": 14,
+    "where": "Page height, trainee-list",
+    "reason": "The design hugs its content; the app's content column is as tall as the window.",
     "status": "proposed, needs design owner",
-    "section": "*-mobile",
-    "slot": "{page-header,units,filters,stat-tiles,chart-e1rm,chart-metric,chart-outcomes,chart-effort,breakdown,data-table,data-table-row}",
-    "prop": "{y,height}"
+    "section": "trainee-list",
+    "slot": "main",
+    "prop": "height",
+    "actual": "900"
   },
   {
-    "id": 9,
-    "where": "Trainee list on mobile, row gap",
-    "reason": "Fields are 4 px apart in the app, 8 px in the design; the row height matches the design.",
-    "status": "accepted",
+    "id": 15,
+    "where": "Page height, trainee-list-mobile",
+    "reason": "The design hugs its content; the app's content column is as tall as the window.",
+    "status": "proposed, needs design owner",
     "section": "trainee-list-mobile",
-    "slot": "data-table-row",
-    "prop": "gap"
+    "slot": "main",
+    "prop": "height",
+    "actual": "788"
   },
   {
-    "id": 10,
-    "where": "Empty trainee list",
-    "reason": "The empty list (\"No trainees yet\") can only be reached by a coach with no trainees, which the app cannot show for a non-coach (they are sent to Programs); the visual check answers the list request as a coach with none. Needs a design-owner decision on who sees this state.",
-    "status": "proposed, needs design owner"
+    "id": 17,
+    "where": "Tooltip of Dec 7, Sets",
+    "reason": "The tooltip draws 42 while the table row draws 42/44 for the same week. The app shows performed sets (Completed + Attempted), 44.",
+    "status": "proposed, needs design owner",
+    "section": "{trainee-dashboard,trainee-dashboard-mobile,coach-view,coach-view-mobile}",
+    "slot": "chart-tooltip › \"42\"",
+    "prop": "wording",
+    "expected": "42",
+    "actual": "44"
   },
   {
-    "id": 11,
-    "where": "Any drawn number",
-    "reason": "Some frame numbers contradict each other (for example Dec 7 sets 42 beside 42/44, and the Nov 16 top-set e1RM), so the seed cannot match all of them; the app shows the calculated value.",
-    "status": "proposed, needs design owner"
+    "id": 18,
+    "where": "Breakdown, Nov 30, Est. 1RM",
+    "reason": "The drawn top set of the week, 102.5 kg × 4, is itself worth 115.2 kg, so the drawn 115.0 kg cannot be the week's best.",
+    "status": "proposed, needs design owner",
+    "section": "{trainee-dashboard,trainee-dashboard-mobile,coach-view,coach-view-mobile}",
+    "slot": "breakdown › \"115.0 kg\"",
+    "prop": "wording",
+    "expected": "115.0 kg",
+    "actual": "115.2 kg"
+  },
+  {
+    "id": 19,
+    "where": "Breakdown, Dec 7, Est. 1RM",
+    "reason": "The drawn top set of the week, 105 kg × 4, is itself worth 118.0 kg, so the drawn 116.5 kg cannot be the week's best.",
+    "status": "proposed, needs design owner",
+    "section": "{trainee-dashboard,trainee-dashboard-mobile,coach-view,coach-view-mobile}",
+    "slot": "breakdown › \"116.5 kg\"",
+    "prop": "wording",
+    "expected": "116.5 kg",
+    "actual": "118.0 kg"
+  },
+  {
+    "id": 20,
+    "where": "1RM chart, Nov 30 point",
+    "reason": "The drawn top set of the week, 102.5 kg × 4, is itself worth 115.2 kg, so the drawn 115.0 kg cannot be the week's best.",
+    "status": "proposed, needs design owner",
+    "section": "{trainee-dashboard,coach-view}",
+    "slot": "chart-e1rm › dot 10",
+    "prop": "y",
+    "expected": "177",
+    "actual": "175.48"
+  },
+  {
+    "id": 21,
+    "where": "1RM chart, Dec 7 point",
+    "reason": "The drawn top set of the week, 105 kg × 4, is itself worth 118.0 kg, so the drawn 116.5 kg cannot be the week's best.",
+    "status": "proposed, needs design owner",
+    "section": "{trainee-dashboard,coach-view}",
+    "slot": "chart-e1rm › dot 11",
+    "prop": "y",
+    "expected": "165.6",
+    "actual": "154.2"
+  },
+  {
+    "id": 22,
+    "where": "1RM chart, Nov 30 point",
+    "reason": "The drawn top set of the week, 102.5 kg × 4, is itself worth 115.2 kg, so the drawn 115.0 kg cannot be the week's best.",
+    "status": "proposed, needs design owner",
+    "section": "{trainee-dashboard-mobile,coach-view-mobile}",
+    "slot": "chart-e1rm › dot 10",
+    "prop": "y",
+    "expected": "153",
+    "actual": "151.8"
+  },
+  {
+    "id": 23,
+    "where": "1RM chart, Dec 7 point",
+    "reason": "The drawn top set of the week, 105 kg × 4, is itself worth 118.0 kg, so the drawn 116.5 kg cannot be the week's best.",
+    "status": "proposed, needs design owner",
+    "section": "{trainee-dashboard-mobile,coach-view-mobile}",
+    "slot": "chart-e1rm › dot 11",
+    "prop": "y",
+    "expected": "144",
+    "actual": "135"
   }
 ]

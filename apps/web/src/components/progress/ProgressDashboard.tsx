@@ -5,7 +5,7 @@ import { ApiError } from "../../api/client";
 import { browserTimeZone, type ProgressRequest, useProgress, useProgressExercises } from "../../api/progress";
 import { useUnits } from "../../lib/displayPreferences";
 import { friendlyMessage } from "../../lib/errorMessages";
-import { summaryLine } from "../../lib/progressFormat";
+import { shortSummaryLine, summaryLine } from "../../lib/progressFormat";
 import { METRIC_LABEL } from "../../lib/progressMetrics";
 import {
   type DashboardState,
@@ -122,7 +122,7 @@ export function ProgressDashboard({
           metric={metric}
           onMetric={setMetric}
         />
-        <div data-slot="execution" className="flex flex-col gap-4 md:flex-row md:gap-6">
+        <div data-slot="execution" className="flex flex-col gap-4 md:gap-6 lg:flex-row">
           <OutcomesChart periods={data.periods} granularity={state.granularity} />
           <EffortChart periods={data.periods} granularity={state.granularity} />
         </div>
@@ -134,11 +134,14 @@ export function ProgressDashboard({
   return (
     <div data-slot="progress-dashboard" className="flex flex-col gap-4 md:gap-6">
       <div data-slot="page-header" className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between md:gap-0">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 md:gap-1">
           {back}
           {title}
           {data && win && (
-            <p className="text-body text-text-muted">{summaryLine(data.summary, data.window.from, data.window.to)}</p>
+            <p className="text-body text-text-muted">
+              <span className="max-md:hidden">{summaryLine(data.summary, data.window.from, data.window.to)}</span>
+              <span className="md:hidden">{shortSummaryLine(data.summary, data.window.from, data.window.to)}</span>
+            </p>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">

@@ -1,10 +1,9 @@
 import type { TraineeSummary } from "@pwr-bldr/shared";
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Navigate } from "react-router";
 import { useTrainees } from "../api/coaching";
 import { type TraineeFilter, TraineeFilters } from "../components/trainees/TraineeFilters";
 import { TraineeTable } from "../components/trainees/TraineeTable";
-import { Button } from "../components/ui/button";
 import { friendlyMessage } from "../lib/errorMessages";
 
 function apply(trainees: TraineeSummary[], filter: TraineeFilter, term: string) {
@@ -14,10 +13,15 @@ function apply(trainees: TraineeSummary[], filter: TraineeFilter, term: string) 
     .filter((t) => !needle || t.handle.toLowerCase().includes(needle) || t.email.toLowerCase().includes(needle));
 }
 
+/** Why the list is empty: the search when there is one, else the filter. */
+function emptyMessage(filter: TraineeFilter, term: string) {
+  if (term.trim()) return `No trainees match ‘${term.trim()}’.`;
+  return filter === "week" ? "No trainees have trained this week." : "No trainees are inactive.";
+}
+
 /** The coach's trainee list (007 US5). Non-coaches go back to their programs. */
 export function TraineeList() {
   const query = useTrainees();
-  const navigate = useNavigate();
   const [filter, setFilter] = useState<TraineeFilter>("all");
   const [term, setTerm] = useState("");
 
@@ -41,18 +45,11 @@ export function TraineeList() {
           {friendlyMessage(query.error, "load your trainees")}
         </p>
       )}
-      {data && data.trainees.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border-color p-8 text-center">
-          <p className="text-h3 text-text">No trainees yet</p>
-          <p className="text-body text-text-muted">Share a program with trainee permissions to start coaching.</p>
-          <Button onClick={() => navigate("/programs")}>Go to programs</Button>
-        </div>
-      )}
-      {data && data.trainees.length > 0 && (
+      {data && (
         <>
           <TraineeFilters filter={filter} onFilter={setFilter} counts={data.counts} term={term} onTerm={setTerm} />
           {shown.length === 0 ? (
-            <p className="p-8 text-center text-body text-text-muted">No trainees match ‘{term.trim()}’.</p>
+            <p className="p-8 text-center text-body text-text-muted">{emptyMessage(filter, term)}</p>
           ) : (
             <TraineeTable trainees={shown} />
           )}

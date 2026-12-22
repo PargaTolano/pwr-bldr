@@ -18,12 +18,12 @@ function visible(n: DesignNode): boolean {
   return n.visible !== false && n.opacity !== 0;
 }
 
-function solid(paints: DesignNode["fills"]): string | undefined {
+export function solid(paints: DesignNode["fills"]): string | undefined {
   const p = paints?.find((f) => f.type === "solid" && f.visible !== false && f.color);
   return p?.color ? normColor(p.color) : undefined;
 }
 
-function textSpec(n: DesignNode): TextSpec {
+export function textSpec(n: DesignNode): TextSpec {
   const size = n.fontSize ?? 0;
   const pct = parseFloat(n.letterSpacing ?? "0") || 0;
   return {
