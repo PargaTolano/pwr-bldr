@@ -1,11 +1,8 @@
 import { Link } from "react-router";
-import { Button } from "./ui/button";
 
-// App top bar (FR-009; design "Top bar"): 56 px, surface-sunken with a 1 px border, padding 0/32
-// (0/16 below 768 px). Brand: 20 px primary square (radius 4), "pwr-bldr" Body strong, "/" and the
-// section in muted Body, gap 8. Account: email Body small muted (hidden below 768 px) and Log out,
-// gap 16. Signed-out pages show the brand alone.
-export function TopBar({ email, onLogOut }: { email?: string; onLogOut?: () => void }) {
+// Signed-out header (FR-009; design "Top bar"): 56 px, surface-sunken with a 1 px border, padding
+// 0/32 (0/16 below 768 px), the brand alone. Signed-in screens use the sidenav instead (007).
+export function TopBar() {
   return (
     <header
       data-slot="top-bar"
@@ -23,14 +20,6 @@ export function TopBar({ email, onLogOut }: { email?: string; onLogOut?: () => v
           Programs
         </Link>
       </div>
-      {email && (
-        <div className="flex items-center gap-4">
-          <span className="hidden text-body-sm text-text-muted md:inline">{email}</span>
-          <Button variant="secondary" onClick={onLogOut}>
-            Log out
-          </Button>
-        </div>
-      )}
     </header>
   );
 }

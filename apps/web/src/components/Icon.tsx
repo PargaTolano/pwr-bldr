@@ -14,6 +14,8 @@ import {
   Image,
   Info,
   Loader2,
+  LogOut,
+  Menu,
   Minus,
   OctagonX,
   Pencil,
@@ -23,6 +25,7 @@ import {
   Trash,
   TriangleAlert,
   Upload,
+  Users,
   X,
 } from "lucide-react";
 
@@ -31,6 +34,28 @@ import {
 function wrap(Base: React.ComponentType<LucideProps>) {
   return function WrappedIcon({ size = 16, strokeWidth = 1.5, ...rest }: LucideProps) {
     return <Base size={size} strokeWidth={strokeWidth} aria-hidden="true" {...rest} />;
+  };
+}
+
+/** An icon the design draws itself, with no Lucide match: one path on the 16 px grid. */
+function drawn(path: string) {
+  return function DrawnIcon({ size = 16, strokeWidth = 1.5, ...rest }: LucideProps) {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        {...rest}
+      >
+        <path d={path} />
+      </svg>
+    );
   };
 }
 
@@ -61,4 +86,9 @@ export const Icon = {
   Loader2: wrap(Loader2),
   OctagonX: wrap(OctagonX),
   TriangleAlert: wrap(TriangleAlert),
+  Programs: drawn("M3 2.5h10v11.5H3zM5.5 6h5M5.5 8.5h5M5.5 11h3"),
+  Progress: drawn("M2 2v12h12M5 10.5l3-3 2 2 3.5-4.5"),
+  Users: wrap(Users),
+  LogOut: wrap(LogOut),
+  Menu: wrap(Menu),
 };

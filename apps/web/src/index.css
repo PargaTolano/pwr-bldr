@@ -26,6 +26,8 @@
   --success-subtle: #0fbf9b24;
   --warning-subtle: #e0a23c29;
   --danger-subtle: #e0505e29;
+  /* Navigation drawer scrim: black at 64% (007 contracts/ui.md). */
+  --scrim: #000000a3;
 }
 
 /* Desktop layout from 768 px (`md`); below it the mobile frames apply (research R4). */
@@ -55,6 +57,7 @@
   --color-warning-subtle: var(--warning-subtle);
   --color-danger: var(--danger);
   --color-danger-subtle: var(--danger-subtle);
+  --color-scrim: var(--scrim);
   --color-info: var(--info);
   /* Radii and elevation (literal values; inline theme cannot reference itself) */
   --radius-sm: 4px;

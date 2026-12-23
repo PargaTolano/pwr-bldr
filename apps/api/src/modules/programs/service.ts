@@ -3,7 +3,9 @@ import { copyName } from "@pwr-bldr/shared";
 import { Prisma, prisma, type Tx } from "../../db";
 import { applyCalculations } from "../../lib/calc/applyCalculations";
 import { computeRow } from "../../lib/calc/computeRow";
+import { type ColumnRef, calculateProgress, loadPerformedSets, metricsFor } from "../../lib/calc/progress";
 import { round4 } from "../../lib/calc/round";
+import { ownScopeProgramIds } from "../../lib/access/progressScope";
 import { canonicalJson } from "../../lib/hash/canonicalJson";
 import {
   exerciseImageDir,
@@ -38,6 +40,9 @@ import {
   feedbackKey,
   performedError,
   type ExerciseSummary,
+  type ExerciseOption,
+  type ProgressQuery,
+  type ProgressResponse,
   type Program,
   type ProgramContent,
   type ProgramListItem,
@@ -339,6 +344,23 @@ async function loadMeta(tx: Tx, programId: string): Promise<Map<string, Feedback
   return new Map(sets.map((set) => [set.id, set.feedbackMeta as FeedbackMeta]));
 }
 
+const PERFORMED_STATUSES: ReadonlySet<string> = new Set(["COMPLETED", "ATTEMPTED"]);
+
+/**
+ * When a set was performed (007 FR-006, research R1). Set when it first becomes Completed or
+ * Attempted, kept while it moves between those two, cleared when it returns to Pending. A set that
+ * was already performed but has no date (no history, research R3) keeps none.
+ */
+export function nextPerformedAt(
+  before: { status: string; performedAt: Date | null } | null,
+  nextStatus: string,
+  now: Date,
+): Date | null {
+  if (!PERFORMED_STATUSES.has(nextStatus)) return null;
+  if (before && PERFORMED_STATUSES.has(before.status)) return before.performedAt;
+  return now;
+}
+
 /** Replaces the whole tree. Positions come from array order. */
 async function writeTree(
   tx: Tx,
@@ -346,6 +368,16 @@ async function writeTree(
   program: Program,
   meta: Map<string, FeedbackMeta> = new Map(),
 ): Promise<void> {
+  // Read before the delete below: the rows are recreated with the same ids (007 R1).
+  const stored = new Map(
+    (
+      await tx.exerciseSet.findMany({
+        where: setsOf(programId),
+        select: { id: true, status: true, performedAt: true },
+      })
+    ).map((row) => [row.id, row]),
+  );
+  const now = new Date();
   await tx.week.deleteMany({ where: { programId } });
   await tx.programOneRepMax.deleteMany({ where: { programId } });
 
@@ -408,6 +440,7 @@ async function writeTree(
               notes: set.notes ?? "",
               performed,
               feedbackMeta: (meta.get(id) ?? {}) as Prisma.InputJsonValue,
+              performedAt: nextPerformedAt(stored.get(id) ?? null, set.status ?? "PENDING", now),
             });
           });
         });
@@ -599,12 +632,17 @@ export async function saveContent(
         });
         let content = await bumpAndRecord(tx, id, access.program.ownerId, { edit: true, touch: true });
         if (restore.size > 0) {
+          const now = new Date();
           for (const [setId, fields] of restore) {
             const row = content.weeks
               .flatMap((w) => w.days.flatMap((d) => d.blocks.flatMap((b) => b.exercises.flatMap((e) => e.sets))))
               .find((set) => set.id === setId)!;
             let set = row;
             for (const [field, value] of Object.entries(fields)) set = setField(set, field, value);
+            const prior = await tx.exerciseSet.findUniqueOrThrow({
+              where: { id: setId },
+              select: { status: true, performedAt: true },
+            });
             await tx.exerciseSet.update({
               where: { id: setId },
               data: {
@@ -612,6 +650,7 @@ export async function saveContent(
                 failureReason: set.failureReason,
                 notes: set.notes,
                 performed: set.performed ?? {},
+                performedAt: nextPerformedAt(prior, set.status ?? prior.status, now),
               },
             });
           }
@@ -701,6 +740,7 @@ export async function writeFeedback(
         }
       }
 
+      const now = new Date();
       const write = (set: ExerciseSet) =>
         tx.exerciseSet.update({
           where: { id: setId },
@@ -710,6 +750,7 @@ export async function writeFeedback(
             notes: set.notes,
             performed: set.performed ?? {},
             feedbackMeta: meta as Prisma.InputJsonValue,
+            performedAt: nextPerformedAt(row, set.status ?? row.status, now),
           },
         });
       const ownerId = access.program.ownerId;
@@ -913,6 +954,69 @@ export async function findExerciseImage(userId: string, id: string, file: string
   return exerciseImageDir(id);
 }
 
+interface HistorySets {
+  weeks: { days: { blocks: { exercises: { sets: { id: string; status?: string }[] }[] }[] }[] }[];
+}
+
+/**
+ * The moment each set last moved from Pending (or no earlier state) into Completed or Attempted,
+ * read from history in sequence order (007 research R3). Entries are only read, never changed.
+ */
+export function performedMoments(
+  entries: { createdAt: Date; snapshot: unknown }[],
+): Map<string, Date> {
+  const previous = new Map<string, string>();
+  const moments = new Map<string, Date>();
+  for (const entry of entries) {
+    for (const week of (entry.snapshot as HistorySets).weeks ?? []) {
+      for (const day of week.days) {
+        for (const block of day.blocks) {
+          for (const exercise of block.exercises) {
+            for (const set of exercise.sets) {
+              const status = set.status ?? "PENDING";
+              const before = previous.get(set.id) ?? "PENDING";
+              if (PERFORMED_STATUSES.has(status) && !PERFORMED_STATUSES.has(before)) {
+                moments.set(set.id, entry.createdAt);
+              }
+              previous.set(set.id, status);
+            }
+          }
+        }
+      }
+    }
+  }
+  return moments;
+}
+
+/**
+ * Fills `performedAt` for sets performed before feature 007 existed. Idempotent: only sets that are
+ * performed and have no date are touched. Returns the number of sets filled.
+ */
+export async function backfillPerformedAt(): Promise<number> {
+  const programs = await prisma.program.findMany({ select: { id: true } });
+  let filled = 0;
+  for (const { id } of programs) {
+    const undated = await prisma.exerciseSet.findMany({
+      where: { ...setsOf(id), performedAt: null, status: { in: ["COMPLETED", "ATTEMPTED"] } },
+      select: { id: true },
+    });
+    if (undated.length === 0) continue;
+    const history = await prisma.programHistory.findMany({
+      where: { programId: id },
+      orderBy: { sequence: "asc" },
+      select: { createdAt: true, snapshot: true },
+    });
+    const moments = performedMoments(history);
+    const updates = undated.flatMap((set) => {
+      const at = moments.get(set.id);
+      return at ? [prisma.exerciseSet.update({ where: { id: set.id }, data: { performedAt: at } })] : [];
+    });
+    await prisma.$transaction(updates);
+    filled += updates.length;
+  }
+  return filled;
+}
+
 /**
  * Brings stored programs up to the current data shape and calculation rules, and records it in
  * history (R-08). Appends only, and does nothing for a program that already matches its latest
@@ -944,4 +1048,51 @@ export async function appendConversionEntries(): Promise<number> {
     );
   }
   return converted;
+}
+
+/** Exercises with at least one performed set in the given programs, by name (007 FR-009). */
+export async function listProgressExercises(programIds: string[]): Promise<{ exercises: ExerciseOption[] }> {
+  if (programIds.length === 0) return { exercises: [] };
+  const rows = await prisma.blockExercise.findMany({
+    where: {
+      block: { day: { week: { programId: { in: programIds } } } },
+      sets: { some: { status: { in: ["COMPLETED", "ATTEMPTED"] }, performedAt: { not: null } } },
+    },
+    select: {
+      exerciseId: true,
+      exercise: { select: { name: true } },
+      block: { select: { columns: { select: { type: true } } } },
+    },
+  });
+  const byExercise = new Map<string, { name: string; types: Set<ColumnRef["type"]> }>();
+  for (const row of rows) {
+    const entry = byExercise.get(row.exerciseId) ?? { name: row.exercise.name, types: new Set() };
+    for (const column of row.block.columns) entry.types.add(column.type);
+    byExercise.set(row.exerciseId, entry);
+  }
+  const exercises = [...byExercise].map(([exerciseId, { name, types }]) => ({
+    exerciseId,
+    name,
+    metrics: metricsFor(types),
+  }));
+  exercises.sort((a, b) => a.name.localeCompare(b.name));
+  return { exercises };
+}
+
+/** Progress for one exercise over the given programs. 404 when it has no performed sets in scope. */
+export async function getProgress(programIds: string[], query: ProgressQuery): Promise<ProgressResponse> {
+  const { exercises } = await listProgressExercises(programIds);
+  if (!exercises.some((exercise) => exercise.exerciseId === query.exerciseId)) {
+    throw notFound(EXERCISE_NOT_FOUND);
+  }
+  const sets = await loadPerformedSets(prisma, programIds, query.exerciseId);
+  return calculateProgress(sets, query);
+}
+
+export async function listOwnProgressExercises(userId: string) {
+  return listProgressExercises(await ownScopeProgramIds(prisma, userId));
+}
+
+export async function getOwnProgress(userId: string, query: ProgressQuery) {
+  return getProgress(await ownScopeProgramIds(prisma, userId), query);
 }

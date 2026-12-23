@@ -1,23 +1,26 @@
 <!--
 Sync Impact Report
-- Version change: 1.2.0 → 1.3.0 (MINOR: new principle and new section; no domain rule or
-  existing principle is removed or redefined)
+- Version change: 1.3.0 → 1.4.0 (MINOR: materially changed Design System guidance; no domain
+  rule or principle is removed or redefined)
 - Modified principles: none
-- Added principles: VI. The Design File Governs UI and UX (NON-NEGOTIABLE)
-- Added sections: Design System
+- Added principles: none
+- Added sections: none
 - Modified sections:
-  - Technology Stack: "default theme is dark" → dark is the only theme; points to Design System
-  - Governance: precedence of the design over earlier UI/UX specifications; design compliance
-    added to compliance review; pending revisits extended
+  - Design System › Components: added Nav item, Sidenav, Session bar and Mobile top bar; "top
+    bar" removed from "Others, as drawn"
+  - Design System › Layout: the desktop top bar is replaced by the sidenav rail; desktop content
+    sits beside the rail (216 px rail, 24 px side padding, 1176 px content at 1440 px); mobile
+    uses the new top bar with a menu button that opens the sidenav as a drawer
 - Removed sections: none
-- Source: pwr-bldr-ux.figcraft (variables, text styles, components, screen frames, guidelines
-  note), inspected 2026-12-19
-- Now superseded where they differ: specs/001–005 UI and UX statements (spec, plan, research,
-  data-model, contracts/ui.md, tasks, quickstart) and programs-ux-list-detail.md
+- Source: pwr-bldr-ux.figcraft (components Sidenav, Nav item, Mobile top bar; frames Sidenav —
+  states, Nav drawer · Mobile, Program list, Program editor, Trainee Dashboard, Trainee list),
+  inspected 2026-12-20
+- Not adopted: the workspace switcher drawn in the Sidenav component. No spec describes it, so
+  Principle VI forbids building it; the links take its place
+- Now superseded where they differ: the top bar and Log out statements of specs/001–006
 - Follow-up (not edited by this command):
-  - Update the affected specs before changing source code (Governance)
-  - Root CONSTITUTION.md does not carry this amendment or 1.2.0
-  - The design file is outside the repository; consider committing a copy
+  - specs/006-restyle-design-system still describes the top bar; feature 007 replaces it
+  - Root CONSTITUTION.md does not carry 1.2.0, 1.3.0 or this amendment
 - Deferred TODOs: none as placeholders; open design conflicts are listed under Pending revisits
 -->
 # pwr-bldr Constitution
@@ -129,7 +132,7 @@ Colours MUST be used through semantic tokens. Components MUST NOT contain litera
 | Token | Value | Use |
 |---|---|---|
 | background | `#06080A` | page |
-| surface-sunken | `#08151F` | top bar, inputs, week cards, table header, dialog footer |
+| surface-sunken | `#08151F` | sidenav, mobile top bar, inputs, week cards, table header, dialog footer |
 | surface | `#0A2233` | day and exercise cards, table rows, 1RM panel, dialogs |
 | surface-raised | `#0C3046` | menus, secondary buttons, hovered rows, neutral pills, tags |
 | border / accent | `#0F405E` | borders, dividers, inputs, menu hover, day-type pill |
@@ -201,18 +204,35 @@ locally. shadcn/ui parts MUST be restyled to match.
 - **Dialog**: 560 px wide (540 px for short forms), radius 12 px. Header with Heading 3 title and
   close button (20 px top, 24 px left), body with 24 px side padding, footer on surface-sunken
   with 16×24 px padding holding Ghost Cancel then Primary, right-aligned.
-- **Others, as drawn**: top bar, segmented filter, data table, 1RM pill, chip, checkbox, toggle,
-  notes field with character count, exercise option row.
+- **Nav item**: 44 px high, radius 8 px, 12 px side padding, 8 px gap, 16 px icon and Body
+  label. Default: no fill, text-muted label. Selected: surface-raised fill, text label. The
+  selected item marks the current section.
+- **Sidenav**: 216 px wide, surface-sunken with a 1 px right border, 16×12 px padding. At the
+  top, the product mark and name (24 px row), then the nav items 4 px apart, 16 px below the
+  product row. The session bar is pinned to the bottom.
+- **Session bar**: 1 px top border, 12 px top padding, 12 px gap. A 40 px profile row (36 px
+  round profile picture on secondary with initials in Label, then handle in Body strong and email
+  in Caption, text-muted), then a full-width Secondary Log out button, 44 px high, whose icon is
+  in the danger colour.
+- **Mobile top bar**: 56 px, surface-sunken with a bottom border, 8 px left and 16 px right
+  padding. It holds a 44 px menu button, the product mark and name, a "/" and the section name
+  in text-muted.
+- **Others, as drawn**: segmented filter, data table, 1RM pill, chip, checkbox, toggle, notes
+  field with character count, exercise option row.
 
 Screens and states not drawn (for example sign-in, share, confirmations, toasts, empty, loading
 and error states) MUST be composed only from these components and tokens.
 
 ### Layout
-- Top bar: 56 px, bottom border, 32 px side padding (16 px on mobile), product mark and section
-  on the left, account email and Log out on the right (email hidden on mobile).
-- Desktop, drawn at 1440 px: 132 px side padding (1176 px content), 32 px above, 64 px below,
-  24 px between sections.
-- Mobile, drawn at 390 px: 16 px side padding, 24 px above, 32 px below, 16 px between sections.
+- Navigation: every authenticated screen has the sidenav. Sign in and sign up do not. There is
+  no desktop top bar; Log out lives in the session bar.
+- Desktop, drawn at 1440 px: the sidenav is a full-height rail on the left that stays in view
+  while the page scrolls. The content area beside it has 24 px side padding (1176 px content), 32
+  px above, 64 px below and 24 px between sections.
+- Mobile, drawn at 390 px: the mobile top bar is at the top. Its menu button opens the sidenav
+  as a 280 px drawer from the left, over a black scrim at about 64% opacity. Content has 16 px
+  side padding, 24 px above, 32 px below and 16 px between sections.
+- The R-13 deleted-trainee notice stays at the top of the content area, above the page header.
 - Page header: eyebrow or title with summary on the left, actions on the right, bottom-aligned;
   stacked on mobile.
 - On mobile, header buttons stretch to share the row, block and week actions become icons only,
@@ -358,4 +378,4 @@ On UI and UX, Principle VI and the Design System prevail over every other projec
   design file. Its guidelines note also names other warning and info colours (`#D97706`,
   `#0284C7`) than its variables; the variables apply until the note is corrected.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-19
+**Version**: 1.4.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-20

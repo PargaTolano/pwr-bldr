@@ -88,10 +88,14 @@ export async function auditWidths(page: Page): Promise<string[]> {
 }
 
 /** The focused element: whether it was seen before, its name and whether its focus shows. */
-function focused(): { again: boolean; name: string; named: boolean; shown: boolean } | null {
+function focused(): { again: boolean; stay: boolean; name: string; named: boolean; shown: boolean } | null {
   const el = document.activeElement as HTMLElement | null;
   if (!el || el === document.body) return null;
   const again = el.hasAttribute("data-audit-seen");
+  // A date field keeps focus on one element while Tab steps through its day, month and year.
+  const stay = el.hasAttribute("data-audit-last");
+  document.querySelectorAll("[data-audit-last]").forEach((n) => n.removeAttribute("data-audit-last"));
+  el.setAttribute("data-audit-last", "");
   el.setAttribute("data-audit-seen", "");
   const labels = (el as HTMLInputElement).labels;
   const label =
@@ -122,6 +126,7 @@ function focused(): { again: boolean; name: string; named: boolean; shown: boole
   const near = [el, el.parentElement, el.parentElement?.parentElement, ...el.querySelectorAll("*")];
   return {
     again,
+    stay,
     name: `${el.tagName.toLowerCase()} "${label.trim().slice(0, 40) || el.outerHTML.slice(0, 80)}"`,
     named: !!label.trim(),
     shown: selectShown || near.some((n) => !!n && rings(n)),
@@ -162,10 +167,13 @@ export async function auditKeyboard(page: Page): Promise<string[]> {
     const at = await page.evaluate(focused);
     // Focus left the page: twice in a row means there is nothing to tab to.
     if (!at) {
+      if (process.env.AUDIT_TRACE) out.push(`trace ${i}: <outside>`);
       if (++outside > 2) break;
       continue;
     }
     outside = 0;
+    if (at.stay && (await page.evaluate(() => document.activeElement instanceof HTMLInputElement && document.activeElement.type === "date"))) continue;
+    if (process.env.AUDIT_TRACE) out.push(`trace ${i}: ${at.name}${at.again ? " (again)" : ""}`);
     if (at.again) break;
     if (!at.named) out.push(`${at.name} has no accessible name`);
     if (!at.shown) out.push(`${at.name} shows no focus`);

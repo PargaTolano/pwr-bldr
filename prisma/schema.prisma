@@ -168,8 +168,12 @@ model ExerciseSet {
   performed       Json          @default("{}")
   /// Internal bookkeeping for R-18; never part of history snapshots or API responses.
   feedbackMeta    Json          @default("{}")
+  /// When the set was marked Completed or Attempted (007 FR-006). Null while Pending. Set by the
+  /// API only; never part of history snapshots or program content responses (research R1, R2).
+  performedAt     DateTime?     @db.Timestamptz(3)
 
   @@index([blockExerciseId])
+  @@index([blockExerciseId, performedAt])
 }
 
 model Exercise {

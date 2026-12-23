@@ -26,11 +26,11 @@ export interface Session {
   api: APIRequestContext;
 }
 
-interface Json {
+export interface Json {
   [key: string]: unknown;
 }
 
-async function call(s: Session, base: string, method: string, path: string, body?: unknown): Promise<{ status: number; body: unknown }> {
+export async function call(s: Session, base: string, method: string, path: string, body?: unknown): Promise<{ status: number; body: unknown }> {
   const r = await s.api.fetch(`${base}/api${path}`, {
     method,
     data: body,
@@ -40,14 +40,27 @@ async function call(s: Session, base: string, method: string, path: string, body
   return { status: r.status(), body: text ? JSON.parse(text) : null };
 }
 
-async function ok(s: Session, base: string, method: string, path: string, body?: unknown) {
+export async function ok(s: Session, base: string, method: string, path: string, body?: unknown) {
   const r = await call(s, base, method, path, body);
   if (r.status >= 300) throw new Error(`${method} ${path} → ${r.status}: ${JSON.stringify(r.body).slice(0, 800)}`);
   return r.body;
 }
 
-export async function session(browser: Browser, base: string, email: string, viewport: [number, number] = [1440, 900]): Promise<Session> {
-  const context = await browser.newContext({ viewport: { width: viewport[0], height: viewport[1] }, deviceScaleFactor: 2, baseURL: base });
+export async function session(
+  browser: Browser,
+  base: string,
+  email: string,
+  viewport: [number, number] = [1440, 900],
+  /** Feature 007: fix the browser clock and time zone so the drawn dates repeat (research R5, R12). */
+  fixedClock?: string,
+): Promise<Session> {
+  const context = await browser.newContext({
+    viewport: { width: viewport[0], height: viewport[1] },
+    deviceScaleFactor: 2,
+    baseURL: base,
+    ...(fixedClock ? { timezoneId: "UTC" } : {}),
+  });
+  if (fixedClock) await context.clock.setFixedTime(fixedClock);
   const s: Session = { email, context, api: context.request };
   const r = await call(s, base, "POST", "/auth/register", { email, password: PASSWORD });
   if (r.status !== 201) await ok(s, base, "POST", "/auth/login", { email, password: PASSWORD });

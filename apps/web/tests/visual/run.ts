@@ -5,7 +5,7 @@
 //   BASE_URL=http://web:5173 FRAMES_DIR=/out tsx tests/visual/run.ts [--only components|frames]
 //
 // In Compose this runs in the `visual` service (docker/docker-compose.visual.yml).
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Page } from "playwright-core";
@@ -13,33 +13,65 @@ import { auditKeyboard, auditWidths } from "./audit";
 import { scenes, surfaces, type Ctx } from "./capture";
 import type { Spec, Targets } from "./design";
 import { compare, measure, type Difference, type Probe } from "./measure";
+import { compareContent } from "./texts";
 import { COACH, TRAINEE, seed, session, shareUlUfb } from "./seed";
+import { seed007 } from "./seed007";
+import { scenes007, undrawn007 } from "./scenes007";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const BASE = process.env.BASE_URL ?? "http://localhost:5173";
-const OUT = process.env.FRAMES_DIR ?? join(here, "../../../../specs/006-restyle-design-system/frames");
+// Feature 007 (`--feature 007` or FEATURE=007) uses its own targets, accepted list, seed and scenes.
+const argFeature = process.argv.includes("--feature") ? process.argv[process.argv.indexOf("--feature") + 1] : undefined;
+const feature = argFeature ?? process.env.FEATURE ?? "006";
+const f007 = feature === "007";
+const OUT =
+  process.env.FRAMES_DIR ??
+  join(here, f007 ? "../../../../specs/007-trainee-progress-dashboard/frames" : "../../../../specs/006-restyle-design-system/frames");
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : undefined;
+/** The fixed clock of every 007 browser context (research R5, R12). */
+const FIXED_CLOCK = "2026-12-20T12:00:00";
 
-const targets = JSON.parse(readFileSync(join(here, "targets.json"), "utf8")) as Targets;
+const targets = JSON.parse(readFileSync(join(here, f007 ? "targets.007.json" : "targets.json"), "utf8")) as Targets;
 
 interface Accepted {
   id: number;
   reason: string;
-  /** Glob patterns (`*` only). A difference is accepted when every given pattern matches. */
+  /** Glob patterns (`*` and `{a,b}`). A difference is accepted when every given pattern matches. */
   section?: string;
   slot?: string;
   prop?: string;
+  /** "accepted", or "proposed…" until the design owner approves it (FR-053). */
+  status?: string;
+  /** Exact drawn and shown values, so that an entry for one number covers nothing else. */
+  expected?: string;
+  actual?: string;
+  /** The app is taller (or lower) than drawn by exactly this many px, within 1. */
+  delta?: number;
+  /** Texts only: accepted when shifted sideways by at most this many px. */
+  maxShift?: number;
   /** Hug widths only: accepted when off by at most this many px per text run inside. */
   maxPerTextRun?: number;
 }
-const accepted = JSON.parse(readFileSync(join(here, "accepted.json"), "utf8")) as Accepted[];
+const accepted = JSON.parse(readFileSync(join(here, f007 ? "accepted.007.json" : "accepted.json"), "utf8")) as Accepted[];
+const escape = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+/** `*` matches any text and `{a,b}` either word. */
 const glob = (pattern: string | undefined, value: string) =>
-  pattern === undefined || new RegExp(`^${pattern.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`).test(value);
+  pattern === undefined ||
+  new RegExp(
+    `^${pattern
+      .split(/(\{[^}]*\}|\*)/)
+      .map((t) => (t === "*" ? ".*" : t.startsWith("{") ? `(${t.slice(1, -1).split(",").map(escape).join("|")})` : escape(t)))
+      .join("")}$`,
+  ).test(value);
 const acceptedBy = (section: string, d: Difference) =>
   accepted.find((a) => {
     if (a.maxPerTextRun !== undefined) {
       return !!d.textWidth && d.textWidth.runs > 0 && d.textWidth.delta <= a.maxPerTextRun * d.textWidth.runs;
     }
+    if (a.expected !== undefined && a.expected !== d.expected) return false;
+    if (a.actual !== undefined && a.actual !== d.actual) return false;
+    if (a.delta !== undefined && !(Math.abs(Number(d.actual) - Number(d.expected) - a.delta) <= 1)) return false;
+    if (a.maxShift !== undefined && !(Math.abs(parseFloat(d.actual) - parseFloat(d.expected)) <= a.maxShift)) return false;
     return (a.section || a.slot || a.prop) && glob(a.section, section) && glob(a.slot, d.slot) && glob(a.prop, d.prop);
   });
 
@@ -56,7 +88,7 @@ async function waitForApp() {
   for (;;) {
     try {
       // The gallery needs only the web server; frames need the API too (401 = it answers).
-      const r = await fetch(only === "components" ? `${BASE}/tests/visual/gallery.html` : `${BASE}/api/exercises?query=bench`);
+      const r = await fetch(only === "components" && !f007 ? `${BASE}/tests/visual/gallery.html` : `${BASE}/api/exercises?query=bench`);
       if (r.status === 200 || r.status === 401) return;
     } catch {
       // not up yet
@@ -182,7 +214,11 @@ async function components(browser: Browser) {
 
 // ---- Frames ----
 
-const slotSelector = (slot: string) => (slot === "dialog" ? '[data-slot="dialog-content"]' : `[data-slot="${slot}"]`);
+const SLOT_SELECTORS: Record<string, string> = {
+  dialog: '[data-slot="dialog-content"]',
+  "nav-item-selected": '[data-slot="nav-item"][aria-current="page"]',
+};
+const slotSelector = (slot: string) => SLOT_SELECTORS[slot] ?? `[data-slot="${slot}"]`;
 
 async function frames(browser: Browser): Promise<Ctx> {
   const coach = await session(browser, BASE, COACH);
@@ -238,6 +274,115 @@ async function frames(browser: Browser): Promise<Ctx> {
     await page.close({ runBeforeUnload: false });
   }
   return ctx;
+}
+
+// ---- Feature 007 frames ----
+
+/** Runs the jobs a few at a time: each has a page of its own, so they do not affect each other. */
+async function pool(jobs: (() => Promise<void>)[], size = 4) {
+  const queue = [...jobs];
+  await Promise.all(
+    Array.from({ length: size }, async () => {
+      for (let job = queue.shift(); job; job = queue.shift()) await job();
+    }),
+  );
+}
+
+async function frames007(browser: Browser) {
+  await seed007(browser, BASE, process.env.DATABASE_URL ?? "postgresql://pwr:pwr@db:5432/pwr_bldr");
+  const who = {
+    coach: await session(browser, BASE, "coach@example.com", [1440, 900], FIXED_CLOCK),
+    trainee: await session(browser, BASE, "trainee@example.com", [1440, 900], FIXED_CLOCK),
+  };
+  const jobs: (() => Promise<void>)[] = [];
+
+  for (const scene of scenes007()) {
+    const target = targets.frames[scene.frame];
+    if (!target) continue;
+    // Added here, not in the job, so that the report keeps this order.
+    const section: Section = { name: scene.frame, diffs: [] };
+    sections.push(section);
+    jobs.push(async () => {
+      const page = await who[scene.who].context.newPage();
+      page.setDefaultTimeout(8000);
+      await page.setViewportSize({ width: target.viewport[0], height: target.viewport[1] });
+      try {
+        for (const [i, step] of scene.steps.entries()) {
+          await step.act(page);
+          if (i === 0) {
+            section.shot = `${scene.frame}.app.png`;
+            await page.screenshot({ path: join(OUT, section.shot), fullPage: true });
+          }
+          const slots = (step.slots ?? Object.keys(target.slots).filter((s) => !scene.steps.some((o) => o.slots?.includes(s)))).filter(
+            (s) => s in target.slots,
+          );
+          const probes: Probe[] = slots.map((slot) => ({ key: slot, selector: slotSelector(slot), origin: step.origin, within: step.within }));
+          const got = await measure(page, probes);
+          for (const slot of slots) {
+            section.diffs.push(...compare(slot, target.slots[slot] as Spec, got[slot] ?? null, { box: true }));
+            const [texts, marks] = [target.texts?.[slot], target.marks?.[slot]];
+            if (!texts && !marks) continue;
+            const selector = `${step.within ? `${step.within} ` : ""}${slotSelector(slot)}`;
+            const height = slot === "breakdown" ? target.slots[slot]!.h : undefined;
+            section.diffs.push(...(await compareContent(page, slot, selector, { texts, marks, height })));
+          }
+        }
+      } catch (e) {
+        section.error = (e as Error).message.split("\n")[0];
+      }
+      await page.close({ runBeforeUnload: false });
+    });
+  }
+
+  // Surfaces with no frame: screenshots into frames/undrawn/ for review by eye.
+  const dir = join(OUT, "undrawn");
+  mkdirSync(dir, { recursive: true });
+  for (const surface of undrawn007) {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      jobs.push(async () => {
+        const page = await who[surface.who].context.newPage();
+        page.setDefaultTimeout(8000);
+        await page.setViewportSize(viewport);
+        try {
+          await surface.act(page);
+          // A very long page (a program of many weeks) is past what a screenshot can hold: take the top of it.
+          const tall = (await page.evaluate("document.documentElement.scrollHeight")) as number;
+          await page.screenshot({ path: join(dir, `${surface.name}.${viewport.width}.app.png`), fullPage: tall <= 12000 });
+        } catch (e) {
+          sections.push({ name: `undrawn/${surface.name}.${viewport.width}`, diffs: [], error: (e as Error).message.split("\n")[0] });
+        }
+        await page.close({ runBeforeUnload: false });
+      });
+    }
+  }
+
+  // Widths 390 to 1920 and the Tab pass over the drawn screens (SC-005, FR-011).
+  const widths: Section = { name: "Widths 390 to 1920 (SC-005)", diffs: [] };
+  const keyboard: Section = { name: "Keyboard (FR-011)", diffs: [] };
+  sections.push(widths, keyboard);
+  for (const scene of scenes007().filter((s) => !s.frame.endsWith("mobile") && s.frame !== "nav-drawer")) {
+    jobs.push(async () => {
+      const page = await who[scene.who].context.newPage();
+      page.setDefaultTimeout(8000);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const add = (section: Section, problems: string[]) => {
+        for (const actual of new Set(problems)) section.diffs.push({ slot: scene.frame, prop: "audit", expected: "none", actual });
+      };
+      try {
+        await scene.steps[0]!.act(page);
+        add(widths, await auditWidths(page));
+        for (const width of [1440, 390]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.evaluate("document.querySelectorAll('[data-audit-seen]').forEach((e) => e.removeAttribute('data-audit-seen'))");
+          add(keyboard, (await auditKeyboard(page)).map((p) => `${width} px: ${p}`));
+        }
+      } catch (e) {
+        add(widths, [`could not reach the screen: ${(e as Error).message.split("\n")[0]}`]);
+      }
+      await page.close({ runBeforeUnload: false });
+    });
+  }
+  await pool(jobs);
 }
 
 // ---- Surfaces with no frame ----
@@ -319,16 +464,17 @@ function report(): number {
     "# Visual check report",
     "",
     `Generated ${new Date().toISOString()} against ${BASE}. Geometry within 1 px; colour and type exact.`,
-    "Targets: `apps/web/tests/visual/targets.json`. Accepted differences: `apps/web/tests/visual/accepted.json`.",
+    `Targets: \`apps/web/tests/visual/${f007 ? "targets.007.json" : "targets.json"}\`. Accepted differences: \`apps/web/tests/visual/${f007 ? "accepted.007.json" : "accepted.json"}\`.`,
     "",
   ];
-  const summary: string[] = ["| Section | Differences | Accepted | Status |", "|---|---|---|---|"];
+  const summary: string[] = ["| Section | Differences | Accepted | Proposed | Status |", "|---|---|---|---|---|"];
   const body: string[] = [];
   for (const s of sections) {
     const rows = s.diffs.map((d) => ({ d, a: acceptedBy(s.name, d) }));
     const bad = rows.filter((r) => !r.a).length + (s.error ? 1 : 0);
     open += bad;
-    summary.push(`| ${s.name} | ${bad} | ${rows.length - rows.filter((r) => !r.a).length} | ${bad ? "✗" : "✓"} |`);
+    const proposed = rows.filter((r) => r.a?.status?.startsWith("proposed")).length;
+    summary.push(`| ${s.name} | ${bad} | ${rows.filter((r) => r.a).length - proposed} | ${proposed} | ${bad ? "✗" : "✓"} |`);
     body.push(`## ${s.name}`, "");
     if (s.shot) body.push(`Screenshot: \`${s.shot}\``, "");
     if (s.error) body.push(`**Could not reach the drawn state:** ${s.error.replace(/\|/g, "\\|")}`, "");
@@ -337,11 +483,14 @@ function report(): number {
       for (const { d, a } of rows) {
         const esc = (v: string) => v.replace(/\|/g, "\\|");
         const runs = d.textWidth ? ` (${d.textWidth.runs} text runs)` : "";
-        body.push(`| ${d.slot} | ${d.prop} | ${esc(d.expected)} | ${esc(d.actual)}${runs} | ${a ? `#${a.id}` : ""} |`);
+        body.push(`| ${d.slot} | ${d.prop} | ${esc(d.expected)} | ${esc(d.actual)}${runs} | ${a ? `#${a.id}${a.status?.startsWith("proposed") ? " (proposed)" : ""}` : ""} |`);
       }
       body.push("");
     } else if (!s.error) body.push("No differences.", "");
   }
+  // The design owner's sign-off is written by hand, so it is copied in rather than lost on a rerun.
+  const review = join(OUT, "review.md");
+  if (f007 && existsSync(review)) body.push(readFileSync(review, "utf8").trimEnd(), "");
   writeFileSync(join(OUT, "report.md"), [...lines, ...summary, "", ...body].join("\n"));
   return open;
 }
@@ -351,8 +500,11 @@ async function main() {
   await waitForApp();
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   try {
-    if (only !== "frames") await components(browser);
-    if (only !== "components") {
+    if (f007) {
+      await frames007(browser);
+    }
+    if (!f007 && only !== "frames") await components(browser);
+    if (!f007 && only !== "components") {
       const ctx = await frames(browser);
       await undrawn(browser, ctx);
       await audit(browser, ctx);

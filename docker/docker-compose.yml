@@ -36,6 +36,7 @@ services:
         pnpm exec prisma migrate deploy &&
         pnpm --filter @pwr-bldr/api exec tsx ../../prisma/seed.ts &&
         pnpm --filter @pwr-bldr/api exec tsx ../../prisma/convertHistory.ts &&
+        pnpm --filter @pwr-bldr/api exec tsx ../../prisma/backfillPerformedAt.ts &&
         pnpm --filter @pwr-bldr/api start
     ports:
       - "3000:3000"

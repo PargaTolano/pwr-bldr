@@ -27,8 +27,13 @@ services:
     environment:
       BASE_URL: http://pwr-web:5173
       API_URL: http://api:3000
+      # Feature 007 sets these from the root script `visual:007`; 006 is the default.
+      FEATURE: ${FEATURE:-006}
+      # The SQL backdating of performedAt (feature 007, research R12) runs in this network.
+      DATABASE_URL: postgresql://pwr:pwr@db:5432/pwr_bldr
       FRAMES_DIR: /out
+      AUDIT_TRACE: ${AUDIT_TRACE:-}
     volumes:
-      - ../specs/006-restyle-design-system/frames:/out
+      - ../specs/${FRAMES_SPEC:-006-restyle-design-system}/frames:/out
     depends_on:
       - web
