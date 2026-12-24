@@ -48,7 +48,7 @@ describe("coached copies (R-02)", () => {
   it("is an independent copy owned by the coach with feedback reset", async () => {
     const { owner, ana, original, copyId } = await coached();
     const copy = await getProgram(owner, copyId);
-    expect(copy.access).toEqual({ role: "OWNER", coach: "owner@example.com", trainee: "ana@example.com" });
+    expect(copy.access).toEqual({ role: "OWNER", coach: "owner@example.com", trainee: "ana@example.com", canCopy: true });
     const ids = new Set(allIds(original));
     for (const id of allIds(copy)) expect(ids.has(id)).toBe(false);
     expect(copy.oneRepMaxes.map((o) => o.value)).toEqual([150]);

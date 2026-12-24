@@ -86,18 +86,18 @@ response, then make it private.
 
 ### Tests for User Story 1 (write first, must fail)
 
-- [ ] T020 [P] [US1] Write `apps/api/tests/visibility.test.ts`: new programs private; owner publishes; a visitor's `GET` holds none of the hidden data; edit, feedback, share, history, delete and progress routes refuse a visitor; 403 when a full permissions user sends `visibility`; stranger gets the same 404 for private and unknown; 409 `ALREADY_PUBLISHED` when publishing or editing into an identical public program, also for two simultaneous saves; allowed when the other is private or deleted; 409 `COACHING_ACTIVE` for a coached copy; publish and unpublish add history entries
-- [ ] T021 [P] [US1] Extend `apps/api/tests/exercises.test.ts` and `uploads.test.ts`: a visitor can open the details and images of a custom exercise in a public program, not after it is private, and never finds it in search (FR-012)
-- [ ] T022 [P] [US1] Write `apps/web/tests/visibility.test.tsx`: the select only for the owner while editing; the tag for everyone otherwise; the Public option disabled on a coached copy; saving public → private opens the dialog with the number of copies, and Cancel keeps the draft; `ALREADY_PUBLISHED` keeps the draft and shows the message
+- [X] T020 [P] [US1] Write `apps/api/tests/visibility.test.ts`: new programs private; owner publishes; a visitor's `GET` holds none of the hidden data; edit, feedback, share, history, delete and progress routes refuse a visitor; 403 when a full permissions user sends `visibility`; stranger gets the same 404 for private and unknown; 409 `ALREADY_PUBLISHED` when publishing or editing into an identical public program, also for two simultaneous saves; allowed when the other is private or deleted; 409 `COACHING_ACTIVE` for a coached copy; publish and unpublish add history entries
+- [X] T021 [P] [US1] Extend `apps/api/tests/exercises.test.ts` and `uploads.test.ts`: a visitor can open the details and images of a custom exercise in a public program, not after it is private, and never finds it in search (FR-012)
+- [X] T022 [P] [US1] Write `apps/web/tests/visibility.test.tsx`: the select only for the owner while editing; the tag for everyone otherwise; the Public option disabled on a coached copy; saving public → private opens the dialog with the number of copies, and Cancel keeps the draft; `ALREADY_PUBLISHED` keeps the draft and shows the message
 
 ### Implementation for User Story 1
 
-- [ ] T023 [US1] Accept `visibility` in `saveContent` (`apps/api/src/modules/programs/service.ts`): owner only, coaching check, `planHash` set while public and null while private, and the `Program_published_plan_key` violation mapped to `ALREADY_PUBLISHED` instead of "duplicate identifiers"
-- [ ] T024 [US1] Return the plan view, visibility and `access.canCopy` from `getProgram`, and `visibility` from `listPrograms`, in `apps/api/src/modules/programs/service.ts`
-- [ ] T025 [US1] Let `openableBy` in `apps/api/src/modules/programs/service.ts` include public programs, for exercise details and images only
-- [ ] T026 [P] [US1] Create `apps/web/src/components/program/VisibilitySelect.tsx` and `VisibilityTag.tsx` from design nodes 16200, 16215, 16246 and 9031
-- [ ] T027 [P] [US1] Give `apps/web/src/components/ConfirmDialog.tsx` a primary variant with an icon, matching node 16764. Existing uses stay unchanged
-- [ ] T028 [US1] Add visibility to `apps/web/src/lib/draftReducer.ts`, `ProgramHeader.tsx` and `routes/ProgramDetail.tsx`: the select, the tag, the "Make private" confirmation on save, the messages for the new codes, and a read only page for visitors
+- [X] T023 [US1] Accept `visibility` in `saveContent` (`apps/api/src/modules/programs/service.ts`): owner only, coaching check, `planHash` set while public and null while private, and the `Program_published_plan_key` violation mapped to `ALREADY_PUBLISHED` instead of "duplicate identifiers"
+- [X] T024 [US1] Return the plan view, visibility and `access.canCopy` from `getProgram`, and `visibility` from `listPrograms`, in `apps/api/src/modules/programs/service.ts`
+- [X] T025 [US1] Let `openableBy` in `apps/api/src/modules/programs/service.ts` include public programs, for exercise details and images only
+- [X] T026 [P] [US1] Create `apps/web/src/components/program/VisibilitySelect.tsx` and `VisibilityTag.tsx` from design nodes 16200, 16215, 16246 and 9031
+- [X] T027 [P] [US1] Give `apps/web/src/components/ConfirmDialog.tsx` a primary variant with an icon, matching node 16764. Existing uses stay unchanged
+- [X] T028 [US1] Add visibility to `apps/web/src/lib/draftReducer.ts`, `ProgramHeader.tsx` and `routes/ProgramDetail.tsx`: the select, the tag, the "Make private" confirmation on save, the messages for the new codes, and a read only page for visitors
 
 **Checkpoint**: Programs can be published and viewed by address, with no training data leaked.
 

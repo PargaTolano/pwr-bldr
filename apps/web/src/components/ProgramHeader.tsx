@@ -1,11 +1,13 @@
-import type { DayLabeling, UnitSystem } from "@pwr-bldr/shared";
+import type { DayLabeling, UnitSystem, Visibility } from "@pwr-bldr/shared";
 import { cn } from "@/lib/cn";
 import { Icon } from "./Icon";
+import { VisibilitySelect } from "./program/VisibilitySelect";
+import { VisibilityTag } from "./program/VisibilityTag";
 import { UnitSelectors } from "./UnitSelectors";
 import { Button } from "./ui/button";
 import { SelectPill } from "./ui/select-pill";
 
-export type HeaderMode = "editing" | "viewer-editor" | "trainee" | "view-copy";
+export type HeaderMode = "editing" | "viewer-editor" | "trainee" | "view-copy" | "read";
 
 interface Props {
   mode: HeaderMode;
@@ -14,6 +16,11 @@ interface Props {
   onRename?: (name: string) => void;
   unitSystem: UnitSystem;
   coach?: string | null;
+  visibility: Visibility;
+  /** Given only to the owner: while editing, the select replaces the tag. */
+  onVisibilityChange?: (visibility: Visibility) => void;
+  /** A coached copy, which cannot be made public. */
+  coached?: boolean;
   dayLabeling?: DayLabeling;
   onLabelingChange?: (labeling: DayLabeling) => void;
   onDiscard?: () => void;
@@ -34,7 +41,8 @@ const LABELINGS = [
  * Program header (FR-016; design "Program header"). Title block: eyebrow (Caption muted), name
  * (Heading 1) and unit pills, gap 8. Actions sit at the bottom right, gap 8: editing (Day labels,
  * Discard, Save changes), owner or full viewing (Share, Copy, Edit), view and copy (Copy), and
- * trainee (none; the coach follows the eyebrow, accepted difference 4).
+ * trainee (none; the coach follows the eyebrow, accepted difference 4) and read only (none). The
+ * visibility tag follows the name, except while the owner chooses it in the select after the units.
  *
  * Below 768 px the title block stacks above the actions (gap 16): Day labels wraps onto its own
  * row 8 px under the units, Discard and Save share the width, and Copy fills what is left.
@@ -42,7 +50,8 @@ const LABELINGS = [
 export function ProgramHeader(props: Props) {
   const { mode, name, nameError, unitSystem, coach } = props;
   const editing = mode === "editing";
-  const hasActions = mode !== "trainee";
+  const hasActions = mode !== "trainee" && mode !== "read";
+  const choosing = editing && !!props.onVisibilityChange;
   return (
     <header
       data-slot="program-header"
@@ -52,6 +61,7 @@ export function ProgramHeader(props: Props) {
         <span className="text-caption text-text-muted">
           Program{mode === "trainee" && coach ? ` · Coached by ${coach}` : ""}
         </span>
+        <div className="flex max-w-full min-w-0 items-center gap-3">
         {editing ? (
           <input
             className="h-9 max-w-full min-w-[4ch] rounded-sm bg-transparent text-h1 text-text outline-none [field-sizing:content] focus-visible:ring-2 focus-visible:ring-focus aria-[invalid=true]:text-danger"
@@ -66,12 +76,19 @@ export function ProgramHeader(props: Props) {
             {name}
           </h1>
         )}
+          {!choosing && <VisibilityTag visibility={props.visibility} />}
+        </div>
         {nameError && (
           <p id="program-name-error" className="text-body text-danger">
             {nameError}
           </p>
         )}
-        <UnitSelectors unitSystem={unitSystem} />
+        <div className="flex flex-wrap items-center gap-2">
+          <UnitSelectors unitSystem={unitSystem} />
+          {choosing && (
+            <VisibilitySelect value={props.visibility} coached={!!props.coached} onChange={props.onVisibilityChange!} />
+          )}
+        </div>
       </div>
 
       {hasActions && (

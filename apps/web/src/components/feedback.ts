@@ -10,4 +10,4 @@ export interface ViewFeedback {
 export const FeedbackContext = createContext<ViewFeedback | null>(null);
 export const useViewFeedback = () => useContext(FeedbackContext);
 
-export const canGiveFeedback = (role: ProgramRole) => role !== "VIEW_COPY";
+export const canGiveFeedback = (role: ProgramRole) => role === "OWNER" || role === "FULL" || role === "TRAINEE";

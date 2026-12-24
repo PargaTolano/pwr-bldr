@@ -31,6 +31,7 @@ export type {
   Program,
   ProgramContent,
   ProgramListItem,
+  ProgramStats,
   SaveProgramInput,
   Summary,
   Visibility,

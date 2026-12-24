@@ -37,6 +37,7 @@ export interface ProgramListItem {
   id: string;
   name: string;
   unitSystem: UnitSystem;
+  visibility?: Visibility;
   relation: ProgramRelation;
   /** The caller's share level; null unless the relation is SHARED. */
   level: "FULL" | "VIEW_COPY" | "TRAINEE" | null;

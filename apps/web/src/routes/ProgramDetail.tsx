@@ -66,6 +66,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
   const [conflict, setConflict] = useState(false);
   const [target, setTarget] = useState<ExerciseRef | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [unpublishing, setUnpublishing] = useState(false);
   const copy = useCopyProgram();
   const collapse = useCollapsed();
   const recordFeedback = useFeedback(saved.id);
@@ -73,7 +74,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
   useCalcPreview(draft, dispatch);
   const { role, coach, trainee, traineeDeleted } = saved.access;
   const canEdit = role === "OWNER" || role === "FULL";
-  const canCopy = role !== "TRAINEE";
+  const canCopy = saved.access.canCopy ?? role !== "TRAINEE";
   const viewFeedback = useMemo<ViewFeedback>(
     () => ({
       role,
@@ -127,6 +128,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
         baseVersion: draft.editVersion,
         version: draft.version,
         feedbackChanges: changedFeedback(saved, draft),
+        ...(role === "OWNER" && draft.visibility !== saved.visibility && { visibility: draft.visibility }),
         program: draft,
       },
       {
@@ -145,6 +147,13 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
     );
   };
 
+  // Making a public program private takes it away from others, so it is confirmed first.
+  const onSave = () => {
+    if (saved.visibility === "PUBLIC" && draft?.visibility === "PRIVATE") setUnpublishing(true);
+    else submit();
+  };
+  const copies = saved.stats?.copies ?? 0;
+
   const editing: PageEditing | undefined = draft
     ? { errors, dispatch, onSetOneRepMax: setTarget }
     : undefined;
@@ -155,7 +164,22 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
     <div className="flex flex-col gap-4 md:gap-6">
       {traineeDeleted && <TraineeDeletedNotice trainee={trainee ?? ""} what="this copy of their program" />}
       <ProgramHeader
-        mode={draft ? "editing" : role === "TRAINEE" ? "trainee" : canEdit ? "viewer-editor" : "view-copy"}
+        mode={
+          draft
+            ? "editing"
+            : role === "TRAINEE"
+              ? "trainee"
+              : canEdit
+                ? "viewer-editor"
+                : role === "FORMER_COACH"
+                  ? "read"
+                  : "view-copy"
+        }
+        visibility={program.visibility ?? "PRIVATE"}
+        onVisibilityChange={
+          role === "OWNER" ? (visibility) => dispatch({ type: "setVisibility", visibility }) : undefined
+        }
+        coached={!!trainee}
         name={draft ? draft.name : program.name}
         nameError={errors.name}
         onRename={(name) => dispatch({ type: "rename", name })}
@@ -170,7 +194,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
           dispatch({ type: "setLabeling", labeling });
         }}
         onDiscard={() => (dirty ? setDiscarding(true) : stopEditing())}
-        onSave={submit}
+        onSave={onSave}
         saveDisabled={errorCount > 0 || save.isPending}
         onShare={role === "OWNER" ? () => setSharing(true) : undefined}
         onCopy={canCopy ? copyToMine : undefined}
@@ -226,6 +250,24 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
         confirmLabel="Discard changes"
         onCancel={() => setDiscarding(false)}
         onConfirm={stopEditing}
+      />
+      <ConfirmDialog
+        open={unpublishing}
+        title={`Make ${program.name} private?`}
+        description={[
+          "People you have not shared it with lose access. Nobody else can rate or copy it.",
+          ...(copies === 1 ? ["The 1 copy already made stays with its owner."] : []),
+          ...(copies > 1 ? [`The ${copies.toLocaleString("en-US")} copies already made stay with their owners.`] : []),
+          "Ratings return if you make it public again.",
+        ].join(" ")}
+        variant="primary"
+        icon={<Icon.Lock />}
+        confirmLabel="Make private"
+        onCancel={() => setUnpublishing(false)}
+        onConfirm={() => {
+          setUnpublishing(false);
+          submit();
+        }}
       />
       <ConfirmDialog
         open={conflict}

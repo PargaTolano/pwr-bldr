@@ -7,28 +7,44 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
+import { Icon } from "./Icon";
 import { Button } from "./ui/button";
+import { IconButton } from "./ui/icon-button";
 
 interface Props {
   open: boolean;
   title: string;
   description: string;
   confirmLabel: string;
+  /** Primary: a change that is not destructive, drawn with a close button (node 16764). */
+  variant?: "danger" | "primary";
+  /** Drawn before the confirm label. */
+  icon?: React.ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-export function ConfirmDialog({ open, title, description, confirmLabel, onConfirm, onCancel }: Props) {
+export function ConfirmDialog(props: Props) {
+  const { open, title, description, confirmLabel, variant = "danger", icon, onConfirm, onCancel } = props;
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && onCancel()}>
       <AlertDialogContent>
-        <AlertDialogHeader>
+        <AlertDialogHeader
+          close={
+            variant === "primary" && (
+              <IconButton aria-label="Close" className="self-start text-text" onClick={onCancel}>
+                <Icon.X />
+              </IconButton>
+            )
+          }
+        >
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <Button variant="danger" onClick={onConfirm}>
+          <Button variant={variant} onClick={onConfirm}>
+            {icon}
             {confirmLabel}
           </Button>
         </AlertDialogFooter>
