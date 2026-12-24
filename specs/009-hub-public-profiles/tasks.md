@@ -158,16 +158,16 @@ tags.
 
 ### Tests for User Story 4 (write first, must fail)
 
-- [ ] T042 [P] [US4] Write `apps/api/tests/tags.test.ts`: saved by owner and full permissions users, refused for others; 6 tags, 25 characters, repeated by case and 161 characters of description are 400; missing fields mean unchanged; both enter history; `GET /hub/tags` never returns a tag used only by private or deleted programs, prefers the most used spelling and names that start with the text, at most 8; `tag` filters combine with search and order and require all tags
-- [ ] T043 [P] [US4] Write `apps/web/tests/tagInput.test.tsx`: Enter, comma, suggestion, Backspace, Escape, arrows; no repeats; the limit text; "Create" in edit mode only; the Hub filter accepts only suggestions
+- [X] T042 [P] [US4] Write `apps/api/tests/tags.test.ts`: saved by owner and full permissions users, refused for others; 6 tags, 25 characters, repeated by case and 161 characters of description are 400; missing fields mean unchanged; both enter history; `GET /hub/tags` never returns a tag used only by private or deleted programs, prefers the most used spelling and names that start with the text, at most 8; `tag` filters combine with search and order and require all tags
+- [X] T043 [P] [US4] Write `apps/web/tests/tagInput.test.tsx`: Enter, comma, suggestion, Backspace, Escape, arrows; no repeats; the limit text; "Create" in edit mode only; the Hub filter accepts only suggestions
 
 ### Implementation for User Story 4
 
-- [ ] T044 [US4] Add `GET /hub/tags` and the `tag` filter to `apps/api/src/modules/hub/{routes,service}.ts` (research R9, R11)
-- [ ] T045 [P] [US4] Create `apps/web/src/components/ui/tag-input.tsx` as a combobox from nodes 17126, 17165 and 16845, with `allowCreate`
-- [ ] T046 [P] [US4] Create `apps/web/src/components/program/DescriptionField.tsx` with a counter to 160
-- [ ] T047 [US4] Add tags and description to `apps/web/src/lib/draftReducer.ts`, `apps/web/src/components/ProgramHeader.tsx` and `apps/web/src/routes/ProgramDetail.tsx`, editing and viewing
-- [ ] T048 [US4] Create `apps/web/src/components/hub/HubFilters.tsx` and use it in `apps/web/src/routes/Hub.tsx`
+- [X] T044 [US4] Add `GET /hub/tags` and the `tag` filter to `apps/api/src/modules/hub/{routes,service}.ts` (research R9, R11)
+- [X] T045 [P] [US4] Create `apps/web/src/components/ui/tag-input.tsx` as a combobox from nodes 17126, 17165 and 16845, with `allowCreate`
+- [X] T046 [P] [US4] Create `apps/web/src/components/program/DescriptionField.tsx` with a counter to 160
+- [X] T047 [US4] Add tags and description to `apps/web/src/lib/draftReducer.ts`, `apps/web/src/components/ProgramHeader.tsx` and `apps/web/src/routes/ProgramDetail.tsx`, editing and viewing
+- [X] T048 [US4] Create `apps/web/src/components/hub/HubFilters.tsx` and use it in `apps/web/src/routes/Hub.tsx`
 
 **Checkpoint**: The Hub matches its six frames.
 

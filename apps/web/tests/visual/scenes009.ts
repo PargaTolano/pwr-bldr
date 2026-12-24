@@ -40,7 +40,8 @@ const TWO = ["Hypertrophy", "Upper/lower"];
 const both = filtered(TWO, CARDS.filter((c) => TWO.every((t) => c.tags.includes(t))).length);
 const typeTag = async (page: Page, text: string) => {
   await page.getByRole("combobox", { name: /tag/i }).first().fill(text);
-  await page.getByRole("option").first().waitFor();
+  // Not any option: the unit selects have hidden ones.
+  await page.getByRole("listbox", { name: "Tags on the Hub" }).waitFor();
   await settle(page);
 };
 

@@ -1,5 +1,6 @@
 import type { HubSort } from "@pwr-bldr/shared";
 import { RadioGroup } from "radix-ui";
+import { cn } from "@/lib/cn";
 
 const ORDERS: [HubSort, string, string, string][] = [
   ["popularity", "Popularity", "↓", "highest first"],
@@ -8,13 +9,21 @@ const ORDERS: [HubSort, string, string, string][] = [
 ];
 
 /** The Hub's order (design "Sort control", node 17208): one choice, which shows its direction. */
-export function SortControl({ value, onValueChange }: { value: HubSort; onValueChange: (value: HubSort) => void }) {
+export function SortControl({
+  value,
+  onValueChange,
+  className,
+}: {
+  value: HubSort;
+  onValueChange: (value: HubSort) => void;
+  className?: string;
+}) {
   return (
     <RadioGroup.Root
       aria-label="Sort by"
       data-slot="sort-control"
       orientation="horizontal"
-      className="flex shrink-0 gap-0.5 self-start rounded-md border border-border-color bg-surface-sunken p-1"
+      className={cn("flex shrink-0 gap-0.5 self-start rounded-md border border-border-color bg-surface-sunken p-1", className)}
       value={value}
       onValueChange={(next) => onValueChange(next as HubSort)}
     >

@@ -50,6 +50,8 @@ export type DraftAction =
   | { type: "clear" }
   | { type: "rename"; name: string }
   | { type: "setVisibility"; visibility: Visibility }
+  | { type: "setTags"; tags: string[] }
+  | { type: "setDescription"; description: string }
   | { type: "setLabeling"; labeling: DayLabeling }
   | { type: "addWeek" }
   | { type: "duplicateWeek"; week: number }
@@ -370,6 +372,10 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
       return { ...state, name: action.name };
     case "setVisibility":
       return { ...state, visibility: action.visibility };
+    case "setTags":
+      return { ...state, tags: action.tags };
+    case "setDescription":
+      return { ...state, description: action.description };
     case "setLabeling": {
       if (action.labeling === "WEEKDAYS" && !canUseWeekdays(state)) return state;
       return {

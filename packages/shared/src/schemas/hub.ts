@@ -1,10 +1,26 @@
 import { z } from "zod";
+import { tagKey, tagName } from "./program";
 
 export const HUB_PAGE = 8;
 export const hubSort = z.enum(["popularity", "stars", "name"]);
 
+/** At most this many suggestions from `GET /hub/tags`. */
+export const HUB_TAGS = 8;
+
+/** `tag` of the Hub's address and query: repeatable, and one spelling of each tag counts once. */
+const tagFilter = z.preprocess(
+  (value) => (value === undefined ? [] : [value].flat()),
+  z
+    .array(tagName)
+    .max(5, "Use at most 5 tags.")
+    .transform((tags) => [...new Set(tags.map(tagKey))]),
+);
+
+export const hubTagsQuery = z.object({ q: z.string().trim().max(24).default("") });
+
 /** `GET /hub/programs` (009 contracts/api.md). */
 export const hubQuery = z.object({
+  tag: tagFilter,
   q: z.string().trim().max(100).default(""),
   sort: hubSort.default("popularity"),
   offset: z.coerce.number().int().min(0).default(0),
@@ -12,6 +28,10 @@ export const hubQuery = z.object({
 
 export type HubSort = z.infer<typeof hubSort>;
 export type HubQuery = z.infer<typeof hubQuery>;
+
+export interface HubTags {
+  tags: string[];
+}
 
 export interface HubProgram {
   id: string;

@@ -183,6 +183,10 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
           role === "OWNER" ? (visibility) => dispatch({ type: "setVisibility", visibility }) : undefined
         }
         coached={!!trainee}
+        tags={program.tags ?? []}
+        onTagsChange={(tags) => dispatch({ type: "setTags", tags })}
+        description={program.description ?? ""}
+        onDescriptionChange={(description) => dispatch({ type: "setDescription", description })}
         name={draft ? draft.name : program.name}
         nameError={errors.name}
         onRename={(name) => dispatch({ type: "rename", name })}

@@ -1,6 +1,9 @@
 import type { DayLabeling, UnitSystem, Visibility } from "@pwr-bldr/shared";
 import { cn } from "@/lib/cn";
 import { Icon } from "./Icon";
+import { DescriptionField } from "./program/DescriptionField";
+import { ProgramTagField } from "./program/ProgramTagField";
+import { ProgramTags } from "./program/ProgramTags";
 import { VisibilitySelect } from "./program/VisibilitySelect";
 import { VisibilityTag } from "./program/VisibilityTag";
 import { UnitSelectors } from "./UnitSelectors";
@@ -21,6 +24,11 @@ interface Props {
   onVisibilityChange?: (visibility: Visibility) => void;
   /** A coached copy, which cannot be made public. */
   coached?: boolean;
+  tags: string[];
+  description: string;
+  /** Used while editing. */
+  onTagsChange?: (tags: string[]) => void;
+  onDescriptionChange?: (description: string) => void;
   dayLabeling?: DayLabeling;
   onLabelingChange?: (labeling: DayLabeling) => void;
   onDiscard?: () => void;
@@ -39,7 +47,7 @@ const LABELINGS = [
 
 /**
  * Program header (FR-016; design "Program header"). Title block: eyebrow (Caption muted), name
- * (Heading 1) and unit pills, gap 8. Actions sit at the bottom right, gap 8: editing (Day labels,
+ * (Heading 1), tags, description and unit pills, gap 8. Actions sit at the bottom right, gap 8: editing (Day labels,
  * Discard, Save changes), owner or full viewing (Share, Copy, Edit), view and copy (Copy), and
  * trainee (none; the coach follows the eyebrow, accepted difference 4) and read only (none). The
  * visibility tag follows the name, except while the owner chooses it in the select after the units.
@@ -82,6 +90,21 @@ export function ProgramHeader(props: Props) {
           <p id="program-name-error" className="text-body text-danger">
             {nameError}
           </p>
+        )}
+        {editing ? (
+          <>
+            <ProgramTagField value={props.tags} onChange={(tags) => props.onTagsChange?.(tags)} />
+            <DescriptionField value={props.description} onChange={(value) => props.onDescriptionChange?.(value)} />
+          </>
+        ) : (
+          <>
+            <ProgramTags tags={props.tags} />
+            {props.description && (
+              <p data-slot="program-description" className="max-w-120 text-body-sm break-words text-text-muted">
+                {props.description}
+              </p>
+            )}
+          </>
         )}
         <div className="flex flex-wrap items-center gap-2">
           <UnitSelectors unitSystem={unitSystem} />

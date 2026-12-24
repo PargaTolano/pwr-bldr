@@ -1,6 +1,6 @@
 import { Prisma, prisma } from "../../db";
 import { publicHandle } from "../users/service";
-import { HUB_PAGE, type HubProgramList, type HubQuery } from "./schema";
+import { HUB_PAGE, HUB_TAGS, tagKey, type HubProgramList, type HubQuery, type HubTags } from "./schema";
 
 /** Every order ends with the id, so that groups do not overlap (009 research R9). */
 const ORDER = {
@@ -10,6 +10,17 @@ const ORDER = {
 };
 
 const PUBLIC = Prisma.sql`p.visibility = 'PUBLIC' AND p."deletedAt" IS NULL`;
+
+/** The text as a `LIKE` pattern that matches it anywhere, with `%` and `_` as plain text. */
+const containing = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+
+/** Programs that have every one of these tag keys. */
+const withTags = (keys: string[]) =>
+  keys.length === 0
+    ? Prisma.sql`TRUE`
+    : Prisma.sql`p.id IN (
+        SELECT "programId" FROM "ProgramTag" WHERE key IN (${Prisma.join(keys)})
+        GROUP BY "programId" HAVING count(*) = ${keys.length})`;
 
 interface Row {
   id: string;
@@ -22,10 +33,10 @@ interface Row {
 }
 
 /** The public programs of all users. Only the card values are read: no content, no 1RMs. */
-export async function listPrograms({ q, sort, offset }: HubQuery): Promise<HubProgramList> {
-  const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+export async function listPrograms({ q, tag, sort, offset }: HubQuery): Promise<HubProgramList> {
+  const matches = Prisma.sql`p.name ILIKE ${containing(q)} AND ${withTags(tag)}`;
   const [counts] = await prisma.$queryRaw<{ total: number; matching: number }[]>`
-    SELECT count(*)::int AS total, count(*) FILTER (WHERE p.name ILIKE ${pattern})::int AS matching
+    SELECT count(*)::int AS total, count(*) FILTER (WHERE ${matches})::int AS matching
     FROM "Program" p WHERE ${PUBLIC}`;
   const rows = await prisma.$queryRaw<Row[]>`
     SELECT p.id, p.name, p.description, u.email, u."deletedAt" IS NOT NULL AS "authorDeleted",
@@ -39,7 +50,7 @@ export async function listPrograms({ q, sort, offset }: HubQuery): Promise<HubPr
     LEFT JOIN (
       SELECT "programId", avg(stars)::float8 AS average FROM "ProgramRating" GROUP BY "programId"
     ) r ON r."programId" = p.id
-    WHERE ${PUBLIC} AND p.name ILIKE ${pattern}
+    WHERE ${PUBLIC} AND ${matches}
     ORDER BY ${ORDER[sort]}
     LIMIT ${HUB_PAGE} OFFSET ${offset}`;
 
@@ -70,4 +81,24 @@ export async function listPrograms({ q, sort, offset }: HubQuery): Promise<HubPr
       };
     }),
   };
+}
+
+/**
+ * Tags of public programs that hold the text, so that nothing about private ones is told (FR-020):
+ * each tag once, in its most used spelling, those that start with the text first, then by use.
+ */
+export async function suggestTags(q: string): Promise<HubTags> {
+  const key = tagKey(q);
+  const rows = await prisma.$queryRaw<{ name: string }[]>`
+    SELECT (array_agg(name ORDER BY uses DESC, name))[1] AS name
+    FROM (
+      SELECT t.key, t.name, count(*) AS uses
+      FROM "ProgramTag" t JOIN "Program" p ON p.id = t."programId"
+      WHERE ${PUBLIC} AND t.key LIKE ${containing(key)}
+      GROUP BY t.key, t.name
+    ) spellings
+    GROUP BY key
+    ORDER BY starts_with(key, ${key}) DESC, sum(uses) DESC, key
+    LIMIT ${HUB_TAGS}`;
+  return { tags: rows.map((row) => row.name) };
 }
