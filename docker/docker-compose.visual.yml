@@ -1,7 +1,7 @@
 # Visual check (feature 006). Run with its own project name so it gets its own
 # database volume and never touches the development stack:
 #
-#   docker compose -p pwr-bldr-visual -f docker/docker-compose.yml \
+#   docker compose -p "$(basename "$PWD")-visual" -f docker/docker-compose.yml \
 #     -f docker/docker-compose.visual.yml run --build --rm visual
 #
 # Nothing is published to the host; the report and screenshots are written to
@@ -24,9 +24,10 @@ services:
       GOTRUE_HOOK_SEND_SMS_URI: pg-functions://postgres/testing/send_sms
   mail:
     ports: !reset []
-  # Own image name, so building here never retags the development stack's image.
+  # Own image name for each project, so building here never retags the development stack's
+  # image, nor the one another feature's visual check is running.
   api:
-    image: pwr-bldr-visual-app
+    image: ${COMPOSE_PROJECT_NAME}-app
     ports: !reset []
     environment:
       GOOGLE_ENABLED: "true"
@@ -36,7 +37,7 @@ services:
       # No calls outside: the breach service is left unreachable, which accepts every password.
       BREACH_CHECK_URL: "http://127.0.0.1:1/range/"
   web:
-    image: pwr-bldr-visual-app
+    image: ${COMPOSE_PROJECT_NAME}-app
     ports: !reset []
     # Chromium forces https for the bare host name "web" (HSTS preload), so the browser
     # reaches the dev server through this alias instead.

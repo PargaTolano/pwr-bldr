@@ -17,7 +17,7 @@ Compares the running app with the design file `pwr-bldr-ux.figcraft` (repo root)
 - `accepted.json`: the only differences allowed (contracts/ui.md).
 - `run.ts`: runs everything and writes `specs/006-restyle-design-system/frames/report.md`.
 
-Run it with `pnpm visual` from the repo root (Docker Compose project `pwr-bldr-visual`).
+Run it with `pnpm visual` from the repo root (Docker Compose project `<checkout folder>-visual`).
 
 ## Feature 007 suite
 
@@ -30,7 +30,7 @@ Run it with `pnpm visual` from the repo root (Docker Compose project `pwr-bldr-v
 - `accepted.007.json`: the allowed differences, one entry per cause. An entry with `status`
   "proposed" waits for the design owner; the report counts it apart. Numbers are listed one by one
   with their exact `expected` and `actual`, so a new wrong number still fails.
-- Run it with `pnpm visual:007` (Compose project `pwr-bldr-visual-007`). It fixes the browser clock
+- Run it with `pnpm visual:007` (Compose project `<checkout folder>-visual-007`). It fixes the browser clock
   to `2026-12-20T12:00:00` with time zone UTC, and backdates `ExerciseSet.performedAt` with one SQL
   update after seeding (research R12). Output goes to `specs/007-trainee-progress-dashboard/frames/`.
 - The 006 suite's targets still show the old top bar. Its frames must be regenerated in a later
@@ -47,5 +47,5 @@ Run it with `pnpm visual` from the repo root (Docker Compose project `pwr-bldr-v
   codes from the table the send SMS hook writes. A seed that cannot finish is a failed section.
 - Skeleton blocks are slots `skeleton-0`, `skeleton-1`, … in page order.
 - `accepted.008.json` holds the allowed differences.
-- Run it with `pnpm visual:008` (Compose project `pwr-bldr-visual-008`). Output goes to
+- Run it with `pnpm visual:008` (Compose project `<checkout folder>-visual-008`). Output goes to
   `specs/008-supabase-auth-account-settings/frames/`.
