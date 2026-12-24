@@ -1,9 +1,8 @@
-import { NOT_CONFIGURED } from "../lib/errorMessages";
-import { useAuthConfig } from "../api/auth";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
+import { googleProblem } from "../lib/errorMessages";
 import { AuthCard } from "./auth/AuthCard";
-import { ServiceButton } from "./auth/ServiceButton";
+import { GoogleButton } from "./auth/GoogleButton";
 
 interface Props {
   title: string;
@@ -18,14 +17,18 @@ export const linkClass =
 
 /** Sign in and sign up: the card of the reset frames (contracts/ui.md). */
 export function AuthPage({ title, prompt, link, children }: Props) {
-  const config = useAuthConfig();
+  // Google sends the person back here when it did not sign them in.
+  const [params] = useSearchParams();
+  const problem = params.get("error");
   return (
     <AuthCard title={title}>
       {children}
-      {/* Drawn now, working with the Google story (US5). */}
-      <ServiceButton unavailable={config.data?.google ? "Google sign-in is not ready yet." : NOT_CONFIGURED.google}>
-        Continue with Google
-      </ServiceButton>
+      {problem && (
+        <p role="alert" className="text-body text-danger">
+          {googleProblem(problem)}
+        </p>
+      )}
+      <GoogleButton />
       <p className="text-body-sm text-text-muted">
         {prompt}{" "}
         <Link className={linkClass} to={link.to}>

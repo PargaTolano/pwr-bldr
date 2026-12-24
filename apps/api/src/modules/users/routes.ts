@@ -1,10 +1,14 @@
 import { type Request, type Response, Router } from "express";
 import { clearCookie, clearSessionCookies, COOKIES, readCookie, setCookie, setSessionCookies } from "../../lib/supabase/cookies";
-import { badRequest, notFound } from "../../middleware/errorHandler";
-import { requireAuth, requireSession, userId } from "../../middleware/requireAuth";
+import type { Confirmation } from "../../lib/security/confirm";
+import { badRequest, coded, notFound } from "../../middleware/errorHandler";
+import { authenticateFully, requireAuth, requireSession, userId } from "../../middleware/requireAuth";
 import { profileUpload } from "../../middleware/upload";
 import {
+  changePasswordInput,
+  confirmInput,
   emailInput,
+  googleQuery,
   loginInput,
   newPasswordInput,
   profileInput,
@@ -88,6 +92,81 @@ authRouter.post("/auth/recovery/password", async (req, res) => {
 authRouter.post("/auth/recovery/sms", async (req, res) => {
   const input = recoveryCodeInput.parse(req.body);
   signInRecovered(res, await service.recoverByCode(input, (session) => holdRecovery(res, session)));
+});
+
+function assertGoogle() {
+  if (!service.authConfig().google) {
+    throw coded(409, "not_configured", "Google sign-in is not available on this server.");
+  }
+}
+
+authRouter.get("/auth/google", async (req, res) => {
+  const query = googleQuery.parse(req.query);
+  assertGoogle();
+  const user = query.purpose === "login" ? null : (await authenticateFully(req, res)).user;
+  const { trip, url } = service.startGoogle(query, user?.id);
+  setCookie(res, "pb_google", trip);
+  res.redirect(url);
+});
+
+/** Where the browser goes after Google: the page it came from, or the popup's own page. */
+function back(trip: service.GoogleTrip | null, problem?: service.GoogleProblem): string {
+  const url = new URL(trip?.popup ? "/auth/popup" : (trip?.returnTo ?? "/login"), "http://app.invalid");
+  if (problem) url.searchParams.set("error", problem);
+  return url.pathname + url.search;
+}
+
+// A page, not a request of the app: every end is a redirect, never JSON.
+authRouter.get("/auth/google/callback", async (req, res) => {
+  const trip = readCookie<service.GoogleTrip>(req, "pb_google");
+  clearCookie(res, "pb_google");
+  const { code, state, error } = req.query;
+  try {
+    if (!trip || state !== trip.state) throw new service.GoogleRefused("failed");
+    if (error === "access_denied") throw new service.GoogleRefused("cancelled");
+    if (typeof code !== "string") throw new service.GoogleRefused("failed");
+    if (trip.purpose !== "login") await authenticateFully(req, res);
+    const done = await service.finishGoogle(trip, code, trip.purpose === "login" ? null : req.auth!);
+    if (done.tokens) setSessionCookies(res, done.tokens);
+    if (done.confirmation) setCookie(res, "pb_confirm", done.confirmation);
+    res.redirect(done.secondStep && !trip.popup ? "/second-step" : back(trip));
+  } catch (failure) {
+    if (!(failure instanceof service.GoogleRefused)) console.error(`Google sign-in failed: ${(failure as Error).message}`);
+    res.redirect(back(trip, failure instanceof service.GoogleRefused ? failure.problem : "failed"));
+  }
+});
+
+/** The proof of identity a sensitive change carries. */
+const proof = (req: Request, currentPassword?: string): service.Proof => ({
+  currentPassword,
+  confirmation: readCookie<Confirmation>(req, "pb_confirm"),
+  address: req.ip ?? "",
+});
+
+authRouter.get("/account/security", requireAuth, async (req, res) => {
+  res.json(await service.getSecurity(req.auth!));
+});
+
+authRouter.put("/account/password", requireAuth, async (req, res) => {
+  const input = changePasswordInput.parse(req.body);
+  await service.changePassword(req.auth!, input, proof(req, input.currentPassword));
+  clearCookie(res, "pb_confirm");
+  res.status(204).end();
+});
+
+authRouter.post("/account/google", requireAuth, async (req, res) => {
+  assertGoogle();
+  const { currentPassword } = confirmInput.parse(req.body);
+  const { trip, url } = await service.startLink(req.auth!, proof(req, currentPassword));
+  setCookie(res, "pb_google", trip);
+  res.json({ url });
+});
+
+authRouter.delete("/account/google", requireAuth, async (req, res) => {
+  const { currentPassword } = confirmInput.parse(req.body ?? {});
+  await service.unlinkGoogle(req.auth!, proof(req, currentPassword));
+  clearCookie(res, "pb_confirm");
+  res.status(204).end();
 });
 
 authRouter.get("/account/profile", requireAuth, async (req, res) => {

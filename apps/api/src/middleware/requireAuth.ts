@@ -62,12 +62,18 @@ export const requireSession: RequestHandler = async (req, res, next) => {
   next();
 };
 
-export const requireAuth: RequestHandler = async (req, res, next) => {
+/** A complete session, second step included. For routes that check it themselves. */
+export async function authenticateFully(req: Request, res: Response) {
   const { user, authUser, tokens } = await authenticate(req, res);
   if (hasSecondStep(authUser) && assurance(tokens.access) !== "aal2") {
     throw coded(401, "second_step_required", "Finish signing in with your second step.");
   }
   await syncContact(user, authUser);
+  return { user, authUser, tokens };
+}
+
+export const requireAuth: RequestHandler = async (req, res, next) => {
+  await authenticateFully(req, res);
   next();
 };
 

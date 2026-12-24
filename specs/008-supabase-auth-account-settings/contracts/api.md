@@ -45,7 +45,7 @@ SecondStep  = { methods: { id, type: "totp" | "sms" | "webauthn" }[], recoveryCo
 
 | Route | Notes |
 |---|---|
-| `GET /auth/google?purpose=login\|link\|confirm&returnTo=…&popup=1` | 302 to Google. `link` and `confirm` need *full*. `returnTo` must be a local path |
+| `GET /auth/google?purpose=login\|confirm&returnTo=…&popup=1&action=…` | 302 to Google. `confirm` needs *full*. Linking starts with `POST /account/google`, not here. `returnTo` must be a local path. `confirm` names its `action`: `password`, `unlink-google`, `email`, `phone`, `two-factor`, `recovery-codes` or `delete-account` |
 | `GET /auth/google/callback` | 302 to `returnTo`, or to `/auth/popup` for popups. Failures add `?error=use_password\|cancelled\|already_linked\|email_unavailable\|failed` |
 
 ## Second step (*half* or recovery session)
@@ -102,6 +102,7 @@ password a `pb_confirm` cookie from `GET /auth/google?purpose=confirm`. Otherwis
 |---|---|
 | `GET /account/security` | → `Security` |
 | `PUT /account/password` ⚿ | `{ password, currentPassword? }` → 204. Sets a first password when there is none |
+| `POST /account/google` ⚿ | → `{ url }`, Google's address for linking, and sets `pb_google` |
 | `DELETE /account/google` ⚿ | → 204; 409 when it is the last method |
 | `POST /account/email` ⚿ | `{ email }` → 202 `{ resendAt }`; 409 when taken |
 | `POST /account/email/verify` | `{ email, code }` → 204; 400 `link_expired` |

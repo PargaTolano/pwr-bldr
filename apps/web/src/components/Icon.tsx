@@ -14,7 +14,9 @@ import {
   GripVertical,
   Image,
   Info,
+  KeyRound,
   Loader2,
+  Lock,
   LogOut,
   Mail,
   Menu,
@@ -101,4 +103,7 @@ export const Icon = {
   Mail: wrap(Mail),
   Phone: wrap(Smartphone),
   Shield: wrap(ShieldCheck),
+  Key: wrap(KeyRound),
+  Lock: wrap(Lock),
+  Google: drawn("M12.2 4.2A5.5 5.5 0 1 0 13.5 8H8.5"),
 };

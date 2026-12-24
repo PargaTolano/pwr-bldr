@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from "react";
+import { cn } from "../../lib/cn";
 
 /** A card of account settings: title, one line about it, and its fields (design "Card · …"). */
 export function SettingsCard({
@@ -19,7 +20,7 @@ export function SettingsCard({
     <section
       data-slot={slot}
       aria-labelledby={id}
-      className={`flex flex-col rounded-lg border border-border-color bg-surface ${className}`}
+      className={cn("flex flex-col rounded-lg border border-border-color bg-surface", className)}
     >
       <div className="flex flex-col gap-0.5">
         <h2 id={id} className="text-h3 text-text">

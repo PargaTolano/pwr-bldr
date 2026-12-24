@@ -76,6 +76,12 @@ Manual pass with Google (cannot be automated, [research R7](research.md#r7-googl
 unlink, sign in with an email that has an account (refused), register with a new one, set a password,
 sign in again from the editing dialog.
 
+**Not done yet** (T070): it needs real Google credentials from the project owner, and none were
+available on 2026-12-24. The automated tests replace Google's code exchange and Auth's `id_token`
+grant, so these have not been tried against the real services: the redirect and code exchange with
+Google, Auth accepting the token and nonce, linking with `link_identity`, and unlinking an identity
+that Auth itself created.
+
 ## 6. Visual check
 
 ```bash

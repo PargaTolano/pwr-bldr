@@ -35,9 +35,12 @@ export interface AuthUser {
   identities?: { identity_id: string; provider: string; identity_data: Record<string, unknown> }[] | null;
 }
 
-/** The assurance level of a token Auth has just accepted. */
-export const assurance = (token: string) =>
-  (JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString()) as { aal?: string }).aal;
+/** Only for a token Auth has just accepted. */
+const claims = (token: string) =>
+  JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString()) as { aal?: string; session_id?: string };
+
+export const assurance = (token: string) => claims(token).aal;
+export const sessionId = (token: string) => claims(token).session_id ?? "";
 
 export interface AuthSession {
   access_token: string;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { newPassword } from "./auth";
 
 // ---- Profile (contracts/api.md of feature 008) ----
 
@@ -53,4 +54,66 @@ export interface Profile {
   showReviews: boolean;
   featurePrograms: boolean;
   acceptTrainees: boolean;
+}
+
+// ---- Security ----
+
+/** What a Google confirmation may be used for (R11). One confirmation serves one of them, once. */
+export const CONFIRM_ACTIONS = [
+  "password",
+  "link-google",
+  "unlink-google",
+  "email",
+  "phone",
+  "two-factor",
+  "recovery-codes",
+  "delete-account",
+] as const;
+export type ConfirmAction = (typeof CONFIRM_ACTIONS)[number];
+
+/** Users with a password send it; the others confirm with Google beforehand. */
+const currentPassword = z.string().max(128, "Use at most 128 characters.").optional();
+
+export const confirmInput = z.object({ currentPassword });
+export const changePasswordInput = z.object({ password: newPassword, currentPassword });
+export type ChangePasswordData = z.input<typeof changePasswordInput>;
+
+/** A path of this app: never another origin. */
+const localPath = z
+  .string()
+  .max(500)
+  .regex(/^\/(?![/\\])[^\\\u0000-\u001f]*$/, "Use a path of this app.");
+
+export const googleQuery = z
+  .object({
+    // Linking is not a visit: it starts with a request that confirms identity.
+    purpose: z.enum(["login", "confirm"]),
+    returnTo: localPath.default("/"),
+    popup: z.literal("1").optional(),
+    action: z.enum(CONFIRM_ACTIONS).optional(),
+  })
+  .refine((query) => query.purpose !== "confirm" || query.action, { path: ["action"], message: "Say what to confirm." });
+export type GoogleQuery = z.output<typeof googleQuery>;
+
+export interface TwoFactorMethod {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+export interface Security {
+  email: string;
+  /** Masked. */
+  phone: string | null;
+  methods: {
+    email: { primary: boolean; set: boolean; changedAt: string | null };
+    google: { primary: boolean; linked: boolean; email: string | null };
+  };
+  twoFactor: {
+    totp: TwoFactorMethod[];
+    sms: TwoFactorMethod[];
+    webauthn: TwoFactorMethod[];
+    recoveryCodesLeft: number | null;
+    removalAt: string | null;
+  };
 }

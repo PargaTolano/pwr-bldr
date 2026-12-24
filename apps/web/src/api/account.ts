@@ -1,4 +1,4 @@
-import type { Profile, ProfileData, SessionUser } from "@pwr-bldr/shared";
+import type { ChangePasswordData, Profile, ProfileData, Security, SessionUser } from "@pwr-bldr/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
@@ -27,3 +27,29 @@ export function useUpdateProfile() {
     },
   });
 }
+
+export function useSecurity() {
+  return useQuery({ queryKey: ["security"], queryFn: () => api<Security>("GET", "/account/security") });
+}
+
+/** A change on the Security screen, which is read again afterwards. */
+function useSecurityChange<Input>(send: (input: Input) => Promise<void>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: send,
+    onSuccess: () => client.invalidateQueries({ queryKey: ["security"] }),
+  });
+}
+
+export const useChangePassword = () =>
+  useSecurityChange((input: ChangePasswordData) => api<void>("PUT", "/account/password", input));
+
+export const useUnlinkGoogle = () =>
+  useSecurityChange((currentPassword: string) => api<void>("DELETE", "/account/google", { currentPassword }));
+
+/** Answers with Google's address, where the whole page then goes. */
+export const useLinkGoogle = () =>
+  useMutation({
+    mutationFn: (currentPassword: string) => api<{ url: string }>("POST", "/account/google", { currentPassword }),
+    onSuccess: ({ url }) => window.location.assign(url),
+  });

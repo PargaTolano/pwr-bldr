@@ -44,6 +44,15 @@ export function useAuthConfig() {
   });
 }
 
+/** After a sign-in that happened elsewhere, in a popup: reads who it was. */
+export function useSignedInAgain() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<UserResponse>("GET", "/auth/me"),
+    onSuccess: ({ user }) => signIn(client, user),
+  });
+}
+
 export function useLogin() {
   const client = useQueryClient();
   return useMutation({

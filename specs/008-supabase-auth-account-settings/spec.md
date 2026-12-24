@@ -566,7 +566,7 @@ widths. Then let the request fail.
 - **FR-052**: Users MUST be able to add or change an optional phone number, confirmed with a code sent
   by text. A confirmed number MUST belong to one account only.
 - **FR-053**: Phone numbers MUST always be shown masked except for the last 4 digits.
-- **FR-087**: Changing the email or phone number, and unlinking Google, MUST ask the user to confirm
+- **FR-087**: Changing the email or phone number, and linking or unlinking Google, MUST ask the user to confirm
   their identity again.
 - **FR-054**: Contact details MUST NOT be shown on, or sent with, the public profile.
 

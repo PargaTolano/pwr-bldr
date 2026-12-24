@@ -1,4 +1,5 @@
 import { Navigate, type RouteObject } from "react-router";
+import { AuthPopup } from "./routes/AuthPopup";
 import { CheckEmail } from "./routes/CheckEmail";
 import { ConfirmEmail } from "./routes/ConfirmEmail";
 import { ForgotPassword } from "./routes/ForgotPassword";
@@ -27,6 +28,7 @@ export const routes: RouteObject[] = [
       { path: "/forgot-password", element: <ForgotPassword /> },
     ],
   },
+  { path: "/auth/popup", element: <AuthPopup /> },
   // The emailed link works whether or not someone is signed in here.
   { path: "/confirm-email", element: <ConfirmEmail /> },
   { path: "/reset-password", element: <ResetPassword /> },

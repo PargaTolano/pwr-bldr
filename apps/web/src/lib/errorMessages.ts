@@ -9,7 +9,18 @@ const BY_CODE: Record<string, string> = {
   use_password: "This email already has an account. Log in with your password, then link Google in Security.",
   link_expired: "This link has expired.",
   second_step_required: "Finish signing in with your second step.",
+  confirm_identity: "Confirm it is you to continue.",
 };
+
+/** Why Google sent the browser back, by the `error` in the address. */
+const GOOGLE_PROBLEMS: Record<string, string> = {
+  use_password: BY_CODE.use_password!,
+  cancelled: "Google sign-in was cancelled.",
+  already_linked: "That Google account is already linked to another user.",
+  email_unavailable: "Google has not verified that email address.",
+};
+
+export const googleProblem = (error: string) => GOOGLE_PROBLEMS[error] ?? "Google sign-in did not work. Try again.";
 
 export const NOT_CONFIGURED = {
   google: "Google sign-in is not available on this server.",

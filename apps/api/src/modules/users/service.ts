@@ -1,13 +1,16 @@
 import { randomBytes } from "node:crypto";
 import { verify } from "@node-rs/argon2";
+import { maskPhone } from "@pwr-bldr/shared";
 import { Prisma, prisma, type User } from "../../db";
 import { badRequest, coded, conflict, HttpError, notFound, unauthorized, wait } from "../../middleware/errorHandler";
+import { type Confirmation, confirmIdentity, newConfirmation } from "../../lib/security/confirm";
 import { sendAlert, sendMail } from "../../lib/mail/mailer";
 import { alert, confirmEmail, resetEmail } from "../../lib/mail/messages";
 import { isBreached } from "../../lib/security/breach";
 import { limits } from "../../lib/security/limits";
-import { assurance, auth, AuthError, type AuthSession, type AuthUser } from "../../lib/supabase/client";
+import { assurance, auth, AuthError, type AuthSession, type AuthUser, sessionId } from "../../lib/supabase/client";
 import type { Tokens } from "../../lib/supabase/cookies";
+import { type GoogleIdentity, type GoogleSecrets, googleIdentity, googleUrl, newSecrets } from "../../lib/supabase/google";
 import {
   checkPicture,
   pictureUrl,
@@ -17,6 +20,9 @@ import {
 } from "../../lib/uploads/images";
 import {
   type AuthConfig,
+  type ChangePasswordData,
+  type ConfirmAction,
+  type GoogleQuery,
   HANDLE_DAYS,
   HANDLE_RULE,
   type LoginInput,
@@ -26,6 +32,7 @@ import {
   type Recovery,
   type RegisterInput,
   type SecondStep,
+  type Security,
   type SessionUser,
 } from "./schema";
 
@@ -56,7 +63,11 @@ export async function freeHandle(email: string): Promise<string> {
 }
 
 /** Finds or creates the row of a confirmed Auth user. Null when the email belongs to another id. */
-export async function ensureUser(authUser: AuthUser): Promise<User | null> {
+export async function ensureUser(
+  authUser: AuthUser,
+  /** How a new row differs from one registered with a password. */
+  extra: { googleSub?: string; primaryMethod?: "GOOGLE"; hasPassword?: boolean } = {},
+): Promise<User | null> {
   const email = authUser.email.toLowerCase();
   // Two accounts that need the same handle can arrive together: try the next one.
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -65,7 +76,7 @@ export async function ensureUser(authUser: AuthUser): Promise<User | null> {
     if (await prisma.user.findUnique({ where: { email } })) return null;
     try {
       return await prisma.user.create({
-        data: { id: authUser.id, email, handle: await freeHandle(email), authLinkedAt: new Date() },
+        data: { ...extra, id: authUser.id, email, handle: await freeHandle(email), authLinkedAt: new Date() },
       });
     } catch (error) {
       if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) throw error;
@@ -176,7 +187,7 @@ async function secondStep(session: AuthSession, user: User): Promise<SecondStep>
       type: f.factor_type === "phone" ? "sms" : (f.factor_type as "totp" | "webauthn"),
     })),
     recoveryCodes: (codes?.remaining ?? 0) > 0,
-    phone: user.phone ? `•••• ${user.phone.slice(-4)}` : null,
+    phone: user.phone ? maskPhone(user.phone) : null,
   };
 }
 
@@ -429,22 +440,27 @@ export async function currentRecovery(cookie: RecoverySession | null) {
   return describeRecovery(session, user, authUser);
 }
 
+/** Ends the other sessions and sends the alert (FR-066, FR-082). */
+async function savePassword(accessToken: string, user: User, password: string) {
+  try {
+    await auth.updateMe(accessToken, { password });
+  } catch (error) {
+    // Choosing the password the account already has is not a failure.
+    if (!(error instanceof AuthError && error.code === "same_password")) throw error;
+  }
+  await auth.logout(accessToken, "others");
+  // A user without a password had no email identity: this creates it (R8).
+  if (!user.hasPassword) await auth.updateUser(user.id, { email: user.email, email_confirm: true });
+  await prisma.user.update({ where: { id: user.id }, data: { hasPassword: true, passwordChangedAt: new Date() } });
+  await sendAlert(user.email, alert(user.hasPassword ? "Your password was changed" : "A password was set for your account"));
+}
+
 async function storePassword(session: RecoverySession, user: User, authUser: AuthUser, password: string) {
   // Before the password is stored (FR-067).
   if (hasSecondStep(authUser) && assurance(session.access) !== "aal2") {
     throw coded(401, "second_step_required", "Finish signing in with your second step.");
   }
-  try {
-    await auth.updateMe(session.access, { password });
-  } catch (error) {
-    // Choosing the password the account already has is not a failure.
-    if (!(error instanceof AuthError && error.code === "same_password")) throw error;
-  }
-  await auth.logout(session.access, "others");
-  // A user without a password had no email identity: this creates it (R8).
-  if (!user.hasPassword) await auth.updateUser(user.id, { email: user.email, email_confirm: true });
-  await prisma.user.update({ where: { id: user.id }, data: { hasPassword: true, passwordChangedAt: new Date() } });
-  await sendAlert(user.email, alert("Your password was changed"));
+  await savePassword(session.access, user, password);
   return { tokens: { access: session.access, refresh: session.refresh }, user: sessionUser(user) };
 }
 
@@ -482,6 +498,230 @@ export async function recoverByCode(
   const session = { access: opened.access_token, refresh: opened.refresh_token, end: Date.now() + HOUR };
   hold(session);
   return storePassword(session, account, opened.user, password);
+}
+
+// ---- Security ----
+
+/** The signed-in request that asks for a change. */
+export interface Asker {
+  userId: string;
+  accessToken: string;
+  authUser: AuthUser;
+}
+
+const googleIdentityOf = (authUser: AuthUser) => authUser.identities?.find((i) => i.provider === "google");
+
+export async function getSecurity({ userId, accessToken, authUser }: Asker): Promise<Security> {
+  const user = await activeUser(userId);
+  const factors = verifiedFactors(authUser);
+  const methods = (type: "totp" | "phone" | "webauthn") =>
+    factors
+      .filter((f) => f.factor_type === type)
+      .map((f) => ({ id: f.id, name: f.friendly_name ?? "", createdAt: f.created_at }));
+  const [codes, removal] = await Promise.all([
+    factors.length ? auth.recoveryCodesStatus(accessToken) : null,
+    prisma.twoFactorRemoval.findFirst({
+      where: { userId, confirmedAt: { not: null }, cancelledAt: null, completedAt: null },
+      select: { removeAt: true },
+    }),
+  ]);
+  const googleEmail = googleIdentityOf(authUser)?.identity_data.email;
+  return {
+    email: user.email,
+    phone: user.phone ? maskPhone(user.phone) : null,
+    methods: {
+      email: {
+        primary: user.primaryMethod === "EMAIL",
+        set: user.hasPassword,
+        changedAt: user.passwordChangedAt?.toISOString() ?? null,
+      },
+      google: {
+        primary: user.primaryMethod === "GOOGLE",
+        linked: !!user.googleSub,
+        email: user.googleSub && typeof googleEmail === "string" ? googleEmail : null,
+      },
+    },
+    twoFactor: {
+      totp: methods("totp"),
+      sms: methods("phone"),
+      webauthn: methods("webauthn"),
+      recoveryCodesLeft: codes?.remaining ?? null,
+      removalAt: removal?.removeAt?.toISOString() ?? null,
+    },
+  };
+}
+
+/** What a sensitive change needs to confirm who is asking (R11). */
+export interface Proof {
+  currentPassword?: string;
+  confirmation: Confirmation | null;
+  address: string;
+}
+
+const confirmAsker = (user: User, asker: Asker, action: ConfirmAction, proof: Proof) =>
+  confirmIdentity(user, { ...proof, action, sessionId: sessionId(asker.accessToken) });
+
+export async function changePassword(asker: Asker, { password }: ChangePasswordData, proof: Proof) {
+  const user = await activeUser(asker.userId);
+  // Before the confirmation, which works once.
+  await assertNotBreached(password);
+  await confirmAsker(user, asker, "password", proof);
+  await savePassword(asker.accessToken, user, password);
+}
+
+export const LAST_METHOD = "You need at least one way to sign in.";
+
+export async function unlinkGoogle(asker: Asker, proof: Proof) {
+  const user = await activeUser(asker.userId);
+  if (!user.googleSub) return;
+  if (!user.hasPassword) throw conflict(LAST_METHOD);
+  await confirmAsker(user, asker, "unlink-google", proof);
+  const identity = googleIdentityOf(asker.authUser);
+  if (identity) await auth.unlinkIdentity(asker.accessToken, identity.identity_id);
+  // Auth may take the email of the identity that stays: keep the account's own (R8).
+  await auth.updateUser(user.id, { email: user.email, email_confirm: true });
+  await prisma.user.update({ where: { id: user.id }, data: { googleSub: null, primaryMethod: "EMAIL" } });
+  await sendAlert(user.email, alert("Google was unlinked from your account"));
+}
+
+// ---- Google (R7) ----
+
+/** What the `pb_google` cookie holds. */
+export interface GoogleTrip extends GoogleSecrets {
+  purpose: GoogleQuery["purpose"] | "link";
+  returnTo: string;
+  popup: boolean;
+  action?: ConfirmAction;
+  /** Who asked, for linking and confirming. */
+  userId?: string;
+}
+
+type TripRequest = Pick<GoogleTrip, "purpose" | "returnTo" | "action"> & { popup?: unknown };
+
+export function startGoogle({ purpose, returnTo, popup, action }: TripRequest, userId?: string) {
+  const trip: GoogleTrip = { ...newSecrets(), purpose, returnTo, popup: !!popup, action, userId };
+  return { trip, url: googleUrl(trip) };
+}
+
+/** Linking adds a way into the account: only its owner may start it (FR-087). */
+export async function startLink(asker: Asker, proof: Proof) {
+  const user = await activeUser(asker.userId);
+  await confirmAsker(user, asker, "link-google", proof);
+  return startGoogle({ purpose: "link", returnTo: "/account/security" }, user.id);
+}
+
+export type GoogleProblem = "use_password" | "cancelled" | "already_linked" | "email_unavailable" | "failed";
+
+export class GoogleRefused extends Error {
+  constructor(readonly problem: GoogleProblem) {
+    super(problem);
+  }
+}
+
+async function identify(code: string, trip: GoogleTrip): Promise<GoogleIdentity> {
+  try {
+    return await googleIdentity(code, trip);
+  } catch (error) {
+    console.error(`Google sign-in was refused: ${(error as Error).message}`);
+    throw new GoogleRefused("failed");
+  }
+}
+
+const grant = (identity: GoogleIdentity, trip: GoogleTrip, linkTo?: string) =>
+  auth.idTokenGrant(
+    { provider: "google", id_token: identity.idToken, nonce: trip.nonce, ...(linkTo ? { link_identity: true } : {}) },
+    linkTo,
+  );
+
+/** Auth answered with another user than expected: takes back what the grant did (R7). */
+async function undoGrant(session: AuthSession, sub: string) {
+  const row = await prisma.user.findUnique({ where: { id: session.user.id }, select: { googleSub: true } });
+  // Nobody's account: the grant created it.
+  if (!row) return auth.deleteUser(session.user.id);
+  const identity = googleIdentityOf(session.user);
+  if (identity && row.googleSub !== sub) {
+    await auth
+      .unlinkIdentity(session.access_token, identity.identity_id)
+      .catch((error: Error) => console.error(`Could not undo a Google link of ${session.user.id}: ${error.message}`));
+  }
+  await auth.logout(session.access_token, "local");
+}
+
+/** By Google id first, then by email: an account is never joined by its email alone (FR-049). */
+async function signInWithGoogle(identity: GoogleIdentity, trip: GoogleTrip) {
+  const { sub, email } = identity;
+  const known = await prisma.user.findUnique({ where: { googleSub: sub } });
+  let session: AuthSession;
+  let user: User | null;
+  if (known) {
+    if (known.deletedAt) throw new GoogleRefused("failed");
+    session = await grant(identity, trip);
+    user = session.user.id === known.id ? known : null;
+  } else {
+    if (await hasAccount(email!)) throw new GoogleRefused("use_password");
+    const inAuth = await auth.findByEmail(email!);
+    if (inAuth && !inAuth.email_confirmed_at) await auth.deleteUser(inAuth.id);
+    // Confirmed but without our row: theirs only if an earlier Google sign-in of this id made it.
+    else if (inAuth && !inAuth.identities?.some((i) => i.provider === "google" && i.identity_data.sub === sub)) {
+      throw new GoogleRefused("use_password");
+    }
+    session = await grant(identity, trip);
+    user = await ensureUser(session.user, { googleSub: sub, primaryMethod: "GOOGLE", hasPassword: false });
+    if (user && (user.googleSub !== sub || user.deletedAt)) user = null;
+  }
+  if (!user) {
+    await undoGrant(session, sub);
+    throw new GoogleRefused("failed");
+  }
+  return {
+    tokens: { access: session.access_token, refresh: session.refresh_token },
+    secondStep: hasSecondStep(session.user),
+  };
+}
+
+async function linkGoogle(identity: GoogleIdentity, trip: GoogleTrip, asker: Asker) {
+  const user = await activeUser(asker.userId);
+  if (user.googleSub === identity.sub) return;
+  if (user.googleSub || (await prisma.user.findUnique({ where: { googleSub: identity.sub } }))) {
+    throw new GoogleRefused("already_linked");
+  }
+  let session: AuthSession;
+  try {
+    session = await grant(identity, trip, asker.accessToken);
+  } catch (error) {
+    if (error instanceof AuthError) throw new GoogleRefused("already_linked");
+    throw error;
+  }
+  if (session.user.id !== user.id) {
+    await undoGrant(session, identity.sub);
+    throw new GoogleRefused("failed");
+  }
+  // The grant opens a second session, at a lower level than this one: end it and keep this one.
+  await auth.logout(session.access_token, "local");
+  await prisma.user.update({ where: { id: user.id }, data: { googleSub: identity.sub } });
+  await sendAlert(user.email, alert("Google was linked to your account"));
+}
+
+/**
+ * The end of a trip to Google. `asker` is the session of the request, needed to link and confirm.
+ * Answers with the cookies to set; a refusal throws `GoogleRefused`.
+ */
+export async function finishGoogle(
+  trip: GoogleTrip,
+  code: string,
+  asker: Asker | null,
+): Promise<{ tokens?: Tokens; secondStep?: boolean; confirmation?: Confirmation }> {
+  const identity = await identify(code, trip);
+  if (trip.purpose !== "login" && (!asker || asker.userId !== trip.userId)) throw new GoogleRefused("failed");
+  if (trip.purpose === "confirm") {
+    const user = await activeUser(asker!.userId);
+    if (user.googleSub !== identity.sub) throw new GoogleRefused("failed");
+    return { confirmation: newConfirmation(user.id, sessionId(asker!.accessToken), trip.action!) };
+  }
+  if (!identity.email) throw new GoogleRefused("email_unavailable");
+  if (trip.purpose === "login") return signInWithGoogle(identity, trip);
+  await linkGoogle(identity, trip, asker!);
+  return {};
 }
 
 // ---- Moving existing users (R13) ----
