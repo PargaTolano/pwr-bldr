@@ -227,6 +227,11 @@ tags.
 **⚠️ STOP**: Start only when the account feature (`specs/008-*`, migration `0007`) is in `main`. The
 user decides when to merge.
 
+**Order (2026-12-24)**: Part A merges into `main` first. The account feature then merges `main`,
+records no former coach of its own (no `Program.readOnlyCoachId`), builds account deletion on
+`endCoachingForDeletedAccount`, and resolves the conflicts listed in T062 on its side. It runs the
+T063 check before it merges. T062 to T064 then verify the result here.
+
 - [ ] T062 Merge `main` into the current branch. Resolve `prisma/schema.prisma`, `apps/web/src/components/shell/Sidenav.tsx`, `apps/web/src/routes/RequireAuth.tsx`, `apps/web/src/routes.tsx`, `apps/api/src/modules/coaching/service.ts` and `.specify/memory/constitution.md` (one version line covering both amendments)
 - [ ] T063 Check that `prisma migrate deploy` applies `0007` on a database that already has `0008`, and both on an empty one, and that both end with the same schema. Add the case to `apps/api/tests/migration0008.test.ts`
 - [ ] T064 Make account deletion call `endCoachingForDeletedAccount` in its transaction, in `apps/api/src/modules/users/service.ts`, removing any duplicate logic. Extend `apps/api/tests/coaching.test.ts` with deletion through its route
@@ -322,7 +327,7 @@ user decides when to merge.
   for US2 or US5.
 - **US4** needs US3 for the filter; tags and description need only US1.
 - **US5** needs US1. **US6** needs only Phase 2, but shares `ProgramHeader.tsx` with US1 to US5.
-- **Phase 9** needs Part A and the account feature in `main`.
+- **Part A** merges into `main` first. **Phase 9** needs the account feature in `main` too.
 - **US7 → US8 and US9**, which are independent of each other apart from `ProfileHeader.tsx` and the
   coaching module.
 
