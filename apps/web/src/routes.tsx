@@ -1,4 +1,5 @@
 import { Navigate, type RouteObject } from "react-router";
+import { Hub } from "./routes/Hub";
 import { Login } from "./routes/Login";
 import { ProgramDetail } from "./routes/ProgramDetail";
 import { ProgramList } from "./routes/ProgramList";
@@ -22,6 +23,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: "/programs", element: <ProgramList /> },
       { path: "/programs/:id", element: <ProgramDetail /> },
+      { path: "/hub", element: <Hub /> },
       { path: "/progress", element: <Progress /> },
       { path: "/trainees", element: <TraineeList /> },
       { path: "/trainees/:traineeId", element: <TraineeProgress /> },

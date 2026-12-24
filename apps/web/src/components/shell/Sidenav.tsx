@@ -15,7 +15,7 @@ export function Brand() {
 
 /**
  * The navigation rail (design "Sidenav"): 216 px, surface-sunken, right border, padding 16/12. The
- * brand, then Programs, Progress and (for coaches only) Trainees with 4 px between links, and the
+ * brand, then Programs, Hub, Progress and (for coaches only) Trainees with 4 px between links, and the
  * session bar pinned to the bottom. No workspace switcher (FR-056).
  */
 export function Sidenav({ email, onLogOut, className = "w-54" }: { email: string; onLogOut: () => void; className?: string }) {
@@ -31,6 +31,9 @@ export function Sidenav({ email, onLogOut, className = "w-54" }: { email: string
       <div data-slot="nav-links" className="flex flex-col gap-1">
         <NavItem to="/programs" icon={<Icon.Programs />}>
           Programs
+        </NavItem>
+        <NavItem to="/hub" icon={<Icon.Globe />}>
+          Hub
         </NavItem>
         <NavItem to="/progress" icon={<Icon.Progress />}>
           Progress

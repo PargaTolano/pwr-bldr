@@ -134,16 +134,16 @@ empty result.
 
 ### Tests for User Story 3 (write first, must fail)
 
-- [ ] T035 [P] [US3] Write `apps/api/tests/hub.test.ts`: only public, not deleted programs, the viewer's own included; card values, with the highest training days per week and 0 without weeks; the three orders with unrated last and ties by copies then name (ratings and copies inserted directly); search ignoring case and with `%` and `_` as plain text; `total` and `matching`; groups of 8; deleted authors marked; no email, 1RM or date in the response; under 1 s with 1,000 programs (SC-004)
-- [ ] T036 [P] [US3] Write `apps/web/tests/hub.test.tsx`: link position and highlight; cards and singular counts; debounced search; order; "Load more" without repeats when results shift; empty state and "Clear filters"; state kept when going back; author shown as text
+- [X] T035 [P] [US3] Write `apps/api/tests/hub.test.ts`: only public, not deleted programs, the viewer's own included; card values, with the highest training days per week and 0 without weeks; the three orders with unrated last and ties by copies then name (ratings and copies inserted directly); search ignoring case and with `%` and `_` as plain text; `total` and `matching`; groups of 8; deleted authors marked; no email, 1RM or date in the response; under 1 s with 1,000 programs (SC-004)
+- [X] T036 [P] [US3] Write `apps/web/tests/hub.test.tsx`: link position and highlight; cards and singular counts; debounced search; order; "Load more" without repeats when results shift; empty state and "Clear filters"; state kept when going back; author shown as text
 
 ### Implementation for User Story 3
 
-- [ ] T037 [US3] Create `packages/shared/src/schemas/hub.ts` with the query, card and list types of contracts/api.md, and export it from `packages/shared/src/index.ts`
-- [ ] T038 [US3] Create `apps/api/src/modules/hub/{routes,service,schema}.ts` with `GET /hub/programs` (research R9) and mount it in `apps/api/src/app.ts` after `requireAuth`. Read the handle through a `publicHandle(user)` helper in `apps/api/src/modules/users/service.ts` (research R12)
-- [ ] T039 [P] [US3] Create `apps/web/src/api/hub.ts` with an infinite query keyed by the address state (research R10)
-- [ ] T040 [P] [US3] Create `apps/web/src/components/hub/ProgramCard.tsx` (node 9043, author optional) and `SortControl.tsx` (node 17208), with the Globe, Star, Fork and Tag icons in `apps/web/src/components/Icon.tsx`
-- [ ] T041 [US3] Create `apps/web/src/routes/Hub.tsx`, add `/hub` to `apps/web/src/routes.tsx`, and add the Hub link to `apps/web/src/components/shell/Sidenav.tsx` and the section name to the mobile top bar
+- [X] T037 [US3] Create `packages/shared/src/schemas/hub.ts` with the query, card and list types of contracts/api.md, and export it from `packages/shared/src/index.ts`
+- [X] T038 [US3] Create `apps/api/src/modules/hub/{routes,service,schema}.ts` with `GET /hub/programs` (research R9) and mount it in `apps/api/src/app.ts` after `requireAuth`. Read the handle through a `publicHandle(user)` helper in `apps/api/src/modules/users/service.ts` (research R12)
+- [X] T039 [P] [US3] Create `apps/web/src/api/hub.ts` with an infinite query keyed by the address state (research R10)
+- [X] T040 [P] [US3] Create `apps/web/src/components/hub/ProgramCard.tsx` (node 9043, author optional) and `SortControl.tsx` (node 17208), with the Globe, Star, Fork and Tag icons in `apps/web/src/components/Icon.tsx`
+- [X] T041 [US3] Create `apps/web/src/routes/Hub.tsx`, add `/hub` to `apps/web/src/routes.tsx`, and add the Hub link to `apps/web/src/components/shell/Sidenav.tsx` and the section name to the mobile top bar
 
 **Checkpoint**: Published programs can be found, opened and copied.
 
