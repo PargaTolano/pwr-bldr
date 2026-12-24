@@ -1,6 +1,7 @@
 import type { ProgramRole, Visibility } from "@pwr-bldr/shared";
 import type { Tx } from "../../db";
 import { forbidden, notFound } from "../../middleware/errorHandler";
+import { formerCoachLink } from "./progressScope";
 
 export const PROGRAM_NOT_FOUND = "Program not found.";
 
@@ -21,12 +22,29 @@ export interface ProgramAccessInfo {
   trainee: string | null;
   /** The coach must be told that the trainee's account is logically deleted (R-13). */
   traineeDeleted: boolean;
+  /** The former coach's email, for a new owner who has not dismissed the notice (009 FR-035). */
+  endedCoach: string | null;
 }
 
-const isFormerCoach = async (tx: Tx, userId: string, programId: string): Promise<boolean> =>
-  (await tx.programShare.count({
-    where: { programId, sharedById: userId, endReason: "TRAINEE_DELETED", recipient: { deletedAt: { not: null } } },
-  })) > 0;
+const formerLink = (tx: Tx, userId: string, programId: string) =>
+  tx.programShare.findFirst({
+    where: { programId, ...formerCoachLink(userId) },
+    select: { recipient: { select: { email: true } }, sharedBy: { select: { email: true } } },
+  });
+
+/**
+ * Who coached this owner, while their latest coaching link on the program ended and the notice is
+ * not dismissed. A deleted trainee is told nothing (research R8).
+ */
+async function endedCoach(tx: Tx, userId: string, programId: string): Promise<string | null> {
+  const link = await tx.programShare.findFirst({
+    where: { programId, recipientId: userId, level: "TRAINEE" },
+    orderBy: { createdAt: "desc" },
+    select: { endReason: true, noticeDismissedAt: true, sharedBy: { select: { email: true } } },
+  });
+  if (!link?.endReason || link.endReason === "TRAINEE_DELETED" || link.noticeDismissedAt) return null;
+  return link.sharedBy.email;
+}
 
 /**
  * The caller's role on a program. A user with no role, a deleted program and an unknown id all
@@ -58,7 +76,8 @@ export async function getProgramAccess(
   const own = program.shares.find((share) => share.recipientId === userId);
   let role: ProgramRole | null = program.ownerId === userId ? "OWNER" : (own?.level ?? null);
   // A coach keeps read access to the copy of a trainee whose account is deleted (R-13).
-  if (!role && (await isFormerCoach(tx, userId, programId))) role = "FORMER_COACH";
+  const former = role ? null : await formerLink(tx, userId, programId);
+  if (former) role = "FORMER_COACH";
   if (!role && program.visibility === "PUBLIC") role = "VISITOR";
   if (!role) throw notFound(PROGRAM_NOT_FOUND);
 
@@ -71,9 +90,10 @@ export async function getProgramAccess(
       editVersion: program.editVersion,
       visibility: program.visibility,
     },
-    coach: coaching ? program.owner.email : null,
-    trainee: coaching ? coaching.recipient.email : null,
-    traineeDeleted: role === "OWNER" && !!coaching?.recipient.deletedAt,
+    coach: former?.sharedBy.email ?? (coaching ? program.owner.email : null),
+    trainee: former?.recipient.email ?? coaching?.recipient.email ?? null,
+    traineeDeleted: !!former || (role === "OWNER" && !!coaching?.recipient.deletedAt),
+    endedCoach: role === "OWNER" ? await endedCoach(tx, userId, programId) : null,
   };
 }
 

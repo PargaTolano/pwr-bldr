@@ -202,17 +202,17 @@ tags.
 
 ### Tests for User Story 6 (write first, must fail)
 
-- [ ] T054 [P] [US6] Extend `apps/api/tests/coaching.test.ts`: ending as coach and as trainee; 409 `COACHING_ENDED` the second time and for two simultaneous requests; refused for other roles; notice until dismissed, per account; `endCoachingForDeletedAccount` for a coach (all trainees become owners, coach loses access) and for a trainee (copy becomes theirs, coach reads it, cannot edit, log, share or copy it); everything rolled back when one step fails
-- [ ] T055 [P] [US6] Extend `apps/api/tests/trainees.test.ts`, `list.test.ts` and `progressAccess.test.ts`: copies of deleted trainees stay in the former coach's program list (`readOnly`), trainee list and coach view; they no longer count as active
-- [ ] T056 [P] [US6] Write `apps/web/tests/endCoaching.test.tsx`: the trainee's button and dialog, the coach's drawn wording (node 16801), the dismissible notice, the read only page with the deleted-trainee notice
+- [X] T054 [P] [US6] Extend `apps/api/tests/coaching.test.ts`: ending as coach and as trainee; 409 `COACHING_ENDED` the second time and for two simultaneous requests; refused for other roles; notice until dismissed, per account; `endCoachingForDeletedAccount` for a coach (all trainees become owners, coach loses access) and for a trainee (copy becomes theirs, coach reads it, cannot edit, log, share or copy it); everything rolled back when one step fails
+- [X] T055 [P] [US6] Extend `apps/api/tests/trainees.test.ts`, `list.test.ts` and `progressAccess.test.ts`: copies of deleted trainees stay in the former coach's program list (`readOnly`), trainee list and coach view; they no longer count as active
+- [X] T056 [P] [US6] Write `apps/web/tests/endCoaching.test.tsx`: the trainee's button and dialog, the coach's drawn wording (node 16801), the dismissible notice, the read only page with the deleted-trainee notice
 
 ### Implementation for User Story 6
 
-- [ ] T057 [US6] Give `endCoaching` a reason, lock the link, and add `endCoachingForDeletedAccount` in `apps/api/src/modules/coaching/service.ts`. Pass `COACH_ENDED` from `apps/api/src/modules/shares/service.ts` (research R8)
-- [ ] T058 [US6] Add `POST /programs/:id/coaching/end` and `/dismiss-notice` to `apps/api/src/modules/coaching/routes.ts`, and `access.coachingEnded` to `getProgram`
-- [ ] T059 [US6] Include `TRAINEE_DELETED` links in `coachScopeProgramIds`, `isCoach` and `findTrainee` (`apps/api/src/lib/access/progressScope.ts`), `listTrainees` and `listPrograms`
-- [ ] T060 [US6] Create `apps/web/src/components/program/CoachingEndedNotice.tsx`, add "End coaching" for the trainee to `ProgramHeader.tsx`, and update the coach's dialog text in `ShareDialog.tsx`
-- [ ] T061 [US6] Run `pnpm visual:009` and fix every difference of stories 1 to 6 in `apps/web/src`, or record it in `apps/web/tests/visual/accepted.009.json` as proposed
+- [X] T057 [US6] Give `endCoaching` a reason, lock the link, and add `endCoachingForDeletedAccount` in `apps/api/src/modules/coaching/service.ts`. Pass `COACH_ENDED` from `apps/api/src/modules/shares/service.ts` (research R8)
+- [X] T058 [US6] Add `POST /programs/:id/coaching/end` and `/dismiss-notice` to `apps/api/src/modules/coaching/routes.ts`, and `access.coachingEnded` to `getProgram`
+- [X] T059 [US6] Include `TRAINEE_DELETED` links in `coachScopeProgramIds`, `isCoach` and `findTrainee` (`apps/api/src/lib/access/progressScope.ts`), `listTrainees` and `listPrograms`
+- [X] T060 [US6] Create `apps/web/src/components/program/CoachingEndedNotice.tsx`, add "End coaching" for the trainee to `ProgramHeader.tsx`, and update the coach's dialog text in `ShareDialog.tsx`
+- [X] T061 [US6] Run `pnpm visual:009` and fix every difference of stories 1 to 6 in `apps/web/src`, or record it in `apps/web/tests/visual/accepted.009.json` as proposed
 
 **Checkpoint**: Part A is complete and can be reviewed on its own.
 

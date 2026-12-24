@@ -128,7 +128,7 @@ export function Hub() {
       )}
 
       {programs.size > 0 && (
-        <div data-slot="program-grid" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div data-slot="program-grid" className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-2">
           {[...programs.values()].map((program) => (
             <ProgramCard key={program.id} program={program} />
           ))}

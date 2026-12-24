@@ -18,6 +18,8 @@ interface Props {
   confirmLabel: string;
   /** Primary: a change that is not destructive, drawn with a close button (node 16764). */
   variant?: "danger" | "primary";
+  /** The short form width with a close button. Always so for primary dialogs (node 16801). */
+  narrow?: boolean;
   /** Drawn before the confirm label. */
   icon?: React.ReactNode;
   onConfirm: () => void;
@@ -26,12 +28,13 @@ interface Props {
 
 export function ConfirmDialog(props: Props) {
   const { open, title, description, confirmLabel, variant = "danger", icon, onConfirm, onCancel } = props;
+  const narrow = props.narrow ?? variant === "primary";
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <AlertDialogContent width={variant === "primary" ? "narrow" : "default"}>
+      <AlertDialogContent width={narrow ? "narrow" : "default"}>
         <AlertDialogHeader
           close={
-            variant === "primary" && (
+            narrow && (
               <IconButton aria-label="Close" className="self-start text-text" onClick={onCancel}>
                 <Icon.X />
               </IconButton>

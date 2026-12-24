@@ -123,7 +123,9 @@ function focused(): { again: boolean; stay: boolean; name: string; named: boolea
   };
   const select = el instanceof HTMLSelectElement ? el.closest('[data-slot="native-select"]') : el.closest('[data-slot="select-menu"]');
   const selectShown = !!select && getComputedStyle(select).borderTopColor === "rgb(15, 191, 155)";
-  const near = [el, el.parentElement, el.parentElement?.parentElement, ...el.querySelectorAll("*")];
+  // A Hub card draws the ring of its name's link around the whole card, which the link covers.
+  const card = el.closest('[data-slot="program-card"]');
+  const near = [el, el.parentElement, el.parentElement?.parentElement, card, ...el.querySelectorAll("*")];
   return {
     again,
     stay,

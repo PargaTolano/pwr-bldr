@@ -1,7 +1,7 @@
 import { prisma } from "../../db";
 import { getProgramAccess, OWNER_ONLY, requireRole } from "../../lib/access/programAccess";
 import { badRequest, notFound } from "../../middleware/errorHandler";
-import { endCoaching } from "../coaching/service";
+import { coachingEnded, endCoaching } from "../coaching/service";
 import { copyProgram } from "../programs/service";
 import type { ShareInput, ShareSummary } from "./schema";
 
@@ -92,12 +92,17 @@ export function revoke(
 ): Promise<{ newOwnerEmail: string } | null> {
   return prisma.$transaction(
     async (tx) => {
+      // A coach whose trainee ended coaching first is told so, not "not found" (009 edge case).
+      const ended = await tx.programShare.count({
+        where: { id: shareId, programId, sharedById: userId, endReason: { not: null } },
+      });
+      if (ended > 0) throw coachingEnded();
       requireRole(await getProgramAccess(tx, userId, programId), OWNER_ONLY);
       const found = await tx.programShare.findFirst({
         where: { id: shareId, programId, revokedAt: null },
       });
       if (!found) throw notFound(SHARE_NOT_FOUND);
-      if (found.level === "TRAINEE") return { newOwnerEmail: await endCoaching(tx, found) };
+      if (found.level === "TRAINEE") return { newOwnerEmail: await endCoaching(tx, found, "COACH_ENDED") };
       await tx.programShare.update({ where: { id: shareId }, data: { revokedAt: new Date() } });
       return null;
     },

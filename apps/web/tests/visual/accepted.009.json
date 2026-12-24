@@ -25,6 +25,15 @@
     "maxPerTextRun": 2
   },
   {
+    "id": 5,
+    "where": "Trainee header",
+    "reason": "\"End coaching\" is specified for the trainee's screen but not drawn (contracts/ui.md).",
+    "status": "accepted",
+    "section": "state-trainee-coached",
+    "slot": "program-header › \"End coaching\"",
+    "prop": "wording"
+  },
+  {
     "id": 4,
     "where": "Program header of the coached trainee",
     "reason": "The eyebrow \"Coached by Coach Rivera\" shows the coach's email until display names exist (contracts/ui.md).",
@@ -32,5 +41,176 @@
     "section": "state-trainee-coached",
     "slot": "program-header › *",
     "prop": "wording"
+  },
+  {
+    "id": 6,
+    "where": "Editor header height",
+    "reason": "The description field is specified but not drawn: it makes the editing header 84 px taller.",
+    "status": "proposed",
+    "section": "{program-editor,program-editor-mobile}",
+    "slot": "program-header",
+    "prop": "height",
+    "delta": 84
+  },
+  {
+    "id": 7,
+    "where": "Editor header, below the description",
+    "reason": "The description field is specified but not drawn: it makes the editing header 84 px taller.",
+    "status": "proposed",
+    "section": "{program-editor,program-editor-mobile}",
+    "slot": "program-header › {\"Weight\",\"kg\",\"Distance\",\"yd\",\"Numbered days\",\"Discard\",\"Save changes\"}",
+    "prop": "y",
+    "delta": 84
+  },
+  {
+    "id": 8,
+    "where": "Editor on desktop, Visibility texts",
+    "reason": "The description field is specified but not drawn: it makes the editing header 84 px taller.",
+    "status": "proposed",
+    "section": "program-editor",
+    "slot": "program-header › {\"Visibility\",\"Private\"}",
+    "prop": "y",
+    "delta": 84
+  },
+  {
+    "id": 9,
+    "where": "Editor on desktop, Visibility select",
+    "reason": "The description field is specified but not drawn: it makes the editing header 84 px taller.",
+    "status": "proposed",
+    "section": "program-editor",
+    "slot": "visibility-select",
+    "prop": "y",
+    "delta": 84
+  },
+  {
+    "id": 10,
+    "where": "Editor on mobile, Visibility select and its texts",
+    "reason": "The description field is specified but not drawn: it makes the editing header 84 px taller. The select also sits 2 px lower beside Day labels.",
+    "status": "proposed",
+    "section": "program-editor-mobile",
+    "slot": "{visibility-select,program-header › \"Visibility\",program-header › \"Private\"}",
+    "prop": "y",
+    "delta": 86
+  },
+  {
+    "id": 11,
+    "where": "Description texts",
+    "reason": "The description field is specified but not drawn: it makes the editing header 84 px taller.",
+    "status": "proposed",
+    "section": "{program-editor,program-editor-mobile}",
+    "slot": "program-header › {\"Description\",\"0/160\"}",
+    "prop": "wording"
+  },
+  {
+    "id": 12,
+    "where": "Owner, private: header height",
+    "reason": "The frame draws the select open under the viewing header. The app offers it only while editing (contracts/ui.md), so the editing header is shown.",
+    "status": "proposed",
+    "section": "state-owner-private",
+    "slot": "program-header",
+    "prop": "height",
+    "delta": 152
+  },
+  {
+    "id": 13,
+    "where": "Owner, private: controls below the edit fields",
+    "reason": "The frame draws the select open under the viewing header. The app offers it only while editing (contracts/ui.md), so the editing header is shown.",
+    "status": "proposed",
+    "section": "state-owner-private",
+    "slot": "{visibility-select,program-header › \"Weight\",program-header › \"kg\",program-header › \"Distance\",program-header › \"yd\",program-header › \"Visibility\",program-header › \"Private\"}",
+    "prop": "y",
+    "delta": 152
+  },
+  {
+    "id": 14,
+    "where": "Owner, private: viewing and editing controls",
+    "reason": "The frame draws the select open under the viewing header. The app offers it only while editing (contracts/ui.md), so the editing header is shown.",
+    "status": "proposed",
+    "section": "state-owner-private",
+    "slot": "program-header › {\"Share\",\"Copy to my programs\",\"Edit\",\"Add a tag\",\"Up to 5 tags. Press Enter or comma to add one.\",\"Description\",\"0/160\",\"Numbered days\",\"Discard\",\"Save changes\"}",
+    "prop": "wording"
+  },
+  {
+    "id": 15,
+    "where": "View mode, Visibility texts",
+    "reason": "Follows #2: in view mode the Visibility tag beside the name stands for the select, so the select's texts are absent or matched to the tag.",
+    "status": "proposed",
+    "section": "{program-owner-view,program-owner-view-mobile,state-coaching-ended}",
+    "slot": "program-header › {\"Visibility\",\"Public\",\"Private\"}"
+  },
+  {
+    "id": 16,
+    "where": "Owner view on mobile, header height",
+    "reason": "Follows #2: in view mode the Visibility tag beside the name stands for the select, so the select's texts are absent or matched to the tag. Without the select's row the header is 36 px shorter.",
+    "status": "proposed",
+    "section": "program-owner-view-mobile",
+    "slot": "program-header",
+    "prop": "height",
+    "delta": -36
+  },
+  {
+    "id": 17,
+    "where": "Owner view on mobile, buttons",
+    "reason": "Follows #2: in view mode the Visibility tag beside the name stands for the select, so the select's texts are absent or matched to the tag. Without the select's row the buttons sit 36 px higher.",
+    "status": "proposed",
+    "section": "program-owner-view-mobile",
+    "slot": "program-header › {\"Share\",\"Copy to my programs\",\"Edit\"}",
+    "prop": "y",
+    "delta": -36
+  },
+  {
+    "id": 18,
+    "where": "Coaching ended notice",
+    "reason": "The design names \"Coach Rivera\"; the app shows the coach's handle until display names exist.",
+    "status": "proposed",
+    "section": "state-coaching-ended",
+    "slot": "notice › \"You own this copy*",
+    "prop": "wording"
+  },
+  {
+    "id": 19,
+    "where": "Texts and hugging controls, sideways",
+    "reason": "The browser sets text a pixel or so apart from the design tool's measure, which moves what follows by up to 4 px (as in 007).",
+    "status": "proposed",
+    "slot": "{sort-control,program-card,program-header,tag-input} › *",
+    "prop": "x",
+    "maxShift": 4.1
+  },
+  {
+    "id": 20,
+    "where": "Hugging boxes, sideways",
+    "reason": "Same cause: right-aligned or following a hugging text.",
+    "status": "proposed",
+    "slot": "{sort-control,visibility-tag,tag-menu,visibility-select}",
+    "prop": "x",
+    "maxShift": 4.1
+  },
+  {
+    "id": 21,
+    "where": "Hub tag field, placeholder",
+    "reason": "Same cause: the chips before the placeholder are up to 6 px wider together.",
+    "status": "proposed",
+    "slot": "tag-filter › *",
+    "prop": "x",
+    "maxShift": 6.1
+  },
+  {
+    "id": 22,
+    "where": "Hub search field",
+    "reason": "The search field takes the 3.5 px the narrower sort control leaves.",
+    "status": "proposed",
+    "slot": "search-field",
+    "prop": "width",
+    "delta": 3.55
+  },
+  {
+    "id": 23,
+    "where": "Hub page height",
+    "reason": "The design hugs its content; the app's content column is as tall as the window (as in 007).",
+    "status": "proposed",
+    "section": "{hub-empty,hub-filtered,hub-tag-menu}",
+    "slot": "main",
+    "prop": "height",
+    "actual": "900"
   }
 ]

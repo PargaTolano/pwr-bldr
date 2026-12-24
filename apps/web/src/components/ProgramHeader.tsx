@@ -1,5 +1,6 @@
 import type { DayLabeling, ProgramStats as Stats, UnitSystem, Visibility } from "@pwr-bldr/shared";
 import { cn } from "@/lib/cn";
+import { useIsMobile } from "../lib/useIsMobile";
 import { Icon } from "./Icon";
 import { DescriptionField } from "./program/DescriptionField";
 import { ProgramTagField } from "./program/ProgramTagField";
@@ -43,6 +44,8 @@ interface Props {
   onCopy?: () => void;
   copyDisabled?: boolean;
   onEdit?: () => void;
+  /** The trainee's only action (009 FR-032). */
+  onEndCoaching?: () => void;
 }
 
 const LABELINGS = [
@@ -54,17 +57,30 @@ const LABELINGS = [
  * Program header (FR-016; design "Program header"). Title block: eyebrow (Caption muted), name
  * (Heading 1), stats, tags, description and unit pills, gap 8. Actions sit at the bottom right, gap 8: editing (Day labels,
  * Discard, Save changes), owner or full viewing (Share, Copy, Edit; Rate first for those who may rate), view and copy (Rate, Copy), and
- * trainee (none; the coach follows the eyebrow, accepted difference 4) and read only (none). The
+ * trainee (End coaching; the coach follows the eyebrow, accepted difference 4) and read only (none). The
  * visibility tag follows the name, except while the owner chooses it in the select after the units.
  *
  * Below 768 px the title block stacks above the actions (gap 16): Day labels wraps onto its own
- * row 8 px under the units, Discard and Save share the width, and Copy fills what is left.
+ * row 8 px under the units, or sits beside the Visibility select when there is one; Discard and Save
+ * share the width, and Copy fills what is left.
  */
 export function ProgramHeader(props: Props) {
   const { mode, name, nameError, unitSystem, coach } = props;
   const editing = mode === "editing";
-  const hasActions = mode !== "trainee" && mode !== "read";
+  const hasActions = mode !== "read";
   const choosing = editing && !!props.onVisibilityChange;
+  const mobile = useIsMobile();
+  // On mobile, Day labels shares the Visibility select's row (design "Program editor · Mobile").
+  const labelsBesideVisibility = choosing && mobile;
+  const dayLabels = (
+    <SelectPill
+      size="md"
+      aria-label="Day labels"
+      options={LABELINGS}
+      value={props.dayLabeling ?? "NUMBERED"}
+      onChange={(e) => props.onLabelingChange?.(e.target.value as DayLabeling)}
+    />
+  );
   return (
     <header
       data-slot="program-header"
@@ -117,6 +133,7 @@ export function ProgramHeader(props: Props) {
           {choosing && (
             <VisibilitySelect value={props.visibility} coached={!!props.coached} onChange={props.onVisibilityChange!} />
           )}
+          {labelsBesideVisibility && dayLabels}
         </div>
       </div>
 
@@ -126,15 +143,7 @@ export function ProgramHeader(props: Props) {
         <div className={cn("flex items-center gap-2 md:shrink-0", editing ? "max-md:contents" : "max-md:w-full")}>
           {editing && (
             <>
-              <div className="max-md:-mt-2">
-                <SelectPill
-                  size="md"
-                  aria-label="Day labels"
-                  options={LABELINGS}
-                  value={props.dayLabeling ?? "NUMBERED"}
-                  onChange={(e) => props.onLabelingChange?.(e.target.value as DayLabeling)}
-                />
-              </div>
+              {!labelsBesideVisibility && <div className="max-md:-mt-2">{dayLabels}</div>}
               <div className="flex gap-2 max-md:w-full">
                 <Button variant="secondary" className="max-md:flex-1" onClick={props.onDiscard}>
                   Discard
@@ -161,6 +170,11 @@ export function ProgramHeader(props: Props) {
               )}
               <Button onClick={props.onEdit}>Edit</Button>
             </>
+          )}
+          {mode === "trainee" && (
+            <Button variant="danger" className="max-md:flex-1" onClick={props.onEndCoaching}>
+              End coaching
+            </Button>
           )}
           {mode === "view-copy" && props.rate}
           {mode === "view-copy" && props.onCopy && (

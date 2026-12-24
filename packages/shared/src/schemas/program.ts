@@ -43,6 +43,8 @@ export interface ProgramListItem {
   level: "FULL" | "VIEW_COPY" | "TRAINEE" | null;
   trainee: string | null;
   coach: string | null;
+  /** A copy a former coach keeps after the trainee's account was deleted (R-13). */
+  readOnly?: boolean;
   updatedAt: string;
 }
 

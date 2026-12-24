@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { copyName } from "@pwr-bldr/shared";
+import { copyName, handleFromEmail } from "@pwr-bldr/shared";
 import { Prisma, prisma, type Tx } from "../../db";
 import { applyCalculations } from "../../lib/calc/applyCalculations";
 import { computeRow } from "../../lib/calc/computeRow";
 import { type ColumnRef, calculateProgress, loadPerformedSets, metricsFor } from "../../lib/calc/progress";
 import { round4 } from "../../lib/calc/round";
-import { ownScopeProgramIds } from "../../lib/access/progressScope";
+import { formerCoachLink, ownScopeProgramIds } from "../../lib/access/progressScope";
 import { canonicalJson } from "../../lib/hash/canonicalJson";
 import { planHash } from "../../lib/hash/planHash";
 import { toPlan } from "../../lib/access/planView";
@@ -70,7 +70,11 @@ const visibleTo = (userId: string) => ({ OR: [{ createdById: null }, { createdBy
 /** Programs a user can open: owned, or reached through an active share. */
 const openableBy = (userId: string): Prisma.ProgramWhereInput => ({
   deletedAt: null,
-  OR: [{ ownerId: userId }, { shares: { some: { recipientId: userId, revokedAt: null } } }],
+  OR: [
+    { ownerId: userId },
+    { shares: { some: { recipientId: userId, revokedAt: null } } },
+    { shares: { some: formerCoachLink(userId) } },
+  ],
 });
 /** For exercise details and images only: a public program's custom exercises may be opened too. */
 const readableBy = (userId: string): Prisma.ProgramWhereInput => ({
@@ -87,7 +91,7 @@ const setsOf = (programId: string): Prisma.ExerciseSetWhereInput => ({
 
 export async function listPrograms(userId: string): Promise<ProgramListItem[]> {
   const activeTrainee = { where: { revokedAt: null, level: "TRAINEE" as const } };
-  const [owned, shared] = await Promise.all([
+  const [owned, shared, kept] = await Promise.all([
     prisma.program.findMany({
       where: { ownerId: userId, deletedAt: null },
       include: {
@@ -100,6 +104,15 @@ export async function listPrograms(userId: string): Promise<ProgramListItem[]> {
       include: {
         recipient: { select: { email: true } },
         program: { include: { owner: { select: { email: true } } } },
+      },
+    }),
+    // Copies of trainees whose account is deleted stay with their former coach (R-13).
+    prisma.programShare.findMany({
+      where: { ...formerCoachLink(userId), program: { deletedAt: null } },
+      include: {
+        recipient: { select: { email: true } },
+        sharedBy: { select: { email: true } },
+        program: true,
       },
     }),
   ]);
@@ -129,6 +142,20 @@ export async function listPrograms(userId: string): Promise<ProgramListItem[]> {
         trainee: share.level === "TRAINEE" ? share.recipient.email : null,
         coach: share.level === "TRAINEE" ? share.program.owner.email : null,
         updatedAt: share.program.updatedAt.toISOString(),
+      }),
+    ),
+    ...kept.map(
+      (link): ProgramListItem => ({
+        id: link.program.id,
+        name: link.program.name,
+        unitSystem: link.program.unitSystem,
+        visibility: link.program.visibility,
+        relation: "COACHED",
+        level: null,
+        trainee: link.recipient.email,
+        coach: link.sharedBy.email,
+        readOnly: true,
+        updatedAt: link.program.updatedAt.toISOString(),
       }),
     ),
   ];
@@ -278,7 +305,7 @@ export async function getProgram(userId: string, id: string): Promise<ProgramCon
 }
 
 const toAccess = (access: ProgramAccessInfo) => {
-  const { role, coach, trainee, traineeDeleted } = access;
+  const { role, coach, trainee, traineeDeleted, endedCoach } = access;
   // Who coaches whom is not part of a public program.
   const visitor = role === "VISITOR";
   return {
@@ -286,6 +313,7 @@ const toAccess = (access: ProgramAccessInfo) => {
     coach: visitor ? null : coach,
     trainee: visitor ? null : trainee,
     ...(traineeDeleted && { traineeDeleted }),
+    ...(endedCoach && { coachingEnded: { coach: handleFromEmail(endedCoach) } }),
     canCopy: canCopy(access),
   };
 };

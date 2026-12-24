@@ -12,11 +12,11 @@ describe("narrow screens (FR-030, FR-031)", () => {
     expect(screen.getByRole("button", { name: /^Rounding: / }).parentElement).toHaveClass("max-md:hidden");
   });
 
-  it("keeps header action buttons named when their labels are visually hidden", async () => {
+  it("keeps card action buttons named when their labels are visually hidden, below 1024 px", async () => {
     await openEditor(program());
     expect(screen.getByRole("button", { name: "Duplicate Week 1" })).toBeInTheDocument();
     const duplicateWeek = screen.getByRole("button", { name: "Duplicate Week 1" });
-    expect(within(duplicateWeek).getByText("Duplicate week")).toHaveClass("max-md:sr-only");
+    expect(within(duplicateWeek).getByText("Duplicate week")).toHaveClass("max-lg:sr-only");
   });
 
   it("keeps each set table in a horizontally scrolling region", async () => {

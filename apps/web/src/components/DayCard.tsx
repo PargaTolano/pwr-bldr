@@ -78,7 +78,7 @@ export function DayCard({ program, day, week, index, editing, sort }: Props) {
       open={open}
       onOpenChange={toggle}
       header={(chevron) => (
-        <div data-slot="day-header" className="flex h-14 items-center gap-2 bg-surface px-3 md:gap-3">
+        <div data-slot="day-header" className="flex h-14 items-center gap-2 bg-surface px-3 lg:gap-3">
           {chevron}
           {sort?.handle && <span className="contents max-md:hidden">{sort.handle}</span>}
           <h3 className="shrink-0 text-h3 text-text">{label}</h3>
@@ -131,7 +131,7 @@ export function DayCard({ program, day, week, index, editing, sort }: Props) {
                 onClick={() => editing.dispatch({ type: "duplicateDay", week, day: index })}
               >
                 <Icon.Copy />
-                <span className="max-md:sr-only">Duplicate day</span>
+                <span className="max-lg:sr-only">Duplicate day</span>
               </Button>
               {cannotDuplicate && (
                 <span id={reasonId} className="sr-only">

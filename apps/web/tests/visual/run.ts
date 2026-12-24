@@ -408,7 +408,15 @@ const NO_PROGRAMS: Seeded009 = { draft: "0", bare: "0", published: "0", plain: "
 async function frames009(browser: Browser) {
   const signedIn = new Map<Who, Awaited<ReturnType<typeof session>>>();
   const signIn = async (w: Who) => {
-    if (!signedIn.has(w)) signedIn.set(w, await session(browser, BASE, PEOPLE[w], [1440, 900], CLOCK));
+    if (!signedIn.has(w)) {
+      const who = await session(browser, BASE, PEOPLE[w], [1440, 900], CLOCK);
+      const { user } = (await (await who.api.get(`${BASE}/api/auth/me`)).json()) as { user: { id: string } };
+      await who.context.addInitScript(
+        ([key, value]) => (globalThis as unknown as { localStorage: Storage }).localStorage.setItem(key!, value!),
+        [`pwr-bldr:display:${user.id}`, JSON.stringify({ distanceUnit: "yd", rounding: {} })],
+      );
+      signedIn.set(w, who);
+    }
     return signedIn.get(w)!;
   };
 
@@ -434,10 +442,18 @@ async function frames009(browser: Browser) {
           }
         }
         const slots = Object.keys(target.slots);
+        // A confirmation opened from a dialog lies over it: the drawn dialog is the confirmation.
+        const confirming = (await page.locator('[role="alertdialog"]').count()) > 0;
+        const selectorOf = (slot: string) =>
+          !confirming || !slot.startsWith("dialog")
+            ? slotSelector(slot)
+            : slot === "dialog"
+              ? '[role="alertdialog"]'
+              : `[role="alertdialog"] ${slotSelector(slot)}`;
         const probes: Probe[] = slots.map((slot) => ({
           key: slot,
-          selector: slotSelector(slot),
-          origin: step.origin,
+          selector: selectorOf(slot),
+          origin: confirming && step.origin === slotSelector("dialog") ? '[role="alertdialog"]' : step.origin,
           // The drawer holds only the navigation; a menu opened from a header is outside it.
           within: step.within,
         }));
@@ -446,7 +462,7 @@ async function frames009(browser: Browser) {
           section.diffs.push(...compare(slot, target.slots[slot] as Spec, got[slot] ?? null, { box: true }));
           const texts = target.texts?.[slot];
           if (!texts) continue;
-          const selector = `${step.within ? `${step.within} ` : ""}${slotSelector(slot)}`;
+          const selector = `${step.within ? `${step.within} ` : ""}${selectorOf(slot)}`;
           section.diffs.push(...(await compareContent(page, slot, selector, { texts })));
         }
       }
@@ -460,9 +476,42 @@ async function frames009(browser: Browser) {
   await seeding("Seed · Hub", () => seedHub(browser, BASE, DATABASE_URL()));
   const hubScenes = scenes009(NO_PROGRAMS).hub;
   await pool(hubScenes.map((s) => () => run(s)));
+
+  // Widths 390 to 1920 and the Tab pass over the drawn screens (SC-009).
+  const widths: Section = { name: "Widths 390 to 1920", diffs: [] };
+  const keyboard: Section = { name: "Keyboard", diffs: [] };
+  const audit = (scenes: Scene009[]) =>
+    pool(
+      scenes
+        .filter((s) => !s.frame.endsWith("mobile") && s.frame !== "nav-drawer")
+        .map((scene) => async () => {
+          const page = await (await signIn(scene.who)).context.newPage();
+          page.setDefaultTimeout(8000);
+          await page.setViewportSize({ width: 1440, height: 900 });
+          const add = (section: Section, problems: string[]) => {
+            for (const actual of new Set(problems)) section.diffs.push({ slot: scene.frame, prop: "audit", expected: "none", actual });
+          };
+          try {
+            await scene.steps[0]!.act(page);
+            // An open menu or popover keeps Tab inside itself by design: the screen beneath it is what is audited.
+            if (await page.locator('[role="menu"], [data-radix-popper-content-wrapper] [role="radiogroup"]').count()) await page.keyboard.press("Escape");
+            add(widths, await auditWidths(page));
+            for (const width of [1440, 390]) {
+              await page.setViewportSize({ width, height: 900 });
+              await page.evaluate("document.querySelectorAll('[data-audit-seen]').forEach((e) => e.removeAttribute('data-audit-seen'))");
+              add(keyboard, (await auditKeyboard(page)).map((p) => `${width} px: ${p}`));
+            }
+          } catch (e) {
+            add(widths, [`could not reach the screen: ${(e as Error).message.split("\n")[0]}`]);
+          }
+          await page.close({ runBeforeUnload: false });
+        }),
+    );
+  await audit(hubScenes);
   const seeded = (await seeding("Seed · programs", () => seedPrograms(browser, BASE, DATABASE_URL()))) ?? NO_PROGRAMS;
   const programScenes = scenes009(seeded).programs;
   await pool(programScenes.map((s) => () => run(s)));
+  await audit(programScenes);
   // Jobs run a few at a time, so put the report back in a fixed order.
   sections.sort((a, b) => a.name.localeCompare(b.name));
 
@@ -484,34 +533,7 @@ async function frames009(browser: Browser) {
       }),
     ),
   );
-
-  // Widths 390 to 1920 and the Tab pass over the drawn screens (SC-009).
-  const widths: Section = { name: "Widths 390 to 1920", diffs: [] };
-  const keyboard: Section = { name: "Keyboard", diffs: [] };
   sections.push(widths, keyboard);
-  const screens = [...hubScenes, ...programScenes].filter((s) => !s.frame.endsWith("mobile") && s.frame !== "nav-drawer");
-  await pool(
-    screens.map((scene) => async () => {
-      const page = await (await signIn(scene.who)).context.newPage();
-      page.setDefaultTimeout(8000);
-      await page.setViewportSize({ width: 1440, height: 900 });
-      const add = (section: Section, problems: string[]) => {
-        for (const actual of new Set(problems)) section.diffs.push({ slot: scene.frame, prop: "audit", expected: "none", actual });
-      };
-      try {
-        await scene.steps[0]!.act(page);
-        add(widths, await auditWidths(page));
-        for (const width of [1440, 390]) {
-          await page.setViewportSize({ width, height: 900 });
-          await page.evaluate("document.querySelectorAll('[data-audit-seen]').forEach((e) => e.removeAttribute('data-audit-seen'))");
-          add(keyboard, (await auditKeyboard(page)).map((p) => `${width} px: ${p}`));
-        }
-      } catch (e) {
-        add(widths, [`could not reach the screen: ${(e as Error).message.split("\n")[0]}`]);
-      }
-      await page.close({ runBeforeUnload: false });
-    }),
-  );
 }
 
 // ---- Surfaces with no frame ----

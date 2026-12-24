@@ -4,6 +4,7 @@ import { useEffect, useMemo, useReducer, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { ApiError } from "../api/client";
+import { useDismissNotice, useEndCoaching } from "../api/coaching";
 import { useFeedback, useProgram, useSaveProgram } from "../api/programs";
 import { useCopyProgram } from "../api/shares";
 import { useCalcPreview } from "../api/useCalcPreview";
@@ -12,6 +13,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { CollapseContext } from "../components/collapse";
 import { FeedbackContext, type ViewFeedback } from "../components/feedback";
 import { Icon } from "../components/Icon";
+import { CoachingEndedNotice } from "../components/program/CoachingEndedNotice";
 import { CopyNotice } from "../components/program/CopyNotice";
 import { RateMenu } from "../components/program/RateMenu";
 import { ProgramHeader } from "../components/ProgramHeader";
@@ -69,12 +71,15 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
   const [target, setTarget] = useState<ExerciseRef | null>(null);
   const [sharing, setSharing] = useState(false);
   const [unpublishing, setUnpublishing] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const endCoaching = useEndCoaching(saved.id);
+  const dismissNotice = useDismissNotice(saved.id);
   const copy = useCopyProgram();
   const collapse = useCollapsed();
   const recordFeedback = useFeedback(saved.id);
   const navigate = useNavigate();
   useCalcPreview(draft, dispatch);
-  const { role, coach, trainee, traineeDeleted } = saved.access;
+  const { role, coach, trainee, traineeDeleted, coachingEnded } = saved.access;
   const canEdit = role === "OWNER" || role === "FULL";
   const canCopy = saved.access.canCopy ?? role !== "TRAINEE";
   const viewFeedback = useMemo<ViewFeedback>(
@@ -105,6 +110,13 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
       },
       onError: (error) => toast.error(friendlyMessage(error, "copy the program")),
     });
+
+  const confirmEnd = () => {
+    setEnding(false);
+    endCoaching.mutate(undefined, {
+      onError: (error) => toast.error(friendlyMessage(error, "end coaching")),
+    });
+  };
 
   const program = draft ?? saved;
   const { prefs } = useDisplayPreferences();
@@ -214,7 +226,11 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
         onCopy={canCopy ? copyToMine : undefined}
         copyDisabled={copy.isPending}
         onEdit={() => dispatch({ type: "start", program: saved })}
+        onEndCoaching={() => setEnding(true)}
       />
+      {coachingEnded && (
+        <CoachingEndedNotice coach={coachingEnded.coach} onDismiss={() => dismissNotice.mutate()} />
+      )}
       {!canCopy && <CopyNotice role={role} />}
       </div>
       {errorCount > 0 && (
@@ -284,6 +300,15 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
           setUnpublishing(false);
           submit();
         }}
+      />
+      <ConfirmDialog
+        open={ending}
+        title="End coaching?"
+        description={`This program becomes yours and ${coach} loses access to it. You will be able to edit, copy and share it.`}
+        narrow
+        confirmLabel="End coaching"
+        onCancel={() => setEnding(false)}
+        onConfirm={confirmEnd}
       />
       <ConfirmDialog
         open={conflict}

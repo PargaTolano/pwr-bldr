@@ -1,7 +1,9 @@
+import type { CoachingEndReason } from "../../../../../prisma/generated/index.js";
 import { prisma, type Tx } from "../../db";
-import { coachScopeProgramIds, findTrainee, isCoach } from "../../lib/access/progressScope";
+import { coachLinks, coachScopeProgramIds, findTrainee, isCoach } from "../../lib/access/progressScope";
 import { addDays, localDate, periodStart } from "../../lib/calc/progress";
-import { notFound } from "../../middleware/errorHandler";
+import { getProgramAccess, OWNER_ONLY, requireRole } from "../../lib/access/programAccess";
+import { conflict, notFound } from "../../middleware/errorHandler";
 import { appendHistory } from "../history/service";
 import {
   getProgress,
@@ -13,17 +15,24 @@ import { handleFromEmail, type ProgressQuery, type TraineesResponse, type Traine
 
 export const TRAINEE_NOT_FOUND = "Trainee not found.";
 
+export const coachingEnded = () => conflict("Coaching has already ended.", "COACHING_ENDED");
+
 /**
- * Ends coaching on a coached copy (R-09, FR-013a). Call inside the caller's transaction: the share
- * is revoked, the trainee becomes the owner, and the transfer is recorded in history, together or
- * not at all.
+ * Ends coaching on a coached copy (R-09, 009 research R8). Call inside the caller's transaction: the
+ * share is revoked, the trainee becomes the owner, and the transfer is recorded in history, together
+ * or not at all. The program row is locked first, so coaching ends only once.
  */
 export async function endCoaching(
   tx: Tx,
   share: { id: string; programId: string; recipientId: string },
+  reason: CoachingEndReason,
 ): Promise<string> {
   await tx.$queryRaw`SELECT id FROM "Program" WHERE id = ${share.programId}::uuid FOR UPDATE`;
-  await tx.programShare.update({ where: { id: share.id }, data: { revokedAt: new Date() } });
+  const ended = await tx.programShare.updateMany({
+    where: { id: share.id, revokedAt: null },
+    data: { revokedAt: new Date(), endReason: reason },
+  });
+  if (ended.count === 0) throw coachingEnded();
   await tx.program.update({
     where: { id: share.programId },
     data: {
@@ -41,6 +50,61 @@ export async function endCoaching(
   return owner.email;
 }
 
+/** "End coaching", by the coach or the trainee of a coached copy (009 FR-031, FR-032). */
+export function endByRequest(userId: string, programId: string): Promise<{ newOwnerEmail: string }> {
+  return prisma.$transaction(
+    async (tx) => {
+      const link = { programId, level: "TRAINEE" as const, program: { deletedAt: null } };
+      const active = await tx.programShare.findFirst({
+        where: { ...link, revokedAt: null, OR: [{ recipientId: userId }, { program: { ownerId: userId } }] },
+      });
+      if (active) {
+        const reason = active.recipientId === userId ? "TRAINEE_ENDED" : "COACH_ENDED";
+        return { newOwnerEmail: await endCoaching(tx, active, reason) };
+      }
+      const past = await tx.programShare.count({
+        where: { ...link, endReason: { not: null }, OR: [{ recipientId: userId }, { sharedById: userId }] },
+      });
+      if (past > 0) throw coachingEnded();
+      // Neither coach nor trainee: 403 to those who can open the program, else 404.
+      requireRole(await getProgramAccess(tx, userId, programId), []);
+      throw new Error("unreachable");
+    },
+    { timeout: 20_000 },
+  );
+}
+
+/**
+ * Ends every coaching link of an account being deleted, as coach and as trainee. The account
+ * feature calls this inside its deletion transaction (R-09).
+ */
+export async function endCoachingForDeletedAccount(tx: Tx, userId: string): Promise<void> {
+  const links = await tx.programShare.findMany({
+    where: { level: "TRAINEE", revokedAt: null, OR: [{ recipientId: userId }, { sharedById: userId }] },
+    orderBy: { programId: "asc" },
+  });
+  for (const link of links) {
+    await endCoaching(tx, link, link.recipientId === userId ? "TRAINEE_DELETED" : "COACH_DELETED");
+  }
+}
+
+/** The new owner has read "Coaching ended" (009 FR-035). Dismissing again changes nothing. */
+export async function dismissNotice(userId: string, programId: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    requireRole(await getProgramAccess(tx, userId, programId), OWNER_ONLY);
+    await tx.programShare.updateMany({
+      where: {
+        programId,
+        recipientId: userId,
+        level: "TRAINEE",
+        revokedAt: { not: null },
+        noticeDismissedAt: null,
+      },
+      data: { noticeDismissedAt: new Date() },
+    });
+  });
+}
+
 const PERFORMED = ["COMPLETED", "ATTEMPTED"] as const;
 
 /**
@@ -49,7 +113,7 @@ const PERFORMED = ["COMPLETED", "ATTEMPTED"] as const;
  */
 export async function listTrainees(coachId: string, today: string, timeZone: string): Promise<TraineesResponse> {
   const shares = await prisma.programShare.findMany({
-    where: { revokedAt: null, level: "TRAINEE", program: { ownerId: coachId, deletedAt: null } },
+    where: { AND: [coachLinks(coachId), { program: { deletedAt: null } }] },
     select: {
       recipient: { select: { id: true, email: true, deletedAt: true } },
       program: { select: { id: true, name: true, createdAt: true } },

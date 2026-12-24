@@ -73,7 +73,11 @@ export function ShareDialog({ programId, onOwnershipLost, onClose }: Props) {
           onOwnershipLost();
         } else toast.success(`${target.recipientEmail} no longer has access.`);
       },
-      onError: (error) => toast.error(friendlyMessage(error, "revoke the share")),
+      onError: (error) => {
+        toast.error(friendlyMessage(error, "revoke the share"));
+        // The trainee ended coaching first, so this copy is no longer the coach's.
+        if (error instanceof ApiError && error.code === "COACHING_ENDED") onOwnershipLost();
+      },
     });
   };
 
@@ -144,10 +148,11 @@ export function ShareDialog({ programId, onOwnershipLost, onClose }: Props) {
         title={revoking?.level === "TRAINEE" ? "End coaching?" : "Revoke access?"}
         description={
           revoking?.level === "TRAINEE"
-            ? `Coaching ends. ${revoking.recipientEmail} becomes the owner of this copy and you lose access to it. Unsaved edits are lost.`
+            ? `${revoking.recipientEmail} becomes the owner of this copy and you lose access to it. They can edit and copy it, even though it is private. Unsaved edits are lost.`
             : `${revoking?.recipientEmail} will no longer be able to open this program. Copies they made stay theirs.`
         }
         confirmLabel={revoking?.level === "TRAINEE" ? "End coaching" : "Revoke"}
+        narrow={revoking?.level === "TRAINEE"}
         onCancel={() => setRevoking(null)}
         onConfirm={confirmRevoke}
       />
