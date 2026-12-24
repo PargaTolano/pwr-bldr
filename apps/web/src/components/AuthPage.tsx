@@ -1,7 +1,9 @@
+import { NOT_CONFIGURED } from "../lib/errorMessages";
+import { useAuthConfig } from "../api/auth";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { TopBar } from "./TopBar";
-import { Card } from "./ui/card";
+import { AuthCard } from "./auth/AuthCard";
+import { ServiceButton } from "./auth/ServiceButton";
 
 interface Props {
   title: string;
@@ -11,26 +13,25 @@ interface Props {
   children: ReactNode;
 }
 
-/** Sign in and sign up, which have no frame: the top bar brand over a centred 400 px card. */
+export const linkClass =
+  "rounded-sm text-primary outline-none hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-focus [@media(pointer:coarse)]:inline-block [@media(pointer:coarse)]:py-3.5";
+
+/** Sign in and sign up: the card of the reset frames (contracts/ui.md). */
 export function AuthPage({ title, prompt, link, children }: Props) {
+  const config = useAuthConfig();
   return (
-    <>
-      <TopBar />
-      <main className="flex justify-center px-4 pt-16 pb-8">
-        <Card kind="form" className="w-full max-w-100">
-          <h1 className="text-h2 text-text">{title}</h1>
-          {children}
-          <p className="text-body-sm text-text-muted">
-            {prompt}{" "}
-            <Link
-              className="rounded-sm text-primary outline-none hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-focus [@media(pointer:coarse)]:inline-block [@media(pointer:coarse)]:py-3.5"
-              to={link.to}
-            >
-              {link.label}
-            </Link>
-          </p>
-        </Card>
-      </main>
-    </>
+    <AuthCard title={title}>
+      {children}
+      {/* Drawn now, working with the Google story (US5). */}
+      <ServiceButton unavailable={config.data?.google ? "Google sign-in is not ready yet." : NOT_CONFIGURED.google}>
+        Continue with Google
+      </ServiceButton>
+      <p className="text-body-sm text-text-muted">
+        {prompt}{" "}
+        <Link className={linkClass} to={link.to}>
+          {link.label}
+        </Link>
+      </p>
+    </AuthCard>
   );
 }

@@ -2,16 +2,39 @@
 # database volume and never touches the development stack:
 #
 #   docker compose -p pwr-bldr-visual -f docker/docker-compose.yml \
-#     -f docker/docker-compose.visual.yml up --build \
-#     --abort-on-container-exit --exit-code-from visual
+#     -f docker/docker-compose.visual.yml run --build --rm visual
 #
 # Nothing is published to the host; the report and screenshots are written to
 # specs/006-restyle-design-system/frames through the mount below.
 services:
+  # Texts go to a table the seed reads, and Google and texts are on with dummy credentials, so
+  # Security shows its buttons as drawn (feature 008).
+  auth-setup:
+    environment:
+      TEXT_HOOK_IN_DEV: "true"
+  auth:
+    environment:
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: "true"
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: visual-client
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: visual-secret
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "true"
+      GOTRUE_MFA_PHONE_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_PHONE_VERIFY_ENABLED: "true"
+      GOTRUE_HOOK_SEND_SMS_ENABLED: "true"
+      GOTRUE_HOOK_SEND_SMS_URI: pg-functions://postgres/testing/send_sms
+  mail:
+    ports: !reset []
   # Own image name, so building here never retags the development stack's image.
   api:
     image: pwr-bldr-visual-app
     ports: !reset []
+    environment:
+      GOOGLE_ENABLED: "true"
+      GOOGLE_CLIENT_ID: visual-client
+      GOOGLE_CLIENT_SECRET: visual-secret
+      SMS_ENABLED: "true"
+      # No calls outside: the breach service is left unreachable, which accepts every password.
+      BREACH_CHECK_URL: "http://127.0.0.1:1/range/"
   web:
     image: pwr-bldr-visual-app
     ports: !reset []

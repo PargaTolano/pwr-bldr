@@ -1,4 +1,6 @@
 import { Navigate, type RouteObject } from "react-router";
+import { CheckEmail } from "./routes/CheckEmail";
+import { ConfirmEmail } from "./routes/ConfirmEmail";
 import { Login } from "./routes/Login";
 import { ProgramDetail } from "./routes/ProgramDetail";
 import { ProgramList } from "./routes/ProgramList";
@@ -15,8 +17,11 @@ export const routes: RouteObject[] = [
     children: [
       { path: "/login", element: <Login /> },
       { path: "/signup", element: <Signup /> },
+      { path: "/check-email", element: <CheckEmail /> },
     ],
   },
+  // The emailed link works whether or not someone is signed in here.
+  { path: "/confirm-email", element: <ConfirmEmail /> },
   {
     element: <RequireAuth />,
     children: [

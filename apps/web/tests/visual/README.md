@@ -36,3 +36,16 @@ Run it with `pnpm visual` from the repo root (Docker Compose project `pwr-bldr-v
 - The 006 suite's targets still show the old top bar. Its frames must be regenerated in a later
   feature, because every signed-in screen now sits in the sidenav shell.
 
+
+## Feature 008 suite
+
+- Frames: the pages "Account · Dashboard" (node 9101), "Account · Security" (9102),
+  "Account · Password reset" (9103) and "Loading states" (10866). `targets.008.json` is generated from
+  figcraft `get_node` dumps (depth 14) with `extract-targets008.ts`. Billing, the workspace switcher
+  and the Hub link are not targets.
+- `seed008.ts` creates the drawn account through the API, reading email links from the inbox and text
+  codes from the table the send SMS hook writes. A seed that cannot finish is a failed section.
+- Skeleton blocks are slots `skeleton-0`, `skeleton-1`, … in page order.
+- `accepted.008.json` holds the allowed differences.
+- Run it with `pnpm visual:008` (Compose project `pwr-bldr-visual-008`). Output goes to
+  `specs/008-supabase-auth-account-settings/frames/`.

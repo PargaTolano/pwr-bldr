@@ -1,0 +1,41 @@
+// Every email has one plain layout. Alerts say what changed, when, and what to do if it was not the
+// reader, and never carry passwords, codes or a full phone number (FR-083).
+
+export interface Message {
+  subject: string;
+  text: string;
+  html: string;
+}
+
+const escape = (value: string) =>
+  value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const appUrl = () => process.env.APP_URL ?? "http://localhost:5173";
+
+function layout(subject: string, lines: string[], link?: { url: string; label: string }): Message {
+  const text = [...lines, ...(link ? [`${link.label}: ${link.url}`] : []), "pwr-bldr"].join("\n\n");
+  const html = [
+    ...lines.map((line) => `<p>${escape(line)}</p>`),
+    ...(link ? [`<p><a href="${escape(link.url)}">${escape(link.label)}</a></p>`] : []),
+    "<p>pwr-bldr</p>",
+  ].join("\n");
+  return { subject, text, html };
+}
+
+export function confirmEmail(token: string): Message {
+  return layout(
+    "Confirm your email",
+    ["Confirm your email to finish creating your account.", "The link works once. If you did not register, ignore this email."],
+    { url: `${appUrl()}/confirm-email?token=${encodeURIComponent(token)}`, label: "Confirm email" },
+  );
+}
+
+const when = (date: Date) => `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+
+export function alert(what: string, date: Date = new Date()): Message {
+  return layout(what, [
+    `${what} on ${when(date)}.`,
+    "If this was you, you do not need to do anything.",
+    `If it was not you, reset your password now at ${appUrl()}/forgot-password and check your account settings.`,
+  ]);
+}

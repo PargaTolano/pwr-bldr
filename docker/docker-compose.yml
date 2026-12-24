@@ -1,6 +1,78 @@
 name: pwr-bldr
 
 # Development testing only: the credentials below are not secrets.
+
+x-auth-env: &auth-env
+  GOTRUE_DB_DRIVER: postgres
+  DATABASE_URL: postgres://pwr:pwr@db:5432/pwr_bldr?search_path=auth
+  GOTRUE_API_HOST: 0.0.0.0
+  PORT: "9999"
+  API_EXTERNAL_URL: http://localhost:5173/auth
+  GOTRUE_SITE_URL: http://localhost:5173
+  GOTRUE_JWT_SECRET: development-only-jwt-secret-0123456789abcdef
+  GOTRUE_JWT_EXP: "3600"
+  GOTRUE_JWT_AUD: authenticated
+  GOTRUE_JWT_ADMIN_ROLES: service_role
+  GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+  GOTRUE_PASSWORD_MIN_LENGTH: "12"
+  GOTRUE_MAILER_OTP_EXP: "3600"
+  GOTRUE_MAILER_OTP_LENGTH: "6"
+  GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED: "false"
+  GOTRUE_SESSIONS_INACTIVITY_TIMEOUT: 168h
+  GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: "10"
+  GOTRUE_SECURITY_MANUAL_LINKING_ENABLED: "true"
+  GOTRUE_RATE_LIMIT_SMS_SENT: "1000"
+  GOTRUE_SMS_OTP_EXP: "3600"
+  GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${GOOGLE_ENABLED:-false}
+  GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: http://localhost:5173/api/auth/google/callback
+  GOTRUE_EXTERNAL_PHONE_ENABLED: ${SMS_ENABLED:-false}
+  GOTRUE_SMS_PROVIDER: twilio
+  GOTRUE_SMS_TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+  GOTRUE_SMS_TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+  GOTRUE_SMS_TWILIO_MESSAGE_SERVICE_SID: ${TWILIO_MESSAGE_SERVICE_SID:-}
+  GOTRUE_MFA_PHONE_ENROLL_ENABLED: ${SMS_ENABLED:-false}
+  GOTRUE_MFA_PHONE_VERIFY_ENABLED: ${SMS_ENABLED:-false}
+  GOTRUE_MFA_WEB_AUTHN_ENROLL_ENABLED: "true"
+  GOTRUE_MFA_WEB_AUTHN_VERIFY_ENABLED: "true"
+  GOTRUE_MFA_RECOVERY_CODES_ENROLL_ENABLED: "true"
+  GOTRUE_MFA_RECOVERY_CODES_VERIFY_ENABLED: "true"
+  GOTRUE_WEBAUTHN_RP_ID: localhost
+  GOTRUE_WEBAUTHN_RP_DISPLAY_NAME: pwr-bldr
+  GOTRUE_WEBAUTHN_RP_ORIGINS: http://localhost:5173
+
+x-auth: &auth
+  image: supabase/gotrue:v2.200.0
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://localhost:9999/health"]
+    interval: 2s
+    timeout: 3s
+    retries: 60
+  depends_on:
+    auth-setup:
+      condition: service_completed_successfully
+
+# What the API needs to reach Auth and send email.
+x-api-env: &api-env
+  DATABASE_URL: postgresql://pwr:pwr@db:5432/pwr_bldr
+  DATABASE_URL_TEST: postgresql://pwr:pwr@db:5432/pwr_bldr_test
+  SESSION_SECRET: development-only-secret
+  EXERCISE_DATA_DIR: /opt/exercise-data
+  UPLOADS_DIR: /uploads
+  APP_URL: http://localhost:5173
+  SUPABASE_AUTH_URL: ${SUPABASE_AUTH_URL:-http://auth:9999}
+  SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiYXVkIjoiYXV0aGVudGljYXRlZCIsImlzcyI6InB3ci1ibGRyLWRldiIsImlhdCI6MTc5ODA3MDQwMCwiZXhwIjo0MTAyNDQ0ODAwfQ.GbkAq_q-2L5mlG18AVMt6P7l_6425iSGDqdTsITtEaE}
+  SMTP_HOST: ${SMTP_HOST:-mail}
+  SMTP_PORT: ${SMTP_PORT:-1025}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  MAIL_FROM: ${MAIL_FROM:-pwr-bldr <no-reply@pwr-bldr.local>}
+  GOOGLE_ENABLED: ${GOOGLE_ENABLED:-false}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  SMS_ENABLED: ${SMS_ENABLED:-false}
+
 services:
   db:
     image: postgres:17
@@ -11,22 +83,41 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U pwr -d pwr_bldr"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U pwr -d pwr_bldr"]
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # Creates what Auth needs in the database, then exits.
+  auth-setup:
+    image: postgres:17
+    environment:
+      PGPASSWORD: pwr
+    volumes:
+      - ./auth-setup.sh:/setup/auth-setup.sh:ro
+      - ./auth-setup.sql:/setup/auth-setup.sql:ro
+      - ./testing-sms.sql:/setup/testing-sms.sql:ro
+    command: ["sh", "/setup/auth-setup.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  auth:
+    <<: *auth
+    environment: *auth-env
+
+  # The inbox of development emails: http://localhost:8025
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "8025:8025"
 
   api:
     build:
       context: ..
       dockerfile: apps/api/Dockerfile
     image: pwr-bldr-app
-    environment:
-      DATABASE_URL: postgresql://pwr:pwr@db:5432/pwr_bldr
-      DATABASE_URL_TEST: postgresql://pwr:pwr@db:5432/pwr_bldr_test
-      SESSION_SECRET: development-only-secret
-      EXERCISE_DATA_DIR: /opt/exercise-data
-      UPLOADS_DIR: /uploads
+    environment: *api-env
     volumes:
       - uploads:/uploads
     command:
@@ -37,12 +128,17 @@ services:
         pnpm --filter @pwr-bldr/api exec tsx ../../prisma/seed.ts &&
         pnpm --filter @pwr-bldr/api exec tsx ../../prisma/convertHistory.ts &&
         pnpm --filter @pwr-bldr/api exec tsx ../../prisma/backfillPerformedAt.ts &&
+        pnpm --filter @pwr-bldr/api exec tsx ../../prisma/moveUsersToSupabase.ts &&
         pnpm --filter @pwr-bldr/api start
     ports:
       - "3000:3000"
     depends_on:
       db:
         condition: service_healthy
+      auth:
+        condition: service_healthy
+      mail:
+        condition: service_started
 
   web:
     image: pwr-bldr-app
@@ -54,6 +150,46 @@ services:
       - "5173:5173"
     depends_on:
       - api
+
+  # The test suites, against their own Auth server on the test database (research R18):
+  #   docker compose -f docker/docker-compose.yml run --rm --build test pnpm -r test
+  auth-test:
+    <<: *auth
+    profiles: [test]
+    environment:
+      <<: *auth-env
+      DATABASE_URL: postgres://pwr:pwr@db:5432/pwr_bldr_test?search_path=auth
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: "true"
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: test-client
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: test-secret
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "true"
+      GOTRUE_MFA_PHONE_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_PHONE_VERIFY_ENABLED: "true"
+      GOTRUE_MFA_PHONE_MAX_FREQUENCY: 1s
+      GOTRUE_SMS_MAX_FREQUENCY: 1s
+      GOTRUE_HOOK_SEND_SMS_ENABLED: "true"
+      GOTRUE_HOOK_SEND_SMS_URI: pg-functions://postgres/testing/send_sms
+
+  test:
+    profiles: [test]
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    image: pwr-bldr-app
+    environment:
+      <<: *api-env
+      SUPABASE_AUTH_URL: http://auth-test:9999
+      MAIL_URL: http://mail:8025
+      GOOGLE_ENABLED: "true"
+      GOOGLE_CLIENT_ID: test-client
+      GOOGLE_CLIENT_SECRET: test-secret
+      SMS_ENABLED: "true"
+    command: ["pnpm", "-r", "test"]
+    depends_on:
+      auth-test:
+        condition: service_healthy
+      mail:
+        condition: service_started
 
 volumes:
   db-data:

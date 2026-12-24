@@ -17,6 +17,8 @@ import { compareContent } from "./texts";
 import { COACH, TRAINEE, seed, session, shareUlUfb } from "./seed";
 import { seed007 } from "./seed007";
 import { scenes007, undrawn007 } from "./scenes007";
+import { seed008, COACH008, PASSWORD008 } from "./seed008";
+import { scenes008, undrawn008 } from "./scenes008";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const BASE = process.env.BASE_URL ?? "http://localhost:5173";
@@ -24,14 +26,19 @@ const BASE = process.env.BASE_URL ?? "http://localhost:5173";
 const argFeature = process.argv.includes("--feature") ? process.argv[process.argv.indexOf("--feature") + 1] : undefined;
 const feature = argFeature ?? process.env.FEATURE ?? "006";
 const f007 = feature === "007";
-const OUT =
-  process.env.FRAMES_DIR ??
-  join(here, f007 ? "../../../../specs/007-trainee-progress-dashboard/frames" : "../../../../specs/006-restyle-design-system/frames");
+const f008 = feature === "008";
+const SPEC_DIRS: Record<string, string> = {
+  "006": "006-restyle-design-system",
+  "007": "007-trainee-progress-dashboard",
+  "008": "008-supabase-auth-account-settings",
+};
+const OUT = process.env.FRAMES_DIR ?? join(here, `../../../../specs/${SPEC_DIRS[feature]}/frames`);
+const suffix = f007 || f008 ? `.${feature}` : "";
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : undefined;
 /** The fixed clock of every 007 browser context (research R5, R12). */
 const FIXED_CLOCK = "2026-12-20T12:00:00";
 
-const targets = JSON.parse(readFileSync(join(here, f007 ? "targets.007.json" : "targets.json"), "utf8")) as Targets;
+const targets = JSON.parse(readFileSync(join(here, `targets${suffix}.json`), "utf8")) as Targets;
 
 interface Accepted {
   id: number;
@@ -52,7 +59,7 @@ interface Accepted {
   /** Hug widths only: accepted when off by at most this many px per text run inside. */
   maxPerTextRun?: number;
 }
-const accepted = JSON.parse(readFileSync(join(here, f007 ? "accepted.007.json" : "accepted.json"), "utf8")) as Accepted[];
+const accepted = JSON.parse(readFileSync(join(here, `accepted${suffix}.json`), "utf8")) as Accepted[];
 const escape = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
 /** `*` matches any text and `{a,b}` either word. */
 const glob = (pattern: string | undefined, value: string) =>
@@ -88,7 +95,7 @@ async function waitForApp() {
   for (;;) {
     try {
       // The gallery needs only the web server; frames need the API too (401 = it answers).
-      const r = await fetch(only === "components" && !f007 ? `${BASE}/tests/visual/gallery.html` : `${BASE}/api/exercises?query=bench`);
+      const r = await fetch(only === "components" && !f007 && !f008 ? `${BASE}/tests/visual/gallery.html` : `${BASE}/api/exercises?query=bench`);
       if (r.status === 200 || r.status === 401) return;
     } catch {
       // not up yet
@@ -218,7 +225,10 @@ const SLOT_SELECTORS: Record<string, string> = {
   dialog: '[data-slot="dialog-content"]',
   "nav-item-selected": '[data-slot="nav-item"][aria-current="page"]',
 };
-const slotSelector = (slot: string) => SLOT_SELECTORS[slot] ?? `[data-slot="${slot}"]`;
+const slotSelector = (slot: string) =>
+  SLOT_SELECTORS[slot] ?? (slot.startsWith("skeleton-") ? '[data-slot="skeleton"]' : `[data-slot="${slot}"]`);
+/** Skeleton slots are numbered; they are told apart by their order on the page. */
+const slotNth = (slot: string) => (slot.startsWith("skeleton-") ? Number(slot.slice("skeleton-".length)) : undefined);
 
 async function frames(browser: Browser): Promise<Ctx> {
   const coach = await session(browser, BASE, COACH);
@@ -385,6 +395,78 @@ async function frames007(browser: Browser) {
   await pool(jobs);
 }
 
+// ---- Feature 008 frames ----
+
+async function frames008(browser: Browser) {
+  // A seed that cannot finish (a screen or route not built yet) is reported, and the frames are still
+  // tried: each fails on its own (FR-076).
+  const seeded = await seed008(browser, BASE, process.env.DATABASE_URL ?? "postgresql://pwr:pwr@db:5432/pwr_bldr").then(
+    () => null,
+    (e: Error) => e.message.split("\n")[0]!,
+  );
+  if (seeded) sections.push({ name: "Seed", diffs: [], error: seeded });
+  // Signed in as the seeded coach; when the seed could not register, every frame fails on its own.
+  const coach = await browser.newContext({ baseURL: BASE, deviceScaleFactor: 2, timezoneId: "UTC" });
+  await coach.clock.setFixedTime(new Date(FIXED_CLOCK + "Z"));
+  await coach.request.post(`${BASE}/api/auth/login`, { data: { email: COACH008, password: PASSWORD008 } }).catch(() => null);
+  const contextFor = async (who: "coach" | "anonymous") =>
+    who === "coach" ? coach : anonymous();
+  /** A context with no cookies, its clock fixed like the signed-in one. */
+  const anonymous = async () => {
+    const context = await browser.newContext({ baseURL: BASE, deviceScaleFactor: 2, timezoneId: "UTC" });
+    await context.clock.setFixedTime(new Date(FIXED_CLOCK + "Z"));
+    return context;
+  };
+
+  for (const scene of scenes008()) {
+    const target = targets.frames[scene.frame];
+    if (!target) continue;
+    const section: Section = { name: scene.frame, diffs: [] };
+    sections.push(section);
+    const context = await contextFor(scene.who);
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    await page.setViewportSize({ width: target.viewport[0], height: target.viewport[1] });
+    try {
+      for (const [i, step] of scene.steps.entries()) {
+        await step.act(page);
+        if (i === 0) {
+          section.shot = `${scene.frame}.app.png`;
+          await page.screenshot({ path: join(OUT, section.shot), fullPage: true });
+        }
+        const slots = Object.keys(target.slots);
+        const probes: Probe[] = slots.map((slot) => ({ key: slot, selector: slotSelector(slot), nth: slotNth(slot) }));
+        const got = await measure(page, probes);
+        for (const slot of slots) {
+          section.diffs.push(...compare(slot, target.slots[slot] as Spec, got[slot] ?? null, { box: true }));
+          const texts = target.texts?.[slot];
+          if (texts) section.diffs.push(...(await compareContent(page, slot, slotSelector(slot), { texts })));
+        }
+      }
+    } catch (e) {
+      section.error = (e as Error).message.split("\n")[0];
+    }
+    await page.close({ runBeforeUnload: false });
+  }
+
+  const dir = join(OUT, "undrawn");
+  mkdirSync(dir, { recursive: true });
+  for (const surface of undrawn008) {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      const page = await (await contextFor(surface.who)).newPage();
+      page.setDefaultTimeout(8000);
+      await page.setViewportSize(viewport);
+      try {
+        await surface.act(page);
+        await page.screenshot({ path: join(dir, `${surface.name}.${viewport.width}.app.png`) });
+      } catch (e) {
+        sections.push({ name: `undrawn/${surface.name}.${viewport.width}`, diffs: [], error: (e as Error).message.split("\n")[0] });
+      }
+      await page.close({ runBeforeUnload: false });
+    }
+  }
+}
+
 // ---- Surfaces with no frame ----
 
 /** Screenshots every undrawn surface at both widths, for review by eye (FR-013). */
@@ -464,7 +546,7 @@ function report(): number {
     "# Visual check report",
     "",
     `Generated ${new Date().toISOString()} against ${BASE}. Geometry within 1 px; colour and type exact.`,
-    `Targets: \`apps/web/tests/visual/${f007 ? "targets.007.json" : "targets.json"}\`. Accepted differences: \`apps/web/tests/visual/${f007 ? "accepted.007.json" : "accepted.json"}\`.`,
+    `Targets: \`apps/web/tests/visual/targets${suffix}.json\`. Accepted differences: \`apps/web/tests/visual/accepted${suffix}.json\`.`,
     "",
   ];
   const summary: string[] = ["| Section | Differences | Accepted | Proposed | Status |", "|---|---|---|---|---|"];
@@ -490,7 +572,7 @@ function report(): number {
   }
   // The design owner's sign-off is written by hand, so it is copied in rather than lost on a rerun.
   const review = join(OUT, "review.md");
-  if (f007 && existsSync(review)) body.push(readFileSync(review, "utf8").trimEnd(), "");
+  if ((f007 || f008) && existsSync(review)) body.push(readFileSync(review, "utf8").trimEnd(), "");
   writeFileSync(join(OUT, "report.md"), [...lines, ...summary, "", ...body].join("\n"));
   return open;
 }
@@ -500,11 +582,11 @@ async function main() {
   await waitForApp();
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   try {
-    if (f007) {
-      await frames007(browser);
-    }
-    if (!f007 && only !== "frames") await components(browser);
-    if (!f007 && only !== "components") {
+    const restyle = !f007 && !f008;
+    if (f007) await frames007(browser);
+    if (f008) await frames008(browser);
+    if (restyle && only !== "frames") await components(browser);
+    if (restyle && only !== "components") {
       const ctx = await frames(browser);
       await undrawn(browser, ctx);
       await audit(browser, ctx);

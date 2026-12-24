@@ -25,10 +25,7 @@ import { MetricChart } from "./MetricChart";
 import { OutcomesChart } from "./OutcomesChart";
 import { ProgressEmpty } from "./ProgressEmpty";
 import { StatTiles } from "./StatTiles";
-
-const Skeleton = ({ className }: { className: string }) => (
-  <div aria-hidden="true" className={`animate-pulse rounded-lg bg-surface-raised ${className}`} />
-);
+import { Skeleton, SkeletonRegion } from "../ui/skeleton";
 
 /**
  * The dashboard body, shared by the user's own view and a coach's view of a trainee (US6). The page
@@ -89,11 +86,11 @@ export function ProgressDashboard({
   const body = (() => {
     if (exercises.isPending || (request && progress.isPending)) {
       return (
-        <div data-slot="progress-loading" aria-busy="true" className="flex flex-col gap-4">
+        <SkeletonRegion data-slot="progress-loading" className="flex flex-col gap-4">
           <Skeleton className="h-24" />
           <Skeleton className="h-64" />
           <Skeleton className="h-64" />
-        </div>
+        </SkeletonRegion>
       );
     }
     const failed = exercises.error ?? progress.error;

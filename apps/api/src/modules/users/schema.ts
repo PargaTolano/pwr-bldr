@@ -1,2 +1,2 @@
-export { loginInput, registerInput } from "@pwr-bldr/shared";
-export type { LoginInput, RegisterInput, SessionUser } from "@pwr-bldr/shared";
+export { emailInput, loginInput, registerInput, tokenInput } from "@pwr-bldr/shared";
+export type { AuthConfig, LoginInput, RegisterInput, SecondStep, SessionUser } from "@pwr-bldr/shared";

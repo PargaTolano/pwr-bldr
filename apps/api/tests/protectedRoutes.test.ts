@@ -1,8 +1,11 @@
 import request from "supertest";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { app, close, createProgram, JSON_TYPE, loggedIn, reset } from "./helpers";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { auth } from "../src/lib/supabase/client";
+import { app, close, createProgram, JSON_TYPE, loggedIn, PASSWORD, prisma, reset } from "./helpers";
+import { totp } from "./totp";
 
 beforeEach(reset);
+afterEach(() => vi.unstubAllEnvs());
 afterAll(close);
 
 type Method = "get" | "post" | "put" | "delete";
@@ -30,6 +33,55 @@ describe("protected routes", () => {
       const res = await request(app)[method](url).set(JSON_TYPE);
       expect(res.status, `${method} ${url}`).toBe(401);
     }
+  });
+
+  const ID = "00000000-0000-4000-8000-000000000000";
+  /** The routes that answered with anything but a refusal. */
+  async function open(cookies: string, list = routes(ID)) {
+    const answered: string[] = [];
+    for (const [method, url] of list) {
+      const res = await request(app)[method](url).set(JSON_TYPE).set("Cookie", cookies);
+      if (res.status !== 401 && res.status !== 503) answered.push(`${method} ${url} ${res.status}`);
+    }
+    return answered;
+  }
+
+  async function session(email = "a@example.com") {
+    await loggedIn(email);
+    const res = await request(app).post("/api/auth/login").send({ email, password: PASSWORD }).expect(200);
+    return (res.headers["set-cookie"] as unknown as string[]).map((c) => c.split(";")[0]).join("; ");
+  }
+
+  it("refuse an ended session (SC-006)", async () => {
+    const cookies = await session();
+    await request(app).post("/api/auth/logout").set(JSON_TYPE).set("Cookie", cookies).expect(204);
+    expect(await open(cookies)).toEqual([]);
+  });
+
+  it("refuse a deleted account", async () => {
+    const cookies = await session();
+    await prisma.user.updateMany({ data: { deletedAt: new Date() } });
+    expect(await open(cookies)).toEqual([]);
+  });
+
+  it("refuse a password-only session of a user with two-factor, except to log out", async () => {
+    const cookies = await session();
+    const other = await auth.passwordGrant("a@example.com", PASSWORD);
+    const factor = await auth.enrollFactor(other.access_token, { factor_type: "totp", friendly_name: "app" });
+    const challenge = await auth.challengeFactor(other.access_token, factor.id);
+    const code = totp((factor.totp as { secret: string }).secret);
+    await auth.verifyFactor(other.access_token, factor.id, { challenge_id: challenge.id, code });
+    // Adding the first method ends the other sessions, so this one is new and has the password only.
+    const res = await request(app).post("/api/auth/login").send({ email: "a@example.com", password: PASSWORD }).expect(200);
+    const half = (res.headers["set-cookie"] as unknown as string[]).map((c) => c.split(";")[0]).join("; ");
+    expect(await open(half, routes(ID).filter(([, url]) => url !== "/api/auth/logout"))).toEqual([]);
+    expect(await open(cookies)).toEqual([]);
+  });
+
+  it("refuse everything when Auth is down (FR-028)", async () => {
+    const cookies = await session();
+    vi.stubEnv("SUPABASE_AUTH_URL", "http://127.0.0.1:1");
+    expect(await open(cookies)).toEqual([]);
   });
 
   it("hide another user's program (SC-004)", async () => {

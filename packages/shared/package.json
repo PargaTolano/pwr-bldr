@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@finegym/fitness-calc": "1.0.1",
+    "libphonenumber-js": "^1",
     "zod": "^4.1.0"
   },
   "devDependencies": {

@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "where": "Every account frame",
+    "reason": "The design draws a Billing link and tab; Billing is not built (spec, Design Reference). The two tabs that remain are wider.",
+    "status": "accepted",
+    "section": "{profile,profile-mobile,security,security-mobile,loading-profile,loading-profile-mobile,loading-security,loading-security-mobile}",
+    "slot": "account-tabs",
+    "prop": "*"
+  },
+  {
+    "id": 2,
+    "where": "Loading frames",
+    "reason": "The design draws a workspace switcher and a Hub link; neither is built (spec, Design Reference), so the links sit higher.",
+    "status": "accepted",
+    "section": "{loading-session,loading-program-list,loading-program,loading-trainee-list}",
+    "slot": "sidenav",
+    "prop": "*"
+  },
+  {
+    "id": 3,
+    "where": "Both reset frames",
+    "reason": "The \"Sign out of all other devices\" checkbox is not built; a line of text stands in its place (FR-066).",
+    "status": "accepted",
+    "section": "{reset-email,reset-email-mobile,reset-sms,reset-sms-mobile}",
+    "slot": "auth-card",
+    "prop": "text"
+  },
+  {
+    "id": 4,
+    "where": "Security, danger zone",
+    "reason": "The description is the text of FR-073, not the drawn one.",
+    "status": "accepted",
+    "section": "{security,security-mobile,loading-security,loading-security-mobile}",
+    "slot": "card-danger",
+    "prop": "text"
+  },
+  {
+    "id": 5,
+    "where": "Password reset · Success",
+    "reason": "The design draws the number of devices signed out; Supabase does not report it.",
+    "status": "proposed, needs design owner",
+    "section": "reset-success",
+    "slot": "auth-titles",
+    "prop": "text"
+  }
+]

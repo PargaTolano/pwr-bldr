@@ -6,7 +6,8 @@
 import { randomUUID as uuid } from "node:crypto";
 import type { APIRequestContext, Browser, BrowserContext } from "playwright-core";
 
-export const PASSWORD = "password123";
+export const PASSWORD = "test-password-123";
+export const MAIL = process.env.MAIL_URL ?? "http://mail:8025";
 export const COACH = "coach@example.com";
 export const TRAINEE = "trainee@example.com";
 
@@ -46,6 +47,30 @@ export async function ok(s: Session, base: string, method: string, path: string,
   return r.body;
 }
 
+/** The newest link to `path` in the inbox, waiting up to 20 s for it. */
+export async function mailedToken(to: string, path: string): Promise<string> {
+  const until = Date.now() + 20_000;
+  for (;;) {
+    const search = (await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`)).json()) as {
+      messages: { ID: string }[];
+    };
+    for (const { ID } of search.messages ?? []) {
+      const message = (await (await fetch(`${MAIL}/api/v1/message/${ID}`)).json()) as { Text: string };
+      const found = message.Text.match(new RegExp(`${path}\\?token=([A-Za-z0-9_.-]+)`));
+      if (found) return found[1]!;
+    }
+    if (Date.now() > until) throw new Error(`no ${path} email for ${to}`);
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
+/** Logs in, or registers and confirms through the inbox when there is no account yet. */
+export async function account(s: Session, base: string, email: string, password = PASSWORD) {
+  if ((await call(s, base, "POST", "/auth/login", { email, password })).status === 200) return;
+  await ok(s, base, "POST", "/auth/register", { email, password });
+  await ok(s, base, "POST", "/auth/confirm", { token: await mailedToken(email, "/confirm-email") });
+}
+
 export async function session(
   browser: Browser,
   base: string,
@@ -62,8 +87,7 @@ export async function session(
   });
   if (fixedClock) await context.clock.setFixedTime(fixedClock);
   const s: Session = { email, context, api: context.request };
-  const r = await call(s, base, "POST", "/auth/register", { email, password: PASSWORD });
-  if (r.status !== 201) await ok(s, base, "POST", "/auth/login", { email, password: PASSWORD });
+  await account(s, base, email);
   return s;
 }
 
