@@ -725,15 +725,15 @@ widths. Then let the request fail.
 
 **Dependencies**
 
-- **Constitution**: v1.5.0 (2026-12-24) sets Supabase Auth as the authentication system and extends
-  R-14 to Google sign-in and email changes.
+- **Constitution**: v3.1.0 sets Supabase Auth as the authentication system and extends R-14 to
+  Google sign-in and email changes (first drafted as v1.5.0, renumbered at the merge with `main`).
 - **Supabase support**: checked while planning against Supabase Auth v2.200.0. Passkeys and recovery
   codes are supported. The two differences found are recorded in Clarifications (2026-12-24).
 - **Password format**: Supabase accepts the format of the passwords already stored, which is what lets
   users keep them.
-- **Hub feature**: it is built in parallel. This feature owns profile data, the shared skeleton
-  component, the account sidenav, account deletion and database migration `0007`. The hub owns the
-  Hub link, the public profile, program visibility, tags and ratings, and migration `0008`. This
-  feature merges first, so until the hub ships "View public profile" leads to a page that does not
-  exist yet, and FR-074 has no public programs to act on.
+- **Hub feature** (009): this feature owns profile data, the shared skeleton component, the account
+  sidenav, account deletion and database migration `0007`. The hub owns the Hub link, the public
+  profile, program visibility, tags and ratings, and migration `0008`. The hub's first part, with
+  public programs and `FORMER_COACH`, was merged first. Its public profile page follows this feature,
+  so until then "View public profile" leads to a page that does not exist yet.
 - A user who deletes their account cannot recover it by themselves.

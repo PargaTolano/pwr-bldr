@@ -162,6 +162,7 @@ Steps 2 to 4 must reach `main` together: between them nobody could log in or reg
   start of its step.
 - **One more dependency per request**: if Auth is down, nobody can use the app. The API answers with
   the friendly error, never by skipping the check.
-- **Hub branch**: both features change `User` and the shell. This one merges first with `0007`.
+- **Hub branch**: both features change `User` and the shell. The hub's first part (`0008`) merged first;
+  this branch merged it, and the hub's second part follows this feature.
 - **Success frame** shows a number of devices that Supabase does not report. The design owner must
   accept the text without it.

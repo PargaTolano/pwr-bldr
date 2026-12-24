@@ -135,7 +135,10 @@ authRouter.get("/auth/google/callback", async (req, res) => {
     if (done.confirmation) setCookie(res, "pb_confirm", done.confirmation);
     res.redirect(done.secondStep && !trip.popup ? "/second-step" : back(trip));
   } catch (failure) {
-    if (!(failure instanceof service.GoogleRefused)) console.error(`Google sign-in failed: ${(failure as Error).message}`);
+    if (!(failure instanceof service.GoogleRefused)) {
+      // One line, so that nothing from outside can write log lines of its own.
+      console.error(`Google sign-in failed: ${(failure as Error).message.replace(/[\r\n]+/g, " ")}`);
+    }
     res.redirect(back(trip, failure instanceof service.GoogleRefused ? failure.problem : "failed"));
   }
 });

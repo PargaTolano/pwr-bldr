@@ -326,6 +326,7 @@ widths. Then let the request fail.
 - [ ] T106 Run all of quickstart.md on a clean Compose project, timing SC-004 and SC-005, checking SC-003 and that every task possible before still is (SC-012), measure what the session check adds to a request (R3), and correct `specs/008-supabase-auth-account-settings/quickstart.md` where it differs
 - [ ] T107 Run `pnpm visual:008` until the exit code is 0 and `pnpm visual:007`, whose only new differences may come from this feature's handles, pictures and account link; write the report to `specs/008-supabase-auth-account-settings/frames/`
 - [ ] T108 Design owner reviews `specs/008-supabase-auth-account-settings/frames/` side by side, undrawn surfaces included, and accepts each screen and the success text (FR-075, FR-077, SC-011). Only the user can close this task
+- [X] T109 Log a failed Google sign-in on one line in `apps/api/src/modules/users/routes.ts` (SonarCloud log injection finding on PR 8)
 
 ---
 
