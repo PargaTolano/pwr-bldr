@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "where": "Sidenav and drawer",
+    "reason": "The design draws a workspace switcher (54 px + 16 gap) above the links; the app has no workspaces, so the links start 74 px higher (as in 007).",
+    "status": "accepted",
+    "section": "{sidenav-states,nav-drawer}",
+    "slot": "nav-links",
+    "prop": "y"
+  },
+  {
+    "id": 2,
+    "where": "Program header in view mode",
+    "reason": "The design draws the Visibility select in view mode; the app offers it while editing and shows the Visibility tag instead (contracts/ui.md).",
+    "status": "accepted",
+    "section": "{program-owner-view,program-owner-view-mobile,state-coaching-ended}",
+    "slot": "visibility-select",
+    "prop": "present"
+  },
+  {
+    "id": 3,
+    "where": "Hug widths, every frame",
+    "reason": "Widths set by text may differ by up to 2 px per text run (as in 006).",
+    "status": "accepted",
+    "maxPerTextRun": 2
+  },
+  {
+    "id": 4,
+    "where": "Program header of the coached trainee",
+    "reason": "The eyebrow \"Coached by Coach Rivera\" shows the coach's email until display names exist (contracts/ui.md).",
+    "status": "proposed",
+    "section": "state-trainee-coached",
+    "slot": "program-header › *",
+    "prop": "wording"
+  }
+]
