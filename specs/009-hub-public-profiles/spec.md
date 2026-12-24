@@ -448,6 +448,9 @@ profiles and trainee sharing.
 - **FR-037a**: Sharing a coached copy again with its own trainee at trainee level MUST create a
   further coached copy (003 FR-004) and MUST leave the earlier coaching link active. A share MUST NOT
   end coaching without the trainee becoming owner (R-09).
+- **FR-037b**: While a trainee is coached on a copy, sharing that copy with them at full or view and
+  copy only MUST be refused with "End coaching before changing their access.", and nothing MUST change
+  (R-16 exception, constitution 3.0.0).
 
 **Hub**
 

@@ -1,6 +1,6 @@
 import { prisma } from "../../db";
 import { getProgramAccess, OWNER_ONLY, requireRole } from "../../lib/access/programAccess";
-import { badRequest, notFound } from "../../middleware/errorHandler";
+import { badRequest, conflict, notFound } from "../../middleware/errorHandler";
 import { coachingEnded, endCoaching } from "../coaching/service";
 import { copyProgram } from "../programs/service";
 import type { ShareInput, ShareSummary } from "./schema";
@@ -59,6 +59,13 @@ export function share(
         throw badRequest("Please check the highlighted fields.", {
           email: ["You cannot share a program with yourself."],
         });
+      }
+      // The trainee's access to their coached copy changes only when coaching ends (R-16 exception).
+      if (input.level !== "TRAINEE") {
+        const coached = await tx.programShare.count({
+          where: { programId, recipientId: recipient.id, revokedAt: null, level: "TRAINEE" },
+        });
+        if (coached > 0) throw conflict("End coaching before changing their access.", "COACHING_ACTIVE");
       }
       await tx.programShare.updateMany({
         where: {

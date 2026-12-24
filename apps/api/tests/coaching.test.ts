@@ -169,6 +169,15 @@ describe("ending coaching from either side (009 FR-031 to FR-036)", () => {
     expect((await getProgram(ana, again.body.coachedCopyId)).access.role).toBe("TRAINEE");
   });
 
+  it.each(["FULL", "VIEW_COPY"] as const)("refuses a %s share of the coached copy to its trainee (FR-037b)", async (level) => {
+    const { owner, ana, copyId, shareId } = await coached();
+    const res = await shareProgram(owner, copyId, "ana@example.com", level).expect(409);
+    expect(res.body).toMatchObject({ code: "COACHING_ACTIVE", message: "End coaching before changing their access." });
+    expect((await linkOf(shareId)).revokedAt).toBeNull();
+    expect(await prisma.programShare.count({ where: { programId: copyId } })).toBe(1);
+    expect((await getProgram(ana, copyId)).access.role).toBe("TRAINEE");
+  });
+
   it("answers 409 the second time, to either person", async () => {
     const { owner, ana, copyId, shareId } = await coached();
     await end(ana, copyId).expect(200);

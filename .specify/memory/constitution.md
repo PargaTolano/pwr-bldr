@@ -69,7 +69,7 @@ These rules are immutable. The AI agent MUST follow them strictly.
 | R-13 | While a trainee's account is logically deleted, the coach whose coaching ended because of that deletion must still see the copy the trainee owns, read only and without being able to copy it, and the UI must show a persistent notice bar at the top of the screen saying so. | Service layer and UI guard | yes |
 | R-14 | An account email must be unique across all accounts, logically deleted ones included. Registration with an email that already exists must be rejected. This rule must be revisited when the authentication system is extended. | Service layer and DB unique constraint | yes |
 | R-15 | Multiple coach-trainee links are permitted. Every link must reference the program it concerns. | DB (required program reference) | yes |
-| R-16 | Sharing a program again to the same user must be allowed, and the newest permission level must replace the previous one. | Service layer | yes |
+| R-16 | Sharing a program again to the same user must be allowed, and the newest permission level must replace the previous one. Exception: while a user is coached on a copy, sharing that copy with them at full or view and copy only permissions must be refused, because it would end coaching without transferring the copy (R-09) or let the trainee alter its structure (R-04). Sharing it with them at trainee level again must be allowed and must leave that coaching unchanged. | Service layer | yes |
 | R-17 | A user must never publish to the hub a program identical to one they already published. Identity is decided by a content hash computed from the content fields and the owner only, never from history. The user must be notified that this exact program was already published by them. | Service layer (`apps/api/src/lib/hash`) | yes |
 | R-18 | When a coach and a trainee edit the same field of a copy at the same time, the coach's edit must be applied first and the trainee's second, so the trainee's value is the final value. Both edits must be recorded as separate history entries in that order. | Service layer | yes |
 | R-19 | Every background job must carry a unique key made of the job type plus the period it aggregates. A job whose key already exists must never be queued or run a second time. | Worker and DB (Agenda Postgres backend) | yes |
@@ -349,10 +349,12 @@ On UI and UX, Principle VI and the Design System prevail over every other projec
 - **Compliance review:** Every plan, task list and code review MUST verify compliance with the
   domain rules. Rules marked testable MUST be covered by tests; R-12 is verified by review. UI
   changes MUST also be checked against the design frames at 1440 and 390 px.
+- **3.0.0 (2026-12-24):** R-16 gained an exception for a trainee's own coached copy. Replacing the
+  level there contradicted R-04 and R-09.
 - **Pending revisits:** R-12 awaits a legally reviewed rule; R-14 MUST be revisited when the
   authentication system is extended. Two drawn colour pairs miss WCAG AA (danger text on
   danger-subtle, about 3.7:1; border against surfaces, about 1.5:1) and MUST be revisited in the
   design file. Its guidelines note also names other warning and info colours (`#D97706`,
   `#0284C7`) than its variables; the variables apply until the note is corrected.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-24
+**Version**: 3.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-24

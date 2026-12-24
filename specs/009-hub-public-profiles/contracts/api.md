@@ -98,6 +98,9 @@ Both return the new `stats`. 403 for the owner and for private programs the call
 
 `DELETE /programs/:id/shares/:shareId` keeps ending coaching for the coach.
 
+`POST /programs/:id/shares` answers 409 `COACHING_ACTIVE`, "End coaching before changing their
+access.", for `FULL` or `VIEW_COPY` to the trainee being coached on that program (FR-037b).
+
 Not a route: `endCoachingForDeletedAccount(tx, userId)`, exported for the account feature.
 
 ## Users (`users` module)
