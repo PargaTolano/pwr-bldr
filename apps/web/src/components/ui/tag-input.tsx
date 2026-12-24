@@ -18,6 +18,8 @@ interface Props {
   allowCreate?: boolean;
   label: string;
   hint: string;
+  /** The placeholder after the first tag; the label, if not given. */
+  morePlaceholder?: string;
   slot: string;
   className?: string;
 }
@@ -29,7 +31,7 @@ interface Props {
  * highlighted until the arrows move, so that Enter adds what was typed; without `allowCreate` only
  * suggestions can be added, and the first one is ready for Enter.
  */
-export function TagInput({ value, onChange, suggestions, text, onTextChange, allowCreate, label, hint, slot, className }: Props) {
+export function TagInput({ value, onChange, suggestions, text, onTextChange, allowCreate, label, hint, morePlaceholder = label, slot, className }: Props) {
   const [open, setOpen] = useState(false);
   const [moved, setMoved] = useState<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -144,7 +146,7 @@ export function TagInput({ value, onChange, suggestions, text, onTextChange, all
               enterKeyHint="done"
               maxLength={24}
               readOnly={full}
-              placeholder={full ? "" : value.length === 0 ? label : "Add another tag"}
+              placeholder={full ? "" : value.length === 0 ? label : morePlaceholder}
               className={cn(
                 "h-5 bg-transparent text-body text-text caret-primary outline-none placeholder:text-text-muted",
                 // As wide as its text or placeholder, so that it wraps only when that does not fit.

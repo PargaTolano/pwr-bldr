@@ -13,6 +13,7 @@ import { CollapseContext } from "../components/collapse";
 import { FeedbackContext, type ViewFeedback } from "../components/feedback";
 import { Icon } from "../components/Icon";
 import { CopyNotice } from "../components/program/CopyNotice";
+import { RateMenu } from "../components/program/RateMenu";
 import { ProgramHeader } from "../components/ProgramHeader";
 import { useCollapsed } from "../lib/useCollapsed";
 import type { PageEditing } from "../components/DayCard";
@@ -183,6 +184,12 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
           role === "OWNER" ? (visibility) => dispatch({ type: "setVisibility", visibility }) : undefined
         }
         coached={!!trainee}
+        stats={saved.stats}
+        rate={
+          role !== "OWNER" && role !== "TRAINEE" && role !== "FORMER_COACH" && saved.visibility === "PUBLIC" ? (
+            <RateMenu programId={saved.id} rating={saved.stats?.myRating ?? null} />
+          ) : undefined
+        }
         tags={program.tags ?? []}
         onTagsChange={(tags) => dispatch({ type: "setTags", tags })}
         description={program.description ?? ""}

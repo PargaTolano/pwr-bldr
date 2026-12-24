@@ -1,8 +1,9 @@
-import type { DayLabeling, UnitSystem, Visibility } from "@pwr-bldr/shared";
+import type { DayLabeling, ProgramStats as Stats, UnitSystem, Visibility } from "@pwr-bldr/shared";
 import { cn } from "@/lib/cn";
 import { Icon } from "./Icon";
 import { DescriptionField } from "./program/DescriptionField";
 import { ProgramTagField } from "./program/ProgramTagField";
+import { ProgramStats } from "./program/ProgramStats";
 import { ProgramTags } from "./program/ProgramTags";
 import { VisibilitySelect } from "./program/VisibilitySelect";
 import { VisibilityTag } from "./program/VisibilityTag";
@@ -24,6 +25,10 @@ interface Props {
   onVisibilityChange?: (visibility: Visibility) => void;
   /** A coached copy, which cannot be made public. */
   coached?: boolean;
+  /** Null for those who are not told of ratings and copies. */
+  stats?: Stats | null;
+  /** The Rate button, for those who may rate. */
+  rate?: React.ReactNode;
   tags: string[];
   description: string;
   /** Used while editing. */
@@ -47,8 +52,8 @@ const LABELINGS = [
 
 /**
  * Program header (FR-016; design "Program header"). Title block: eyebrow (Caption muted), name
- * (Heading 1), tags, description and unit pills, gap 8. Actions sit at the bottom right, gap 8: editing (Day labels,
- * Discard, Save changes), owner or full viewing (Share, Copy, Edit), view and copy (Copy), and
+ * (Heading 1), stats, tags, description and unit pills, gap 8. Actions sit at the bottom right, gap 8: editing (Day labels,
+ * Discard, Save changes), owner or full viewing (Share, Copy, Edit; Rate first for those who may rate), view and copy (Rate, Copy), and
  * trainee (none; the coach follows the eyebrow, accepted difference 4) and read only (none). The
  * visibility tag follows the name, except while the owner chooses it in the select after the units.
  *
@@ -91,6 +96,7 @@ export function ProgramHeader(props: Props) {
             {nameError}
           </p>
         )}
+        {props.stats && <ProgramStats stats={props.stats} />}
         {editing ? (
           <>
             <ProgramTagField value={props.tags} onChange={(tags) => props.onTagsChange?.(tags)} />
@@ -142,6 +148,7 @@ export function ProgramHeader(props: Props) {
           )}
           {mode === "viewer-editor" && (
             <>
+              {props.rate}
               {props.onShare && (
                 <Button variant="secondary" onClick={props.onShare}>
                   Share
@@ -155,6 +162,7 @@ export function ProgramHeader(props: Props) {
               <Button onClick={props.onEdit}>Edit</Button>
             </>
           )}
+          {mode === "view-copy" && props.rate}
           {mode === "view-copy" && props.onCopy && (
             <Button variant="secondary" className="max-md:flex-1" onClick={props.onCopy} disabled={props.copyDisabled}>
               Copy to my programs

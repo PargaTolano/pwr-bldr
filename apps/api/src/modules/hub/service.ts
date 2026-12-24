@@ -1,6 +1,8 @@
-import { Prisma, prisma } from "../../db";
+import { Prisma, prisma, type Tx } from "../../db";
+import { getProgramAccess, requireRole, type ProgramAccessInfo } from "../../lib/access/programAccess";
+import { forbidden } from "../../middleware/errorHandler";
 import { publicHandle } from "../users/service";
-import { HUB_PAGE, HUB_TAGS, tagKey, type HubProgramList, type HubQuery, type HubTags } from "./schema";
+import { HUB_PAGE, HUB_TAGS, tagKey, type HubProgramList, type HubQuery, type HubTags, type ProgramStats } from "./schema";
 
 /** Every order ends with the id, so that groups do not overlap (009 research R9). */
 const ORDER = {
@@ -101,4 +103,56 @@ export async function suggestTags(q: string): Promise<HubTags> {
     ORDER BY starts_with(key, ${key}) DESC, sum(uses) DESC, key
     LIMIT ${HUB_TAGS}`;
   return { tags: rows.map((row) => row.name) };
+}
+
+/**
+ * A program's average, ratings and copies, and the caller's own rating. Sent to the owner, and to
+ * those who may rate it while it is public (009 data-model, Access).
+ */
+export async function programStats(tx: Tx, userId: string, access: ProgramAccessInfo): Promise<ProgramStats | null> {
+  const { role, program } = access;
+  const shown =
+    role === "OWNER" || (program.visibility === "PUBLIC" && role !== "TRAINEE" && role !== "FORMER_COACH");
+  if (!shown) return null;
+  const ratings = await tx.programRating.aggregate({
+    where: { programId: program.id },
+    _avg: { stars: true },
+    _count: true,
+  });
+  const mine = await tx.programRating.findUnique({
+    where: { programId_userId: { programId: program.id, userId } },
+  });
+  const copies = await tx.program.count({ where: { copiedFromId: program.id, copiedByOther: true } });
+  const average = ratings._avg.stars;
+  return {
+    average: average === null ? null : Math.round(average * 10) / 10,
+    ratings: ratings._count,
+    copies,
+    myRating: mine?.stars ?? null,
+  };
+}
+
+/** Anyone but the owner rates a program, and only while it is public (FR-014). */
+async function ratingAccess(userId: string, programId: string): Promise<ProgramAccessInfo> {
+  const access = await getProgramAccess(prisma, userId, programId);
+  requireRole(access, ["FULL", "VIEW_COPY", "VISITOR"]);
+  if (access.program.visibility !== "PUBLIC") throw forbidden("Only public programs can be rated.");
+  return access;
+}
+
+/** One rating for each user: a second one replaces the first. */
+export async function rateProgram(userId: string, programId: string, stars: number): Promise<ProgramStats> {
+  const access = await ratingAccess(userId, programId);
+  await prisma.programRating.upsert({
+    where: { programId_userId: { programId, userId } },
+    create: { programId, userId, stars },
+    update: { stars },
+  });
+  return (await programStats(prisma, userId, access))!;
+}
+
+export async function removeRating(userId: string, programId: string): Promise<ProgramStats> {
+  const access = await ratingAccess(userId, programId);
+  await prisma.programRating.deleteMany({ where: { programId, userId } });
+  return (await programStats(prisma, userId, access))!;
 }

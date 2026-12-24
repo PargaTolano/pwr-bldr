@@ -16,6 +16,9 @@ const tagFilter = z.preprocess(
     .transform((tags) => [...new Set(tags.map(tagKey))]),
 );
 
+/** `PUT /programs/:id/rating`: whole stars, 1 to 5. */
+export const ratingInput = z.object({ stars: z.number().int().min(1).max(5) });
+
 export const hubTagsQuery = z.object({ q: z.string().trim().max(24).default("") });
 
 /** `GET /hub/programs` (009 contracts/api.md). */

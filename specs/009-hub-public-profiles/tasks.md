@@ -181,14 +181,14 @@ tags.
 
 ### Tests for User Story 5 (write first, must fail)
 
-- [ ] T049 [P] [US5] Write `apps/api/tests/ratings.test.ts`: rate, change, remove; one per user, also with simultaneous requests; 403 for the owner and on private programs; 400 outside 1 to 5; average with one decimal; `stats` null for shared users while private and present for the owner; ratings back after publishing again; the copy count of FR-016
-- [ ] T050 [P] [US5] Write `apps/web/tests/ratings.test.tsx`: "No ratings yet", singular and plural, "Rate" and "Your rating: 4", choosing by keyboard, "Remove rating"
+- [X] T049 [P] [US5] Write `apps/api/tests/ratings.test.ts`: rate, change, remove; one per user, also with simultaneous requests; 403 for the owner and on private programs; 400 outside 1 to 5; average with one decimal; `stats` null for shared users while private and present for the owner; ratings back after publishing again; the copy count of FR-016
+- [X] T050 [P] [US5] Write `apps/web/tests/ratings.test.tsx`: "No ratings yet", singular and plural, "Rate" and "Your rating: 4", choosing by keyboard, "Remove rating"
 
 ### Implementation for User Story 5
 
-- [ ] T051 [US5] Add `PUT` and `DELETE /programs/:id/rating` to `apps/api/src/modules/hub/{routes,service}.ts` and export a `programStats` function there. Use it in `getProgram` and `saveContent`
-- [ ] T052 [P] [US5] Create `apps/web/src/components/ui/rating-input.tsx` (node 16224, radio group), `components/program/ProgramStats.tsx` (16189) and `components/program/RateMenu.tsx` (16267)
-- [ ] T053 [US5] Add both to `apps/web/src/components/ProgramHeader.tsx`, with the mutations in `apps/web/src/api/hub.ts` updating the program and Hub queries
+- [X] T051 [US5] Add `PUT` and `DELETE /programs/:id/rating` to `apps/api/src/modules/hub/{routes,service}.ts` and export a `programStats` function there. Use it in `getProgram` and `saveContent`
+- [X] T052 [P] [US5] Create `apps/web/src/components/ui/rating-input.tsx` (node 16224, radio group), `components/program/ProgramStats.tsx` (16189) and `components/program/RateMenu.tsx` (16267)
+- [X] T053 [US5] Add both to `apps/web/src/components/ProgramHeader.tsx`, with the mutations in `apps/web/src/api/hub.ts` updating the program and Hub queries
 
 **Checkpoint**: Ratings drive the Stars order.
 

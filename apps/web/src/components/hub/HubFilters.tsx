@@ -17,6 +17,7 @@ export function HubFilters({ tags, onChange, className }: { tags: string[]; onCh
       slot="tag-filter"
       className={className}
       label="Filter by tag"
+      morePlaceholder="Add another tag"
       hint={hint}
       value={tags}
       onChange={onChange}

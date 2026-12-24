@@ -9,6 +9,7 @@ import { ownScopeProgramIds } from "../../lib/access/progressScope";
 import { canonicalJson } from "../../lib/hash/canonicalJson";
 import { planHash } from "../../lib/hash/planHash";
 import { toPlan } from "../../lib/access/planView";
+import { programStats } from "../hub/service";
 import {
   exerciseImageDir,
   type Image,
@@ -273,30 +274,6 @@ export async function getProgram(userId: string, id: string): Promise<ProgramCon
     ...(access.role === "VISITOR" ? toPlan(content) : content),
     stats: await programStats(prisma, userId, access),
     access: toAccess(access),
-  };
-}
-
-/** Sent to the owner, and to those who may rate it while it is public (009 data-model, Access). */
-async function programStats(tx: Tx, userId: string, access: ProgramAccessInfo): Promise<ProgramStats | null> {
-  const { role, program } = access;
-  const shown =
-    role === "OWNER" || (program.visibility === "PUBLIC" && role !== "TRAINEE" && role !== "FORMER_COACH");
-  if (!shown) return null;
-  const ratings = await tx.programRating.aggregate({
-    where: { programId: program.id },
-    _avg: { stars: true },
-    _count: true,
-  });
-  const mine = await tx.programRating.findUnique({
-    where: { programId_userId: { programId: program.id, userId } },
-  });
-  const copies = await tx.program.count({ where: { copiedFromId: program.id, copiedByOther: true } });
-  const average = ratings._avg.stars;
-  return {
-    average: average === null ? null : Math.round(average * 10) / 10,
-    ratings: ratings._count,
-    copies,
-    myRating: mine?.stars ?? null,
   };
 }
 

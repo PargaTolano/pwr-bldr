@@ -1,5 +1,5 @@
-import { HUB_PAGE, type HubProgramList, type HubSort, type HubTags } from "@pwr-bldr/shared";
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { HUB_PAGE, type HubProgramList, type HubSort, type HubTags, type ProgramContent, type ProgramStats } from "@pwr-bldr/shared";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
 /** The Hub's results, kept by what the address says, so that going back restores them (R10). */
@@ -25,4 +25,20 @@ export function useHubTags(text: string): string[] {
     placeholderData: keepPreviousData,
   });
   return data?.tags ?? [];
+}
+
+/** Gives, changes or, with null, removes the caller's rating. */
+export function useRateProgram(programId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (stars: number | null) =>
+      stars === null
+        ? api<ProgramStats>("DELETE", `/programs/${programId}/rating`)
+        : api<ProgramStats>("PUT", `/programs/${programId}/rating`, { stars }),
+    onSuccess: (stats) => {
+      client.setQueryData<ProgramContent>(["program", programId], (program) => program && { ...program, stats });
+      // The average drives the Hub's cards and its Stars order.
+      return client.invalidateQueries({ queryKey: ["hub"] });
+    },
+  });
 }
