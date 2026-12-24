@@ -61,7 +61,7 @@ export function WeekView({ program, week, index, editing, sort }: Props) {
                   onClick={() => editing.dispatch({ type: "duplicateWeek", week: index })}
                 >
                   <Icon.Copy />
-                  <span className="max-md:sr-only">Duplicate week</span>
+                  <span className="max-lg:sr-only">Duplicate week</span>
                 </Button>
                 <IconButton tone="danger" aria-label={`Remove ${title}`} onClick={() => setRemoving(true)}>
                   <Icon.Trash />

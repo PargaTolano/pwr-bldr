@@ -2,6 +2,8 @@ import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
 import { AuthUnavailable } from "../lib/supabase/client";
 
+import type { ErrorCode } from "@pwr-bldr/shared";
+
 export type FieldErrors = Record<string, string[]>;
 
 export class HttpError extends Error {
@@ -9,8 +11,8 @@ export class HttpError extends Error {
     readonly status: number,
     message: string,
     readonly fieldErrors?: FieldErrors,
-    /** Set only where contracts/api.md lists one. */
-    readonly code?: string,
+    /** Tells the web which case this is (contracts/api.md of 008, 009 research R6). */
+    readonly code?: ErrorCode,
     /** Seconds, with status 429. */
     readonly retryAfter?: number,
   ) {
@@ -25,8 +27,9 @@ export const unauthorized = (message = "Please log in to continue.") =>
 export const forbidden = (message = "You do not have permission to do that.") =>
   new HttpError(403, message);
 export const notFound = (message = "Not found.") => new HttpError(404, message);
-export const conflict = (message: string) => new HttpError(409, message);
-export const coded = (status: number, code: string, message: string) =>
+export const conflict = (message: string, code?: ErrorCode) =>
+  new HttpError(409, message, undefined, code);
+export const coded = (status: number, code: ErrorCode, message: string) =>
   new HttpError(status, message, undefined, code);
 export const wait = (seconds: number) =>
   new HttpError(429, `Please wait ${seconds} seconds and try again.`, undefined, "wait", seconds);

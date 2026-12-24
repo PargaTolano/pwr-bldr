@@ -50,16 +50,16 @@ No open unknowns: all resolved in [research.md](research.md).
 
 ## Constitution Check
 
-*Checked before Phase 0 and again after Phase 1, against v1.5.0.*
+*Checked before Phase 0 and again after Phase 1, against v1.5.0, merged with `main` as v3.1.0.*
 
 | Gate | Result |
 |---|---|
 | I / R-01 Single Compose | Pass. Auth, inbox, move and tests run in Compose. Google and texts are optional |
-| R-02 to R-07 Copies, permissions, levels | Pass. Share levels stay at three; `FORMER_COACH` is a derived read only role, not a share |
+| R-02 to R-07 Copies, permissions, levels | Pass. Share levels stay at three; `FORMER_COACH` (from 009) is a derived read only role, not a share |
 | R-08 History | Pass. Ownership transfers at deletion append entries through `endCoaching` |
 | R-09 Coach deleted | Pass. Same database transaction as the deletion |
 | R-10 Logical deletion | Pass. Accounts get `deletedAt` and are blocked in Auth. Only unconfirmed registrations, which are not accounts, are removed |
-| R-13 Deleted trainee | Pass. `readOnlyCoachId` keeps the coach's view and the notice |
+| R-13 Deleted trainee | Pass. Feature 009's ended share keeps the coach's view and the notice |
 | R-14 Unique emails | Pass. Checked in our API for signup, Google and email change, plus both unique constraints |
 | R-11, R-12, R-15 to R-18 | Not touched |
 | V / R-19 Background jobs | Not applicable, no job is added. See Complexity Tracking |

@@ -49,3 +49,22 @@ Run it with `pnpm visual` from the repo root (Docker Compose project `<checkout 
 - `accepted.008.json` holds the allowed differences.
 - Run it with `pnpm visual:008` (Compose project `<checkout folder>-visual-008`). Output goes to
   `specs/008-supabase-auth-account-settings/frames/`.
+
+## Feature 009 suite
+
+- Target pages and frames: page "Hub" (node 17348) and, on "Programs" (405), the editor, view and
+  view-and-copy screens, the two dialogs, "Program visibility, rating and copying — states" (16391,
+  one target per drawn header) and "Program tags — edit states" (19103).
+- `targets.009.json` is generated with `extract-targets009.ts` from figcraft `get_node` dumps of the
+  two pages (depth 14):
+  `pnpm --filter @pwr-bldr/web exec tsx tests/visual/extract-targets009.ts programs.json hub.json`.
+  `targets.json` and `targets.007.json` are not touched.
+- `seed009.ts` creates people, programs, tags and coaching through the API. The drawn copies, ratings
+  and total (214 public programs; 4.6 from 38 ratings; 1,284 copies) are inserted with SQL over
+  `DATABASE_URL`. The Hub is measured before the programs of the header frames are added, so that its
+  total is the drawn one.
+- `scenes009.ts`: how to reach each frame, and the surfaces no frame draws, screenshotted into
+  `frames/undrawn/`.
+- `accepted.009.json`: the allowed differences; "proposed" entries wait for the design owner.
+- Run it with `pnpm visual:009` (Compose project `<checkout folder>-visual-009`). The browser clock is fixed to
+  `2026-12-20T12:00:00` UTC. Output goes to `specs/009-hub-public-profiles/frames/`.

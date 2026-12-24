@@ -190,11 +190,10 @@ confirming that number. The API cannot tell this from a wrong code and answers t
   blocks the user in Auth.
 - **Rationale**: our database is what `requireAuth` checks, so the account is closed everywhere at once
   even if Auth cannot be reached; R13 blocks it later.
-- As a coach: `endCoaching` for each active trainee copy. As a trainee: the same, plus
-  `Program.readOnlyCoachId` = the coach, which gives a new role `FORMER_COACH` that may only view.
-  R-06 stays at three levels because this is not a share.
-- The trainee list and the coach's dashboard also include programs where `readOnlyCoachId` is the
-  coach. `getProgramAccess` shows the R-13 notice for them.
+- Coaching is settled by `endCoachingForDeletedAccount` (feature 009), which ends every link as coach
+  and as trainee. A former coach keeps read access through the end reason of the share, so this
+  feature stores no former coach of its own. R-06 stays at three levels because this is not a share.
+- The trainee list, the coach's dashboard and `getProgramAccess` already handle this (009).
 
 ## R16. Limits on attempts
 

@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { endCoaching } from "../src/modules/coaching/service";
+import { endCoaching, endCoachingForDeletedAccount } from "../src/modules/coaching/service";
 import {
   coachScopeProgramIds,
   findTrainee,
@@ -122,11 +122,37 @@ describe("coaching ends (R-09, SC-007)", () => {
       where: { programId: s.copyId, level: "TRAINEE", revokedAt: null },
     });
     await prisma.$transaction((tx) =>
-      endCoaching(tx, { id: share.id, programId: s.copyId, recipientId: share.recipientId }),
+      endCoaching(tx, { id: share.id, programId: s.copyId, recipientId: share.recipientId }, "COACH_ENDED"),
     );
 
     expect(await ownScopeProgramIds(prisma, s.ids.ana)).toContain(s.copyId);
     expect(await coachScopeProgramIds(prisma, s.ids.owner, s.ids.ana)).toEqual([]);
     expect(await findTrainee(prisma, s.ids.owner, s.ids.ana)).toBeNull();
+  });
+});
+
+describe("a deleted trainee's copy stays in the former coach's view (009 FR-037)", () => {
+  async function deleted() {
+    const s = await scenario();
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: s.ids.ana }, data: { deletedAt: new Date() } });
+      await endCoachingForDeletedAccount(tx, s.ids.ana);
+    });
+    return s;
+  }
+
+  it("keeps the coach scope, the trainee and the coach role", async () => {
+    const s = await deleted();
+    expect(await coachScopeProgramIds(prisma, s.ids.owner, s.ids.ana)).toEqual([s.copyId]);
+    expect(await findTrainee(prisma, s.ids.owner, s.ids.ana)).toMatchObject({ deletedAt: expect.any(Date) });
+    expect(await isCoach(prisma, s.ids.owner)).toBe(true);
+    expect(await coachScopeProgramIds(prisma, s.ids.ben, s.ids.ana)).toEqual([]);
+  });
+
+  it("drops them once the account is no longer deleted", async () => {
+    const s = await deleted();
+    await prisma.user.update({ where: { id: s.ids.ana }, data: { deletedAt: null } });
+    expect(await findTrainee(prisma, s.ids.owner, s.ids.ana)).toBeNull();
+    expect(await isCoach(prisma, s.ids.owner)).toBe(false);
   });
 });

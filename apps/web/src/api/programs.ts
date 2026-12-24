@@ -3,8 +3,7 @@ import type {
   FeedbackChange,
   Program,
   ProgramContent,
-  ProgramListItem,
-} from "@pwr-bldr/shared";
+  ProgramListItem, Visibility } from "@pwr-bldr/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { applyFeedback } from "../lib/draftReducer";
 import { api } from "./client";
@@ -44,6 +43,8 @@ export function useSaveProgram(id: string) {
       baseVersion: number;
       version: number;
       feedbackChanges: string[];
+      /** Only when the owner changed it. */
+      visibility?: Visibility;
       program: Program;
     }) =>
       api<ProgramContent>("PUT", `/programs/${id}/content`, input),

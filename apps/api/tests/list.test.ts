@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { close, JSON_TYPE, reset, savedProgram, seedExercises, shareProgram, users } from "./helpers";
+import { endCoachingForDeletedAccount } from "../src/modules/coaching/service";
+import { close, JSON_TYPE, prisma, reset, savedProgram, seedExercises, shareProgram, users } from "./helpers";
 
 beforeEach(async () => {
   await reset();
@@ -63,5 +64,26 @@ describe("program list (FR-015, FR-016)", () => {
     await shareProgram(owner, program.id, "ben@example.com", "FULL").expect(201);
     await owner.delete(`/api/programs/${program.id}`).set(JSON_TYPE).expect(204);
     expect((await ben.get("/api/programs")).body).toEqual([]);
+  });
+
+  it("keeps a deleted trainee's copy in the former coach's list, read only (009 FR-037)", async () => {
+    const { owner } = await users();
+    const template = (await savedProgram(owner, "Template")).program;
+    const coached = await shareProgram(owner, template.id, "ana@example.com", "TRAINEE").expect(201);
+    const { id: userId } = await prisma.user.findUniqueOrThrow({ where: { email: "ana@example.com" } });
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: userId }, data: { deletedAt: new Date() } });
+      await endCoachingForDeletedAccount(tx, userId);
+    });
+
+    const list: Item[] = (await owner.get("/api/programs").expect(200)).body;
+    expect(list.find((item) => item.id === coached.body.coachedCopyId)).toMatchObject({
+      relation: "COACHED",
+      level: null,
+      readOnly: true,
+      trainee: "ana@example.com",
+      coach: "owner@example.com",
+    });
+    expect(list).toHaveLength(2);
   });
 });

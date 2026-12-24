@@ -4,6 +4,7 @@ import { useEffect, useMemo, useReducer, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { ApiError } from "../api/client";
+import { useDismissNotice, useEndCoaching } from "../api/coaching";
 import { useFeedback, useProgram, useSaveProgram } from "../api/programs";
 import { useCopyProgram } from "../api/shares";
 import { useCalcPreview } from "../api/useCalcPreview";
@@ -12,6 +13,9 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { CollapseContext } from "../components/collapse";
 import { FeedbackContext, type ViewFeedback } from "../components/feedback";
 import { Icon } from "../components/Icon";
+import { CoachingEndedNotice } from "../components/program/CoachingEndedNotice";
+import { CopyNotice } from "../components/program/CopyNotice";
+import { RateMenu } from "../components/program/RateMenu";
 import { ProgramHeader } from "../components/ProgramHeader";
 import { useCollapsed } from "../lib/useCollapsed";
 import type { PageEditing } from "../components/DayCard";
@@ -66,14 +70,18 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
   const [conflict, setConflict] = useState(false);
   const [target, setTarget] = useState<ExerciseRef | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [unpublishing, setUnpublishing] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const endCoaching = useEndCoaching(saved.id);
+  const dismissNotice = useDismissNotice(saved.id);
   const copy = useCopyProgram();
   const collapse = useCollapsed();
   const recordFeedback = useFeedback(saved.id);
   const navigate = useNavigate();
   useCalcPreview(draft, dispatch);
-  const { role, coach, trainee, traineeDeleted } = saved.access;
+  const { role, coach, trainee, traineeDeleted, coachingEnded } = saved.access;
   const canEdit = role === "OWNER" || role === "FULL";
-  const canCopy = role !== "TRAINEE";
+  const canCopy = saved.access.canCopy ?? role !== "TRAINEE";
   const viewFeedback = useMemo<ViewFeedback>(
     () => ({
       role,
@@ -103,6 +111,13 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
       onError: (error) => toast.error(friendlyMessage(error, "copy the program")),
     });
 
+  const confirmEnd = () => {
+    setEnding(false);
+    endCoaching.mutate(undefined, {
+      onError: (error) => toast.error(friendlyMessage(error, "end coaching")),
+    });
+  };
+
   const program = draft ?? saved;
   const { prefs } = useDisplayPreferences();
   const roundedRpe = useRoundedRpe(program, prefs.rounding, program.unitSystem);
@@ -127,6 +142,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
         baseVersion: draft.editVersion,
         version: draft.version,
         feedbackChanges: changedFeedback(saved, draft),
+        ...(role === "OWNER" && draft.visibility !== saved.visibility && { visibility: draft.visibility }),
         program: draft,
       },
       {
@@ -136,7 +152,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
         },
         onError: (error) => {
           if (error instanceof ApiError && error.status === 401) return setReauth(true);
-          if (error instanceof ApiError && error.status === 409) return setConflict(true);
+          if (error instanceof ApiError && error.code === "PROGRAM_CHANGED") return setConflict(true);
           if (error instanceof ApiError && error.status === 404) return void toast.error(NO_ACCESS);
           if (error instanceof ApiError) setRejected(serverErrors(error.fieldErrors));
           toast.error(friendlyMessage(error, "save the program"));
@@ -144,6 +160,13 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
       },
     );
   };
+
+  // Making a public program private takes it away from others, so it is confirmed first.
+  const onSave = () => {
+    if (saved.visibility === "PUBLIC" && draft?.visibility === "PRIVATE") setUnpublishing(true);
+    else submit();
+  };
+  const copies = saved.stats?.copies ?? 0;
 
   const editing: PageEditing | undefined = draft
     ? { errors, dispatch, onSetOneRepMax: setTarget }
@@ -154,8 +177,35 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
     <FeedbackContext.Provider value={draft ? null : viewFeedback}>
     <div className="flex flex-col gap-4 md:gap-6">
       {traineeDeleted && <TraineeDeletedNotice trainee={trainee ?? ""} what="this copy of their program" />}
+      {/* A notice belongs to the header: 12 px below it (design "states", node 16391). */}
+      <div className="flex flex-col gap-3">
       <ProgramHeader
-        mode={draft ? "editing" : role === "TRAINEE" ? "trainee" : canEdit ? "viewer-editor" : "view-copy"}
+        mode={
+          draft
+            ? "editing"
+            : role === "TRAINEE"
+              ? "trainee"
+              : canEdit
+                ? "viewer-editor"
+                : role === "FORMER_COACH"
+                  ? "read"
+                  : "view-copy"
+        }
+        visibility={program.visibility ?? "PRIVATE"}
+        onVisibilityChange={
+          role === "OWNER" ? (visibility) => dispatch({ type: "setVisibility", visibility }) : undefined
+        }
+        coached={!!trainee}
+        stats={saved.stats}
+        rate={
+          role !== "OWNER" && role !== "TRAINEE" && role !== "FORMER_COACH" && saved.visibility === "PUBLIC" ? (
+            <RateMenu programId={saved.id} rating={saved.stats?.myRating ?? null} />
+          ) : undefined
+        }
+        tags={program.tags ?? []}
+        onTagsChange={(tags) => dispatch({ type: "setTags", tags })}
+        description={program.description ?? ""}
+        onDescriptionChange={(description) => dispatch({ type: "setDescription", description })}
         name={draft ? draft.name : program.name}
         nameError={errors.name}
         onRename={(name) => dispatch({ type: "rename", name })}
@@ -170,13 +220,19 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
           dispatch({ type: "setLabeling", labeling });
         }}
         onDiscard={() => (dirty ? setDiscarding(true) : stopEditing())}
-        onSave={submit}
+        onSave={onSave}
         saveDisabled={errorCount > 0 || save.isPending}
         onShare={role === "OWNER" ? () => setSharing(true) : undefined}
         onCopy={canCopy ? copyToMine : undefined}
         copyDisabled={copy.isPending}
         onEdit={() => dispatch({ type: "start", program: saved })}
+        onEndCoaching={() => setEnding(true)}
       />
+      {coachingEnded && (
+        <CoachingEndedNotice coach={coachingEnded.coach} onDismiss={() => dismissNotice.mutate()} />
+      )}
+      {!canCopy && <CopyNotice role={role} />}
+      </div>
       {errorCount > 0 && (
         <p role="status" className="text-body text-danger">
           Fix the highlighted fields before saving.
@@ -226,6 +282,33 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
         confirmLabel="Discard changes"
         onCancel={() => setDiscarding(false)}
         onConfirm={stopEditing}
+      />
+      <ConfirmDialog
+        open={unpublishing}
+        title={`Make ${program.name} private?`}
+        description={[
+          "People you have not shared it with lose access. Nobody else can rate or copy it.",
+          ...(copies === 1 ? ["The 1 copy already made stays with its owner."] : []),
+          ...(copies > 1 ? [`The ${copies.toLocaleString("en-US")} copies already made stay with their owners.`] : []),
+          "Ratings return if you make it public again.",
+        ].join(" ")}
+        variant="primary"
+        icon={<Icon.Lock />}
+        confirmLabel="Make private"
+        onCancel={() => setUnpublishing(false)}
+        onConfirm={() => {
+          setUnpublishing(false);
+          submit();
+        }}
+      />
+      <ConfirmDialog
+        open={ending}
+        title="End coaching?"
+        description={`This program becomes yours and ${coach} loses access to it. You will be able to edit, copy and share it.`}
+        narrow
+        confirmLabel="End coaching"
+        onCancel={() => setEnding(false)}
+        onConfirm={confirmEnd}
       />
       <ConfirmDialog
         open={conflict}

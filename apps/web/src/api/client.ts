@@ -1,10 +1,11 @@
+import type { ErrorCode } from "@pwr-bldr/shared";
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly serverMessage?: string,
     readonly fieldErrors?: Record<string, string[]>,
-    /** See contracts/api.md of feature 008. */
-    readonly code?: string,
+    /** See contracts/api.md of 008 and 009 research R6. */
+    readonly code?: ErrorCode,
     /** Seconds, with status 429. */
     readonly retryAfter?: number,
   ) {

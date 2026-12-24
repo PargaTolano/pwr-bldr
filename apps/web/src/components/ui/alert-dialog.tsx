@@ -29,10 +29,16 @@ function AlertDialogContent({
   )
 }
 
-function AlertDialogHeader({ className, children, ...props }: React.ComponentProps<"div">) {
+function AlertDialogHeader({
+  className,
+  children,
+  close,
+  ...props
+}: React.ComponentProps<"div"> & { close?: React.ReactNode }) {
   return (
     <div data-slot="dialog-header" className={cn(dialogShell.header, className)} {...props}>
       <div className={dialogShell.titles}>{children}</div>
+      {close}
     </div>
   )
 }

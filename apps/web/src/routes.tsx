@@ -3,6 +3,7 @@ import { AuthPopup } from "./routes/AuthPopup";
 import { CheckEmail } from "./routes/CheckEmail";
 import { ConfirmEmail } from "./routes/ConfirmEmail";
 import { ForgotPassword } from "./routes/ForgotPassword";
+import { Hub } from "./routes/Hub";
 import { Login } from "./routes/Login";
 import { ProgramDetail } from "./routes/ProgramDetail";
 import { ProfileSettings } from "./routes/ProfileSettings";
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: "/programs", element: <ProgramList /> },
       { path: "/programs/:id", element: <ProgramDetail /> },
+      { path: "/hub", element: <Hub /> },
       { path: "/progress", element: <Progress /> },
       { path: "/trainees", element: <TraineeList /> },
       { path: "/trainees/:traineeId", element: <TraineeProgress /> },

@@ -5,8 +5,11 @@ import { applyCalculations } from "../../lib/calc/applyCalculations";
 import { computeRow } from "../../lib/calc/computeRow";
 import { type ColumnRef, calculateProgress, loadPerformedSets, metricsFor } from "../../lib/calc/progress";
 import { round4 } from "../../lib/calc/round";
-import { ownScopeProgramIds } from "../../lib/access/progressScope";
+import { formerCoachLink, ownScopeProgramIds } from "../../lib/access/progressScope";
 import { canonicalJson } from "../../lib/hash/canonicalJson";
+import { planHash } from "../../lib/hash/planHash";
+import { toPlan } from "../../lib/access/planView";
+import { programStats } from "../hub/service";
 import {
   exerciseImageDir,
   type Image,
@@ -15,8 +18,8 @@ import {
   saveExerciseImages,
 } from "../../lib/uploads/images";
 import {
-  CAN_COPY,
   CAN_EDIT,
+  canCopy,
   CAN_FEEDBACK,
   getProgramAccess,
   type ProgramAccessInfo,
@@ -39,12 +42,15 @@ import {
   feedbackFields,
   feedbackKey,
   performedError,
+  tagKey,
+  type Visibility,
   type ExerciseSummary,
   type ExerciseOption,
   type ProgressQuery,
   type ProgressResponse,
   type Program,
   type ProgramContent,
+  type ProgramStats,
   type ProgramListItem,
   type SaveProgramInput,
   weightIssues,
@@ -64,7 +70,16 @@ const visibleTo = (userId: string) => ({ OR: [{ createdById: null }, { createdBy
 /** Programs a user can open: owned, or reached through an active share. */
 const openableBy = (userId: string): Prisma.ProgramWhereInput => ({
   deletedAt: null,
-  OR: [{ ownerId: userId }, { shares: { some: { recipientId: userId, revokedAt: null } } }],
+  OR: [
+    { ownerId: userId },
+    { shares: { some: { recipientId: userId, revokedAt: null } } },
+    { shares: { some: formerCoachLink(userId) } },
+  ],
+});
+/** For exercise details and images only: a public program's custom exercises may be opened too. */
+const readableBy = (userId: string): Prisma.ProgramWhereInput => ({
+  deletedAt: null,
+  OR: [{ visibility: "PUBLIC" }, openableBy(userId)],
 });
 const usedIn = (program: Prisma.ProgramWhereInput): Prisma.ExerciseWhereInput[] => [
   { blockExercises: { some: { block: { day: { week: { program } } } } } },
@@ -76,7 +91,7 @@ const setsOf = (programId: string): Prisma.ExerciseSetWhereInput => ({
 
 export async function listPrograms(userId: string): Promise<ProgramListItem[]> {
   const activeTrainee = { where: { revokedAt: null, level: "TRAINEE" as const } };
-  const [owned, shared] = await Promise.all([
+  const [owned, shared, kept] = await Promise.all([
     prisma.program.findMany({
       where: { ownerId: userId, deletedAt: null },
       include: {
@@ -91,6 +106,15 @@ export async function listPrograms(userId: string): Promise<ProgramListItem[]> {
         program: { include: { owner: { select: { email: true } } } },
       },
     }),
+    // Copies of trainees whose account is deleted stay with their former coach (R-13).
+    prisma.programShare.findMany({
+      where: { ...formerCoachLink(userId), program: { deletedAt: null } },
+      include: {
+        recipient: { select: { email: true } },
+        sharedBy: { select: { email: true } },
+        program: true,
+      },
+    }),
   ]);
   const items: ProgramListItem[] = [
     ...owned.map((p): ProgramListItem => {
@@ -99,6 +123,7 @@ export async function listPrograms(userId: string): Promise<ProgramListItem[]> {
         id: p.id,
         name: p.name,
         unitSystem: p.unitSystem,
+        visibility: p.visibility,
         relation: coaching ? "COACHED" : "OWNED",
         level: null,
         trainee: coaching?.recipient.email ?? null,
@@ -111,11 +136,26 @@ export async function listPrograms(userId: string): Promise<ProgramListItem[]> {
         id: share.program.id,
         name: share.program.name,
         unitSystem: share.program.unitSystem,
+        visibility: share.program.visibility,
         relation: "SHARED",
         level: share.level,
         trainee: share.level === "TRAINEE" ? share.recipient.email : null,
         coach: share.level === "TRAINEE" ? share.program.owner.email : null,
         updatedAt: share.program.updatedAt.toISOString(),
+      }),
+    ),
+    ...kept.map(
+      (link): ProgramListItem => ({
+        id: link.program.id,
+        name: link.program.name,
+        unitSystem: link.program.unitSystem,
+        visibility: link.program.visibility,
+        relation: "COACHED",
+        level: null,
+        trainee: link.recipient.email,
+        coach: link.sharedBy.email,
+        readOnly: true,
+        updatedAt: link.program.updatedAt.toISOString(),
       }),
     ),
   ];
@@ -128,6 +168,7 @@ export async function loadContent(tx: Tx, where: Prisma.ProgramWhereInput): Prom
   const program = await tx.program.findFirst({
     where,
     include: {
+      tags: byPosition,
       oneRepMaxes: {
         include: { exercise: { select: { name: true } } },
         orderBy: { exerciseId: "asc" },
@@ -165,10 +206,13 @@ export async function loadContent(tx: Tx, where: Prisma.ProgramWhereInput): Prom
     name: program.name,
     unitSystem: program.unitSystem,
     dayLabeling: program.dayLabeling,
+    visibility: program.visibility,
+    description: program.description,
+    tags: program.tags.map((tag) => tag.name),
     oneRepMaxes: program.oneRepMaxes.map((orm) => ({
       exerciseId: orm.exerciseId,
       exerciseName: orm.exercise.name,
-      value: orm.value.toNumber(),
+      value: orm.value?.toNumber() ?? null,
       sourceWeight: orm.sourceWeight?.toNumber() ?? null,
       sourceReps: orm.sourceReps,
     })),
@@ -209,9 +253,16 @@ export async function loadContent(tx: Tx, where: Prisma.ProgramWhereInput): Prom
   };
 }
 
-/** The content fields recorded in history: no display names, ids of the program or timestamps. */
-export function toSnapshot(content: Program) {
+/**
+ * The content fields recorded in history: no display names, ids of the program or timestamps.
+ * Visibility, description and tags appear only when not default, so that the upgrade to them records
+ * nothing (009 research R7).
+ */
+export function toSnapshot(content: Program & { visibility?: Visibility }) {
   return {
+    ...(content.visibility === "PUBLIC" && { visibility: content.visibility }),
+    ...(content.description && { description: content.description }),
+    ...(content.tags?.length && { tags: content.tags }),
     name: content.name,
     unitSystem: content.unitSystem,
     dayLabeling: content.dayLabeling,
@@ -245,24 +296,37 @@ export function toSnapshot(content: Program) {
 export async function getProgram(userId: string, id: string): Promise<ProgramContent> {
   const access = await getProgramAccess(prisma, userId, id);
   const content = await loadContent(prisma, { id });
-  return { ...content, access: toAccess(access) };
+  return {
+    // A visitor receives the plan only (009 research R2).
+    ...(access.role === "VISITOR" ? toPlan(content) : content),
+    stats: await programStats(prisma, userId, access),
+    access: toAccess(access),
+  };
 }
 
-const toAccess = ({ role, coach, trainee, traineeDeleted }: ProgramAccessInfo) => ({
-  role,
-  coach,
-  trainee,
-  ...(traineeDeleted && { traineeDeleted }),
-});
+const toAccess = (access: ProgramAccessInfo) => {
+  const { role, coach, trainee, traineeDeleted, endedCoach } = access;
+  // Who coaches whom is not part of a public program.
+  const visitor = role === "VISITOR";
+  return {
+    role,
+    coach: visitor ? null : coach,
+    trainee: visitor ? null : trainee,
+    ...(traineeDeleted && { traineeDeleted }),
+    ...(endedCoach && { coachingEnded: { coach: `@${endedCoach}` } }),
+    canCopy: canCopy(access),
+  };
+};
 
-const ownerAccess = { role: "OWNER" as const, coach: null, trainee: null };
+const ownerAccess = { role: "OWNER" as const, coach: null, trainee: null, canCopy: true };
 
 export function createProgram(userId: string, input: CreateProgramInput): Promise<ProgramContent> {
   return prisma.$transaction(async (tx) => {
     const { id } = await tx.program.create({ data: { ...input, ownerId: userId } });
     const content = await loadContent(tx, { id });
     await appendHistory(tx, id, userId, toSnapshot(content));
-    return { ...content, access: ownerAccess };
+    const stats: ProgramStats = { average: null, ratings: 0, copies: 0, myRating: null };
+    return { ...content, stats, access: ownerAccess };
   });
 }
 
@@ -379,6 +443,13 @@ async function writeTree(
   );
   const now = new Date();
   await tx.week.deleteMany({ where: { programId } });
+  // Missing means unchanged.
+  if (program.tags) {
+    await tx.programTag.deleteMany({ where: { programId } });
+    await tx.programTag.createMany({
+      data: program.tags.map((name, position) => ({ programId, key: tagKey(name), name, position })),
+    });
+  }
   await tx.programOneRepMax.deleteMany({ where: { programId } });
 
   const weeks: Prisma.WeekCreateManyInput[] = [];
@@ -594,9 +665,12 @@ export async function saveContent(
         await lockProgram(tx, id);
         const access = await getProgramAccess(tx, userId, id);
         requireRole(access, CAN_EDIT);
+        if (input.visibility !== undefined && access.role !== "OWNER") {
+          throw forbidden("Only the owner can change the visibility of a program.");
+        }
         const current = await tx.program.findUniqueOrThrow({ where: { id } });
         if (current.editVersion !== input.baseVersion) {
-          throw conflict("This program changed since you started editing. Reload to continue.");
+          throw conflict("This program changed since you started editing. Reload to continue.", "PROGRAM_CHANGED");
         }
         if (current.unitSystem !== input.program.unitSystem) {
           throw badRequest("The unit system of a program cannot be changed.");
@@ -608,7 +682,7 @@ export async function saveContent(
             ...input.program,
             oneRepMaxes: input.program.oneRepMaxes.map((orm) => ({
               ...orm,
-              value: round4(orm.value),
+              value: orm.value === null ? null : round4(orm.value),
             })),
           }),
         );
@@ -628,7 +702,20 @@ export async function saveContent(
         await writeTree(tx, id, merged, meta);
         await tx.program.update({
           where: { id },
-          data: { name: program.name, dayLabeling: program.dayLabeling },
+          data: { name: program.name, dayLabeling: program.dayLabeling, description: program.description },
+        });
+        const visibility = input.visibility ?? current.visibility;
+        if (visibility === "PUBLIC" && access.trainee !== null) {
+          throw conflict("End coaching before making this program public.", "COACHING_ACTIVE");
+        }
+        // The hash is set with the visibility, so the database refuses a second identical one.
+        await tx.program.update({
+          where: { id },
+          data: {
+            visibility,
+            planHash:
+              visibility === "PUBLIC" ? planHash(await loadContent(tx, { id }), access.program.ownerId) : null,
+          },
         });
         let content = await bumpAndRecord(tx, id, access.program.ownerId, { edit: true, touch: true });
         if (restore.size > 0) {
@@ -656,12 +743,17 @@ export async function saveContent(
           }
           content = await bumpAndRecord(tx, id, access.program.ownerId, { edit: false, touch: true });
         }
-        return { ...content, access: toAccess(access) };
+        const after = { ...access, program: { ...access.program, visibility } };
+        return { ...content, stats: await programStats(tx, userId, after), access: toAccess(after) };
       },
       { timeout: 20_000 },
     );
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      // The partial index over (ownerId, planHash): the same program is already published.
+      if (JSON.stringify(error.meta ?? {}).match(/planHash|Program_published_plan_key/)) {
+        throw conflict("You already published this exact program.", "ALREADY_PUBLISHED");
+      }
       throw badRequest("The program contains duplicate identifiers. Reload and try again.");
     }
     throw error;
@@ -768,21 +860,32 @@ export async function writeFeedback(
 }
 
 /**
+ * Who a copy is for (009 research R4). "own": the owner's duplicate, 1RMs kept. "other": another
+ * user's copy of a public program, the plan only, which counts towards the source's copies.
+ * "coaching": the coached copy a trainee share makes.
+ */
+export type CopyMode = "own" | "other" | "coaching";
+
+/**
  * Makes an independent copy for a new owner (research R7): new ids everywhere, feedback reset,
- * feedbackable flags and 1RMs kept. The copy starts its own history.
+ * feedbackable flags, description and tags kept. The copy is private and starts its own history.
  */
 export async function copyProgram(
   tx: Tx,
   sourceId: string,
   newOwnerId: string,
+  mode: CopyMode,
   nameFor: (sourceName: string) => string = (sourceName) => sourceName,
 ): Promise<string> {
-  const source = await loadContent(tx, { id: sourceId });
+  const stored = await loadContent(tx, { id: sourceId });
+  const source = mode === "other" ? toPlan(stored) : stored;
   const copy: Program = {
     name: nameFor(source.name),
     unitSystem: source.unitSystem,
     dayLabeling: source.dayLabeling,
     oneRepMaxes: source.oneRepMaxes,
+    description: source.description,
+    tags: source.tags,
     weeks: source.weeks.map((week) => ({
       id: randomUUID(),
       days: week.days.map((day) => ({
@@ -827,10 +930,12 @@ export async function copyProgram(
       name: copy.name,
       unitSystem: copy.unitSystem,
       dayLabeling: copy.dayLabeling,
+      description: copy.description,
       copiedFromId: sourceId,
+      copiedByOther: mode === "other",
     },
   });
-  await writeTree(tx, id, copy);
+  await writeTree(tx, id, mode === "other" ? applyCalculations(copy) : copy);
   await appendHistory(tx, id, newOwnerId, toSnapshot(await loadContent(tx, { id })));
   return id;
 }
@@ -839,8 +944,10 @@ export async function copyProgram(
 export function copyToMyPrograms(userId: string, programId: string): Promise<{ id: string }> {
   return prisma.$transaction(
     async (tx) => {
-      requireRole(await getProgramAccess(tx, userId, programId), CAN_COPY);
-      return { id: await copyProgram(tx, programId, userId, copyName) };
+      const access = await getProgramAccess(tx, userId, programId);
+      if (!canCopy(access)) throw forbidden("Copying is off for this program.");
+      const mode = access.role === "OWNER" ? "own" : "other";
+      return { id: await copyProgram(tx, programId, userId, mode, copyName) };
     },
     { timeout: 20_000 },
   );
@@ -889,7 +996,7 @@ const imageUrl = (base: string, path: string) =>
 
 /** Seeded, own, or used in a program the user can open (FR-011). Search stays seeded plus own. */
 const viewableBy = (userId: string): Prisma.ExerciseWhereInput => ({
-  OR: [...visibleTo(userId).OR, ...usedIn(openableBy(userId))],
+  OR: [...visibleTo(userId).OR, ...usedIn(readableBy(userId))],
 });
 
 export async function getExercise(userId: string, id: string): Promise<ExerciseDetail> {

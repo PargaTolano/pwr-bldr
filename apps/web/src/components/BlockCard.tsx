@@ -78,11 +78,11 @@ export function BlockCard({ block, unitSystem, editing, sort }: Props) {
                   onClick={() => editing.dispatch({ type: "duplicateBlock", ...editing.at })}
                 >
                   <Icon.Copy />
-                  <span className="max-md:sr-only">Duplicate</span>
+                  <span className="max-lg:sr-only">Duplicate</span>
                 </Button>
                 <Button variant="danger" aria-label={`Delete block ${block.title}`} onClick={() => setDeleting(true)}>
                   <Icon.Trash />
-                  <span className="max-md:sr-only">Delete</span>
+                  <span className="max-lg:sr-only">Delete</span>
                 </Button>
               </>
             )}

@@ -37,11 +37,10 @@ Factors and recovery codes live only in Auth and are read from it.
 **First handle**: the email before the last "@". If taken ignoring case, add the lowest free number
 from 2. In the migration, oldest `createdAt` first, then `id`.
 
-## Program (changed)
+## Program (unchanged by `0007`)
 
-| Field | Type | Notes |
-|---|---|---|
-| `readOnlyCoachId` | uuid, null, FK User, indexed | The coach who keeps read only access after the trainee deleted their account |
+A coach's read only access after a trainee deletes their account comes from feature 009: the share
+ends with `TRAINEE_DELETED`, and `FORMER_COACH` is derived from it.
 
 ## TwoFactorRemoval (new)
 
@@ -76,17 +75,17 @@ ignored. Deleting the account cancels it.
 
 **Coached copy when an account is deleted**
 
-| Who deletes | Owner after | Active trainee share | `readOnlyCoachId` | History |
+| Who deletes | Owner after | Active trainee share | End reason (009) | History |
 |---|---|---|---|---|
-| Coach | trainee | revoked | null | one transfer entry (R-08) |
-| Trainee | trainee (deleted) | revoked | the coach | one transfer entry (R-08) |
+| Coach | trainee | revoked | `COACH_DELETED` | one transfer entry (R-08) |
+| Trainee | trainee (deleted) | revoked | `TRAINEE_DELETED` | one transfer entry (R-08) |
 
 Other shares are not changed (FR-085).
 
 ## Program roles
 
-`ProgramRole` gains `FORMER_COACH`: may view, may not edit, give feedback, copy or share. It applies
-when `readOnlyCoachId` is the caller and the owner is deleted.
+`ProgramRole` has `FORMER_COACH` (from 009): may view, may not edit, give feedback, copy or share. It applies
+when the caller coached the copy and that coaching ended because the trainee deleted their account.
 
 | Role | View | Edit | Feedback | Copy | Share |
 |---|---|---|---|---|---|

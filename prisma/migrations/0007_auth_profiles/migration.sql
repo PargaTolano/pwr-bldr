@@ -51,11 +51,6 @@ CREATE UNIQUE INDEX "User_handle_lower_key" ON "User" (lower("handle"));
 CREATE UNIQUE INDEX "User_phone_key" ON "User" ("phone");
 CREATE UNIQUE INDEX "User_googleSub_key" ON "User" ("googleSub");
 
-ALTER TABLE "Program" ADD COLUMN "readOnlyCoachId" UUID;
-CREATE INDEX "Program_readOnlyCoachId_idx" ON "Program" ("readOnlyCoachId");
-ALTER TABLE "Program" ADD CONSTRAINT "Program_readOnlyCoachId_fkey"
-  FOREIGN KEY ("readOnlyCoachId") REFERENCES "User" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
 CREATE TABLE "TwoFactorRemoval" (
   "id" UUID NOT NULL,
   "userId" UUID NOT NULL,

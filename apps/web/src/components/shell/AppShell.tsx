@@ -12,6 +12,7 @@ import { type RailProps, Sidenav } from "./Sidenav";
 import { cn } from "../../lib/cn";
 
 const SECTIONS: [string, string][] = [
+  ["/hub", "Hub"],
   ["/progress", "Progress"],
   ["/trainees", "Trainees"],
   ["/programs", "Programs"],

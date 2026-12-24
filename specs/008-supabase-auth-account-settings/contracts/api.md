@@ -127,9 +127,7 @@ Method = { id, name, createdAt }
 ## Changed routes
 
 - `GET /coaching/trainees*`: `handle` is the stored one and `pictureUrl` is added. Deleted trainees
-  whose copy names the caller in `readOnlyCoachId` are included.
-- `GET /programs`, `GET /programs/:id`: such copies are listed as coached, with role `FORMER_COACH` and
-  `traineeDeleted: true`. Every write and copy answers 403.
+  who ended coaching are included, and their copies answer as `FORMER_COACH` (feature 009).
 - `POST /auth/register` no longer signs the user in.
 
 ## Alerts (FR-082, FR-083)

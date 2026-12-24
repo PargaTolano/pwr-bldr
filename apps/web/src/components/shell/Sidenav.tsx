@@ -49,7 +49,7 @@ export function Rail({
 }
 
 /**
- * The app's rail: Programs, Progress and (for coaches only) Trainees with 4 px between links, and the
+ * The app's rail: Programs, Hub, Progress and (for coaches only) Trainees with 4 px between links, and the
  * session bar pinned to the bottom. No workspace switcher (FR-056).
  */
 export function Sidenav(props: RailProps) {
@@ -59,6 +59,9 @@ export function Sidenav(props: RailProps) {
       <div data-slot="nav-links" className="flex flex-col gap-1">
         <NavItem to="/programs" icon={<Icon.Programs />}>
           Programs
+        </NavItem>
+        <NavItem to="/hub" icon={<Icon.Globe />}>
+          Hub
         </NavItem>
         <NavItem to="/progress" icon={<Icon.Progress />}>
           Progress

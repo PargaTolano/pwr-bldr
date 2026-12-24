@@ -25,7 +25,7 @@ type Role = "OWNER" | "FULL" | "VIEW_COPY" | "TRAINEE" | "NONE";
 const table: Record<string, Record<Role, number>> = {
   view: { OWNER: 200, FULL: 200, VIEW_COPY: 200, TRAINEE: 200, NONE: 404 },
   save: { OWNER: 200, FULL: 200, VIEW_COPY: 403, TRAINEE: 403, NONE: 404 },
-  copy: { OWNER: 201, FULL: 201, VIEW_COPY: 201, TRAINEE: 403, NONE: 404 },
+  copy: { OWNER: 201, FULL: 403, VIEW_COPY: 403, TRAINEE: 403, NONE: 404 },
   listShares: { OWNER: 200, FULL: 403, VIEW_COPY: 403, TRAINEE: 403, NONE: 404 },
   share: { OWNER: 201, FULL: 403, VIEW_COPY: 403, TRAINEE: 403, NONE: 404 },
   history: { OWNER: 200, FULL: 403, VIEW_COPY: 403, TRAINEE: 403, NONE: 404 },

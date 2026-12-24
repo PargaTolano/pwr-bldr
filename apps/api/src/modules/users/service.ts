@@ -919,3 +919,8 @@ export async function moveUsers(): Promise<MoveResult> {
   }
   return result;
 }
+
+/** How a user is shown to others (009 research R12). */
+export function publicHandle(user: { handle: string }): string {
+  return `@${user.handle}`;
+}

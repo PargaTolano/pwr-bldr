@@ -10,6 +10,7 @@ import {
   loggedIn,
   PLANK,
   prisma,
+  publish,
   reset,
   save,
   savedProgram,
@@ -366,3 +367,48 @@ describe("metric columns (004 US1)", () => {
 function withBlockOf(program: ProgramContent, block: ProgramContent["weeks"][number]["days"][number]["blocks"][number]): ProgramContent {
   return { ...program, weeks: [{ days: [{ type: "TRAINING", blocks: [block] }, { type: "REST", blocks: [] }] }] };
 }
+
+describe("a copy with empty 1RMs (009 FR-028, FR-030)", () => {
+  beforeEach(seedExercises);
+
+  /** ben's copy of a public program whose first set has a percentage and a computed weight. */
+  async function copied() {
+    const { owner, ben, ana } = await users();
+    const { program, ids } = await savedProgram(owner);
+    program.weeks[0]!.days[0]!.blocks[0]!.exercises[0]!.sets[0]!.values = {
+      [ids.reps]: { value: 5 },
+      [ids.pct]: { value: 75, source: "manual" },
+    };
+    await save(owner, { ...program, oneRepMaxes: [{ exerciseId: SQUAT, value: 200 }] }).expect(200);
+    await publish(owner, program.id);
+    const res = await ben.post(`/api/programs/${program.id}/copy`).set("Content-Type", "application/json").expect(201);
+    const copy = await getProgram(ben, res.body.id);
+    const weightOf = (p: ProgramContent) => {
+      const block = p.weeks[0]!.days[0]!.blocks[0]!;
+      return block.exercises[0]!.sets[0]!.values[block.columns.find((c) => c.type === "WEIGHT")!.clientId]!;
+    };
+    return { ben, ana, copy, weightOf };
+  }
+
+  it("can be renamed and saved, and a 1RM calculates the weights", async () => {
+    const { ben, copy, weightOf } = await copied();
+    const renamed = (await save(ben, { ...copy, name: "Mine" }).expect(200)).body as ProgramContent;
+    expect(weightOf(renamed).value).toBeNull();
+    expect(renamed.oneRepMaxes).toMatchObject([{ value: null }]);
+
+    const filled = (await save(ben, { ...renamed, oneRepMaxes: [{ exerciseId: SQUAT, value: 100 }] }).expect(200)).body;
+    expect(weightOf(filled).value).toBe(75);
+  });
+
+  it("can be copied again and shared as trainee by its owner", async () => {
+    const { ben, copy } = await copied();
+    await ben.post(`/api/programs/${copy.id}/copy`).set("Content-Type", "application/json").expect(201);
+    await shareProgram(ben, copy.id, "ana@example.com", "TRAINEE").expect(201);
+  });
+
+  it("requires weights again once the lift is removed", async () => {
+    const { ben, copy } = await copied();
+    const res = await save(ben, { ...copy, oneRepMaxes: [] }).expect(400);
+    expect(Object.keys(res.body.fieldErrors)[0]).toMatch(/sets\.0\.values/);
+  });
+});
