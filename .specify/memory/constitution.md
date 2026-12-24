@@ -1,28 +1,3 @@
-<!--
-Sync Impact Report
-- Version change: 1.3.0 → 1.4.0 (MINOR: materially changed Design System guidance; no domain
-  rule or principle is removed or redefined)
-- Modified principles: none
-- Added principles: none
-- Added sections: none
-- Modified sections:
-  - Design System › Components: added Nav item, Sidenav, Session bar and Mobile top bar; "top
-    bar" removed from "Others, as drawn"
-  - Design System › Layout: the desktop top bar is replaced by the sidenav rail; desktop content
-    sits beside the rail (216 px rail, 24 px side padding, 1176 px content at 1440 px); mobile
-    uses the new top bar with a menu button that opens the sidenav as a drawer
-- Removed sections: none
-- Source: pwr-bldr-ux.figcraft (components Sidenav, Nav item, Mobile top bar; frames Sidenav —
-  states, Nav drawer · Mobile, Program list, Program editor, Trainee Dashboard, Trainee list),
-  inspected 2026-12-20
-- Not adopted: the workspace switcher drawn in the Sidenav component. No spec describes it, so
-  Principle VI forbids building it; the links take its place
-- Now superseded where they differ: the top bar and Log out statements of specs/001–006
-- Follow-up (not edited by this command):
-  - specs/006-restyle-design-system still describes the top bar; feature 007 replaces it
-  - Root CONSTITUTION.md does not carry 1.2.0, 1.3.0 or this amendment
-- Deferred TODOs: none as placeholders; open design conflicts are listed under Pending revisits
--->
 # pwr-bldr Constitution
 
 pwr-bldr is a web application that lets coaches and people training in general share programs
@@ -90,7 +65,7 @@ These rules are immutable. The AI agent MUST follow them strictly.
 | R-11 | Programs must carry their own unit system (imperial or metric). Values must be converted correctly before being passed to library formulas. | Service layer (`apps/api/src/lib/calc`) | yes |
 | R-12 | Aggregated data must never be sold, shared or exposed outside the system until a legally reviewed rule is added to this constitution. | API and worker (no export or transfer path) | no |
 | R-13 | While a trainee's account is logically deleted, their coach must still see the copy the trainee owns, and the UI must show a persistent notice bar at the top of the screen saying so. | Service layer and UI guard | yes |
-| R-14 | An account email must be unique across all accounts, logically deleted ones included. Registration with an email that already exists must be rejected. This rule must be revisited when the authentication system is extended. | Service layer and DB unique constraint | yes |
+| R-14 | An account email must be unique across all accounts, logically deleted ones included. Registration with an email that already exists must be rejected, whether it is made with email and password or by creating an account through Google sign-in. Changing an account's email to one that belongs to any other account must be rejected in the same way. | Service layer and DB unique constraint | yes |
 | R-15 | Multiple coach-trainee links are permitted. Every link must reference the program it concerns. | DB (required program reference) | yes |
 | R-16 | Sharing a program again to the same user must be allowed, and the newest permission level must replace the previous one. | Service layer | yes |
 | R-17 | A user must never publish to the hub a program identical to one they already published. Identity is decided by a content hash computed from the content fields and the owner only, never from history. The user must be notified that this exact program was already published by them. | Service layer (`apps/api/src/lib/hash`) | yes |
@@ -114,7 +89,12 @@ These rules are immutable. The AI agent MUST follow them strictly.
   Jobs aggregate exercise trends.
 - **Language:** TypeScript for all code, in strict mode. Zod validates all external input.
 - **Monorepo tooling:** pnpm workspaces. No build orchestrator is used.
-- **Authentication:** Email and password.
+- **Authentication:** Supabase Auth, used only for authentication. Email and password MUST be
+  enabled by default and MUST work without any external account or configuration. Google sign-in
+  is the only other sign-in method; it needs external credentials, so the system MUST keep
+  working when they are not configured. For development testing, Supabase Auth MUST run inside the
+  Docker Compose setup (R-01). Programs, permissions, profiles and files MUST NOT be moved to
+  Supabase; they stay in the API, its database and `/uploads`.
 - **File storage:** Local files only, in the `/uploads` directory of the server. The directory and
   its persistence MUST be provided by the Docker Compose setup (R-01). Cloud storage and other
   external storage services MUST NOT be used.
@@ -372,10 +352,10 @@ On UI and UX, Principle VI and the Design System prevail over every other projec
 - **Compliance review:** Every plan, task list and code review MUST verify compliance with the
   domain rules. Rules marked testable MUST be covered by tests; R-12 is verified by review. UI
   changes MUST also be checked against the design frames at 1440 and 390 px.
-- **Pending revisits:** R-12 awaits a legally reviewed rule; R-14 MUST be revisited when the
-  authentication system is extended. Two drawn colour pairs miss WCAG AA (danger text on
-  danger-subtle, about 3.7:1; border against surfaces, about 1.5:1) and MUST be revisited in the
-  design file. Its guidelines note also names other warning and info colours (`#D97706`,
-  `#0284C7`) than its variables; the variables apply until the note is corrected.
+- **Pending revisits:** R-12 awaits a legally reviewed rule. Two drawn colour pairs miss
+  WCAG AA (danger text on danger-subtle, about 3.7:1; border against surfaces, about 1.5:1) and
+  MUST be revisited in the design file. Its guidelines note also names other warning and info
+  colours (`#D97706`, `#0284C7`) than its variables; the variables apply until the note is
+  corrected.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-20
+**Version**: 1.5.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-24
