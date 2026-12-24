@@ -160,6 +160,15 @@ describe("ending coaching from either side (009 FR-031 to FR-036)", () => {
     expect((await linkOf(shareId)).endReason).toBe("COACH_ENDED");
   });
 
+  it("keeps coaching when the coached copy is shared with its trainee again (FR-037a)", async () => {
+    const { owner, ana, copyId, shareId } = await coached();
+    const again = await shareProgram(owner, copyId, "ana@example.com", "TRAINEE").expect(201);
+    expect(again.body.coachedCopyId).not.toBe(copyId);
+    expect((await linkOf(shareId)).revokedAt).toBeNull();
+    expect((await getProgram(ana, copyId)).access.role).toBe("TRAINEE");
+    expect((await getProgram(ana, again.body.coachedCopyId)).access.role).toBe("TRAINEE");
+  });
+
   it("answers 409 the second time, to either person", async () => {
     const { owner, ana, copyId, shareId } = await coached();
     await end(ana, copyId).expect(200);

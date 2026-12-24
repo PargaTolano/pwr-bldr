@@ -445,6 +445,9 @@ profiles and trainee sharing.
   coach MUST lose access to the copy.
 - **FR-037**: When it ends because the trainee's account was deleted, that coach MUST keep read only
   access without copying, with the existing deleted-trainee notice (R-13).
+- **FR-037a**: Sharing a coached copy again with its own trainee at trainee level MUST create a
+  further coached copy (003 FR-004) and MUST leave the earlier coaching link active. A share MUST NOT
+  end coaching without the trainee becoming owner (R-09).
 
 **Hub**
 

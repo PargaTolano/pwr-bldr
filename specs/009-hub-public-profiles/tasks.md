@@ -213,6 +213,7 @@ tags.
 - [X] T059 [US6] Include `TRAINEE_DELETED` links in `coachScopeProgramIds`, `isCoach` and `findTrainee` (`apps/api/src/lib/access/progressScope.ts`), `listTrainees` and `listPrograms`
 - [X] T060 [US6] Create `apps/web/src/components/program/CoachingEndedNotice.tsx`, add "End coaching" for the trainee to `ProgramHeader.tsx`, and update the coach's dialog text in `ShareDialog.tsx`
 - [X] T061 [US6] Run `pnpm visual:009` and fix every difference of stories 1 to 6 in `apps/web/src`, or record it in `apps/web/tests/visual/accepted.009.json` as proposed
+- [X] T061a [US6] Sharing a coached copy again with its trainee at trainee level keeps the earlier coaching link (FR-037a): test in `apps/api/tests/coaching.test.ts`, fix in `apps/api/src/modules/shares/service.ts`
 
 **Checkpoint**: Part A is complete and can be reviewed on its own.
 

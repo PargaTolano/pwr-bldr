@@ -61,7 +61,13 @@ export function share(
         });
       }
       await tx.programShare.updateMany({
-        where: { programId, recipientId: recipient.id, revokedAt: null },
+        where: {
+          programId,
+          recipientId: recipient.id,
+          revokedAt: null,
+          // A trainee share goes to a new copy, so coaching on this one goes on (009 FR-037a).
+          ...(input.level === "TRAINEE" && { level: { not: "TRAINEE" as const } }),
+        },
         data: { revokedAt: new Date() },
       });
       const coachedCopyId =
