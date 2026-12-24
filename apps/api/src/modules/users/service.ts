@@ -5,7 +5,7 @@ import { Prisma, prisma, type User } from "../../db";
 import { badRequest, coded, conflict, HttpError, notFound, unauthorized, wait } from "../../middleware/errorHandler";
 import { type Confirmation, confirmIdentity, newConfirmation } from "../../lib/security/confirm";
 import { sendAlert, sendMail } from "../../lib/mail/mailer";
-import { alert, confirmEmail, resetEmail } from "../../lib/mail/messages";
+import { alert, confirmEmail, emailCode, resetEmail } from "../../lib/mail/messages";
 import { isBreached } from "../../lib/security/breach";
 import { limits } from "../../lib/security/limits";
 import { assurance, auth, AuthError, type AuthSession, type AuthUser, sessionId } from "../../lib/supabase/client";
@@ -582,6 +582,133 @@ export async function unlinkGoogle(asker: Asker, proof: Proof) {
   await auth.updateUser(user.id, { email: user.email, email_confirm: true });
   await prisma.user.update({ where: { id: user.id }, data: { googleSub: null, primaryMethod: "EMAIL" } });
   await sendAlert(user.email, alert("Google was unlinked from your account"));
+}
+
+// ---- Contact details (US6) ----
+
+const PHONE_TAKEN = "This phone number is already in use.";
+const emailChangeKey = (id: string) => `email-change:${id}`;
+const phoneChangeKey = (id: string) => `phone-change:${id}`;
+const digits = (phone: string) => phone.replace(/^\+/, "");
+
+/** Before the confirmation, which works once. */
+function assertMayMessage(key: string) {
+  const seconds = limits.messageWait(key);
+  if (seconds) throw wait(seconds);
+}
+
+async function assertEmailFree(email: string) {
+  if (await hasAccount(email)) throw fieldError(409, "email", EMAIL_TAKEN);
+}
+
+/** Our table is checked: it also holds deleted accounts (R-14). */
+async function assertPhoneFree(phone: string, userId: string) {
+  if (await prisma.user.findFirst({ where: { phone, id: { not: userId } }, select: { id: true } })) {
+    throw fieldError(409, "phone", PHONE_TAKEN);
+  }
+}
+
+/** Sends a code to the new address. The account keeps its email until the code comes back (FR-051). */
+export async function startEmailChange(asker: Asker, email: string, proof: Proof) {
+  const user = await activeUser(asker.userId);
+  if (email === user.email) throw fieldError(400, "email", "This is already your email.");
+  await assertEmailFree(email);
+  const key = emailChangeKey(user.id);
+  assertMayMessage(key);
+  await confirmAsker(user, asker, "email", proof);
+  // An unconfirmed registration is not an account and does not reserve its email.
+  const other = await auth.findByEmail(email);
+  if (other && other.id !== user.id) {
+    if (other.email_confirmed_at) throw fieldError(409, "email", EMAIL_TAKEN);
+    await auth.deleteUser(other.id);
+  }
+  const link = await auth.generateLink({ type: "email_change_new", email: user.email, new_email: email });
+  limits.messageSent(key);
+  await sendMail(email, emailCode(link.email_otp));
+  return { resendAt: resendAt() };
+}
+
+/**
+ * Checks a code of a change this user asked for. Auth answers with a new session, which is ended:
+ * the request keeps its own.
+ */
+async function useChangeCode(
+  asker: Asker,
+  key: string,
+  pending: boolean,
+  verify: () => Promise<AuthSession>,
+): Promise<AuthUser> {
+  const seconds = limits.codeWait(key);
+  if (seconds) throw wait(seconds);
+  const failed = () => {
+    limits.wrongCode(key);
+    return wrongCode();
+  };
+  if (!pending) throw failed();
+  let session: AuthSession;
+  try {
+    session = await verify();
+  } catch (error) {
+    if (error instanceof AuthError) throw failed();
+    throw error;
+  }
+  await auth.logout(session.access_token, "local");
+  if (session.user.id !== asker.userId) throw failed();
+  return session.user;
+}
+
+export async function verifyEmailChange(asker: Asker, { email, code }: { email: string; code: string }) {
+  const user = await activeUser(asker.userId);
+  // It may have got an account while the code was on its way.
+  await assertEmailFree(email);
+  const changed = await useChangeCode(
+    asker,
+    `email-code:${user.id}`,
+    asker.authUser.new_email?.toLowerCase() === email,
+    () => auth.verifyEmailCode(email, code),
+  );
+  // If this is interrupted or fails, the next request copies it (R3).
+  await syncContact(user, changed);
+  const what = "Your email address was changed";
+  await sendAlert(
+    user.email,
+    alert(what, new Date(), "If it was not you, contact the person who runs this server: this address no longer signs in."),
+  );
+  await sendAlert(email, alert(what));
+}
+
+/** Auth sends the code by text (FR-052). */
+export async function startPhoneChange(asker: Asker, phone: string, proof: Proof) {
+  if (!authConfig().sms) throw coded(409, "not_configured", "Text messages are not available on this server.");
+  const user = await activeUser(asker.userId);
+  if (phone === user.phone) throw fieldError(400, "phone", "This is already your phone number.");
+  await assertPhoneFree(phone, user.id);
+  const key = phoneChangeKey(user.id);
+  assertMayMessage(key);
+  await confirmAsker(user, asker, "phone", proof);
+  try {
+    await auth.updateMe(asker.accessToken, { phone });
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error;
+    if (error.code === "phone_exists") throw fieldError(409, "phone", PHONE_TAKEN);
+    if (error.code === "over_sms_send_rate_limit") throw wait(60);
+    throw error;
+  }
+  limits.messageSent(key);
+  return { resendAt: resendAt() };
+}
+
+export async function verifyPhoneChange(asker: Asker, { phone, code }: { phone: string; code: string }) {
+  const user = await activeUser(asker.userId);
+  await assertPhoneFree(phone, user.id);
+  const changed = await useChangeCode(
+    asker,
+    `phone-code:${user.id}`,
+    asker.authUser.new_phone === digits(phone),
+    () => auth.verifyPhone("phone_change", phone, code, asker.accessToken),
+  );
+  await syncContact(user, changed);
+  await sendAlert(user.email, alert("Your phone number was changed"));
 }
 
 // ---- Google (R7) ----

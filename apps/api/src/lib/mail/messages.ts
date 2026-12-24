@@ -38,12 +38,18 @@ export function resetEmail(token: string): Message {
   );
 }
 
+export function emailCode(code: string): Message {
+  return layout("Your code to change your email", [
+    `Enter this code to use this address for your account: ${code}`,
+    "It works once and expires after 1 hour. If you did not ask for it, ignore this email.",
+  ]);
+}
+
 const when = (date: Date) => `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
-export function alert(what: string, date: Date = new Date()): Message {
-  return layout(what, [
-    `${what} on ${when(date)}.`,
-    "If this was you, you do not need to do anything.",
-    `If it was not you, reset your password now at ${appUrl()}/forgot-password and check your account settings.`,
-  ]);
+const resetAdvice = () =>
+  `If it was not you, reset your password now at ${appUrl()}/forgot-password and check your account settings.`;
+
+export function alert(what: string, date: Date = new Date(), advice: string = resetAdvice()): Message {
+  return layout(what, [`${what} on ${when(date)}.`, "If this was you, you do not need to do anything.", advice]);
 }

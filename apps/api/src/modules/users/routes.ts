@@ -5,7 +5,9 @@ import { badRequest, coded, notFound } from "../../middleware/errorHandler";
 import { authenticateFully, requireAuth, requireSession, userId } from "../../middleware/requireAuth";
 import { profileUpload } from "../../middleware/upload";
 import {
+  changeEmailInput,
   changePasswordInput,
+  changePhoneInput,
   confirmInput,
   emailInput,
   googleQuery,
@@ -16,6 +18,8 @@ import {
   recoveryInput,
   registerInput,
   tokenInput,
+  verifyEmailInput,
+  verifyPhoneInput,
 } from "./schema";
 import * as service from "./service";
 
@@ -151,6 +155,30 @@ authRouter.put("/account/password", requireAuth, async (req, res) => {
   const input = changePasswordInput.parse(req.body);
   await service.changePassword(req.auth!, input, proof(req, input.currentPassword));
   clearCookie(res, "pb_confirm");
+  res.status(204).end();
+});
+
+authRouter.post("/account/email", requireAuth, async (req, res) => {
+  const { email, currentPassword } = changeEmailInput.parse(req.body);
+  const sent = await service.startEmailChange(req.auth!, email, proof(req, currentPassword));
+  clearCookie(res, "pb_confirm");
+  res.status(202).json(sent);
+});
+
+authRouter.post("/account/email/verify", requireAuth, async (req, res) => {
+  await service.verifyEmailChange(req.auth!, verifyEmailInput.parse(req.body));
+  res.status(204).end();
+});
+
+authRouter.post("/account/phone", requireAuth, async (req, res) => {
+  const { phone, currentPassword } = changePhoneInput.parse(req.body);
+  const sent = await service.startPhoneChange(req.auth!, phone, proof(req, currentPassword));
+  clearCookie(res, "pb_confirm");
+  res.status(202).json(sent);
+});
+
+authRouter.post("/account/phone/verify", requireAuth, async (req, res) => {
+  await service.verifyPhoneChange(req.auth!, verifyPhoneInput.parse(req.body));
   res.status(204).end();
 });
 

@@ -3,7 +3,9 @@ import { type ReactNode, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useSecurity } from "../api/account";
 import { useAuthConfig } from "../api/auth";
+import { ChangeEmailDialog } from "../components/account/ChangeEmailDialog";
 import { ChangePasswordDialog } from "../components/account/ChangePasswordDialog";
+import { ChangePhoneDialog } from "../components/account/ChangePhoneDialog";
 import { LinkGoogleDialog } from "../components/account/LinkGoogleDialog";
 import { PageHeader } from "../components/account/PageHeader";
 import { SecurityRow, type Status } from "../components/account/SecurityRow";
@@ -30,8 +32,8 @@ function ago(iso: string): string {
 }
 
 /**
- * Account settings, Security (008 US5). Contact details get their buttons with US6, two-factor with
- * US7 and the danger zone with US8.
+ * Account settings, Security (008 US5). Two-factor gets its buttons with US7 and the danger zone with
+ * US8.
  */
 export function SecuritySettings() {
   const query = useSecurity();
@@ -151,7 +153,13 @@ function SignInMethods({ email, google }: Security["methods"]) {
 
 const verified: Status[] = [{ label: "Verified", tone: "success" }];
 
-function ContactDetails({ email, phone }: Security) {
+function ContactDetails({ email, phone, methods }: Security) {
+  const config = useAuthConfig();
+  const [dialog, setDialog] = useState<"email" | "phone" | null>(null);
+  const close = () => setDialog(null);
+  const hasPassword = methods.email.set;
+  const phoneAction = phone ? "Change phone" : "Add phone";
+
   return (
     <SettingsCard
       slot="card-contact"
@@ -159,13 +167,30 @@ function ContactDetails({ email, phone }: Security) {
       description="Used for sign-in links, recovery messages and security alerts. Changes are confirmed by a code sent to the new address or number."
       className={CARD}
     >
-      <SecurityRow icon={<Icon.Mail />} title="Email address" status={verified} description={email} />
+      <SecurityRow icon={<Icon.Mail />} title="Email address" status={verified} description={email}>
+        <Button variant="secondary" onClick={() => setDialog("email")}>
+          Change email
+        </Button>
+      </SecurityRow>
       <SecurityRow
         icon={<Icon.Phone />}
         title="Phone number"
         status={phone ? verified : [{ label: "Not set up", tone: "warning" }]}
         description={phone ? `${phone} · used for password recovery texts` : "Add a number to recover your password by text."}
-      />
+      >
+        {config.data && (
+          <ServiceButton
+            className="items-start md:items-end"
+            buttonClassName="w-auto"
+            unavailable={config.data.sms ? undefined : NOT_CONFIGURED.sms}
+            onClick={() => setDialog("phone")}
+          >
+            {phoneAction}
+          </ServiceButton>
+        )}
+      </SecurityRow>
+      {dialog === "email" && <ChangeEmailDialog hasPassword={hasPassword} onClose={close} />}
+      {dialog === "phone" && <ChangePhoneDialog title={phoneAction} hasPassword={hasPassword} onClose={close} />}
     </SettingsCard>
   );
 }

@@ -25,7 +25,7 @@ export function SecurityRow({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-4 border-t border-border-color py-4 md:items-center">
+    <div className="flex items-start gap-3 border-t border-border-color py-4 md:items-center md:gap-4">
       <span
         aria-hidden="true"
         className={cn(
@@ -35,7 +35,7 @@ export function SecurityRow({
       >
         {icon}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-2 md:flex-row md:items-center md:gap-4">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-3 md:flex-row md:items-center md:gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-strong text-text">
             {title}

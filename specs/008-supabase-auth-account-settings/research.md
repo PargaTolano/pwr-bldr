@@ -24,6 +24,12 @@ Found while implementing (T009): the send SMS hook as a Postgres function works 
 second-step codes. When two accounts have a pending change to the same number, verifying it can
 answer 403, so tests use a fresh number each time, and the phone story must handle that answer.
 
+Found while implementing US6 (tested): the 403 above does not end when the first code expires, nor
+after `PUT /admin/users/{id}` with an empty phone. Auth only looks at the first account that asked for
+the number. An account that asked first and never confirmed therefore keeps later accounts from
+confirming that number. The API cannot tell this from a wrong code and answers the same
+(`link_expired`). No fix is built.
+
 ## R2. The API stands between the browser and Auth
 
 - **Decision**: the browser only talks to our API. The API calls Auth over the Compose network and

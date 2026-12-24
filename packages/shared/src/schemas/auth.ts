@@ -65,6 +65,17 @@ export function parseContact(to: string): { email: string } | { phone: string } 
   return phone?.isPossible() ? { phone: phone.number } : null;
 }
 
+/** A full number with its country code, to E.164. */
+export const phoneNumber = z.string().max(40).transform((value, ctx) => {
+  const parsed = parsePhoneNumberFromString(value.trim());
+  if (parsed?.isPossible()) return parsed.number as string;
+  ctx.addIssue({ code: "custom", message: "Enter a phone number with its country code, such as +1." });
+  return z.NEVER;
+});
+
+/** The code of a text or an email. */
+export const sixDigitCode = z.string().regex(/^\d{6}$/, "Enter the 6-digit code.");
+
 /** A number with all but its last 4 digits hidden. */
 export function maskPhone(number: string): string {
   const code = parsePhoneNumberFromString(number)?.countryCallingCode;
@@ -85,7 +96,7 @@ export const recoveryInput = z.object({ to: contact, channel: z.enum(["email", "
 export const newPasswordInput = z.object({ password: newPassword });
 export const recoveryCodeInput = z.object({
   to: contact,
-  code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code."),
+  code: sixDigitCode,
   password: newPassword,
 });
 

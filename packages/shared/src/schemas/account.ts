@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { newPassword } from "./auth";
+import { email, newPassword, phoneNumber, sixDigitCode } from "./auth";
 
 // ---- Profile (contracts/api.md of feature 008) ----
 
@@ -77,6 +77,11 @@ const currentPassword = z.string().max(128, "Use at most 128 characters.").optio
 export const confirmInput = z.object({ currentPassword });
 export const changePasswordInput = z.object({ password: newPassword, currentPassword });
 export type ChangePasswordData = z.input<typeof changePasswordInput>;
+
+export const changeEmailInput = z.object({ email, currentPassword });
+export const verifyEmailInput = z.object({ email, code: sixDigitCode });
+export const changePhoneInput = z.object({ phone: phoneNumber, currentPassword });
+export const verifyPhoneInput = z.object({ phone: phoneNumber, code: sixDigitCode });
 
 /** A path of this app: never another origin. */
 const localPath = z

@@ -29,6 +29,9 @@ export interface AuthUser {
   /** Without "+"; "" when there is none. */
   phone: string;
   email_confirmed_at?: string;
+  /** A change waiting for its code. The phone has no "+". */
+  new_email?: string;
+  new_phone?: string;
   banned_until?: string;
   recovery_sent_at?: string;
   factors?: AuthFactor[];
@@ -144,6 +147,8 @@ export const auth = {
     call<AuthSession>("POST", "/token?grant_type=id_token", { body: input, token }),
   verify: (type: "signup" | "recovery" | "email_change", token_hash: string) =>
     call<AuthSession>("POST", "/verify", { body: { type, token_hash } }),
+  verifyEmailCode: (email: string, code: string) =>
+    call<AuthSession>("POST", "/verify", { body: { type: "email_change", email, token: code } }),
   verifyPhone: (type: "sms" | "phone_change", phone: string, code: string, token?: string) =>
     call<AuthSession>("POST", "/verify", { body: { type, phone, token: code }, token }),
   otp: (phone: string) => call<unknown>("POST", "/otp", { body: { phone, create_user: false } }),

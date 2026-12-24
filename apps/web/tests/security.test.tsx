@@ -170,6 +170,110 @@ describe("security settings", () => {
   });
 });
 
+describe("contact details (US6)", () => {
+  const dialogOf = async (name: string) => within(await screen.findByRole("dialog", { name }));
+
+  it("changes the email with the password, then the code", async () => {
+    const sent: object[] = [];
+    let email = me.email;
+    const { user } = open(emailUser, {
+      "GET /account/security": () => ({ body: { ...emailUser, email } }),
+      "POST /account/email": (body) => {
+        sent.push(body);
+        return body.email === "taken@example.com"
+          ? { status: 409, body: { message: "x", fieldErrors: { email: ["This email is already in use."] } } }
+          : { status: 202, body: { resendAt: new Date(Date.now() + 60_000).toISOString() } };
+      },
+      "POST /account/email/verify": (body) => {
+        if (body.code !== "123456") {
+          return { status: 400, body: { code: "link_expired", fieldErrors: { code: ["That code is not right."] } } };
+        }
+        email = body.email as string;
+        return { status: 204 };
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Change email" }));
+    const dialog = await dialogOf("Change email");
+    await user.type(dialog.getByLabelText("Current password"), "right");
+    await user.type(dialog.getByLabelText("New email"), "taken@example.com");
+    await user.click(dialog.getByRole("button", { name: "Send code" }));
+    expect(await dialog.findByText("This email is already in use.")).toBeInTheDocument();
+    await user.clear(dialog.getByLabelText("New email"));
+    await user.type(dialog.getByLabelText("New email"), "new@example.com");
+    await user.click(dialog.getByRole("button", { name: "Send code" }));
+    expect(await dialog.findByText(/code we sent to new@example.com/)).toBeInTheDocument();
+    expect(dialog.getByText(/Resend code in/)).toBeInTheDocument();
+    await user.type(dialog.getByLabelText("Verification code"), "000000");
+    await user.click(dialog.getByRole("button", { name: "Verify" }));
+    expect(await dialog.findByText("That code is not right.")).toBeInTheDocument();
+    await user.clear(dialog.getByLabelText("Verification code"));
+    await user.type(dialog.getByLabelText("Verification code"), "123456");
+    await user.click(dialog.getByRole("button", { name: "Verify" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(sent.at(-1)).toEqual({ email: "new@example.com", currentPassword: "right" });
+    expect(await screen.findByText("new@example.com")).toBeInTheDocument();
+  });
+
+  it("adds a phone number", async () => {
+    const sent: object[] = [];
+    const { user } = open({ ...emailUser, phone: null }, {
+      "POST /account/phone": (body) => {
+        sent.push(body);
+        return { status: 202, body: { resendAt: new Date(Date.now() + 60_000).toISOString() } };
+      },
+      "POST /account/phone/verify": (body) => {
+        sent.push(body);
+        return { status: 204 };
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Add phone" }));
+    const dialog = await dialogOf("Add phone");
+    await user.type(dialog.getByLabelText("Current password"), "right");
+    await user.type(dialog.getByLabelText("Phone number"), "555");
+    await user.click(dialog.getByRole("button", { name: "Send code" }));
+    expect(await dialog.findByText("Enter a phone number with its country code, such as +1.")).toBeInTheDocument();
+    await user.clear(dialog.getByLabelText("Phone number"));
+    await user.type(dialog.getByLabelText("Phone number"), "+1 415 555 0132");
+    await user.click(dialog.getByRole("button", { name: "Send code" }));
+    await user.type(await dialog.findByLabelText("Verification code"), "123456");
+    await user.click(dialog.getByRole("button", { name: "Verify" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(sent).toEqual([
+      { phone: "+14155550132", currentPassword: "right" },
+      { phone: "+14155550132", code: "123456" },
+    ]);
+  });
+
+  it("lets a Google user confirm with Google first", async () => {
+    popup();
+    const { user, calls } = open(googleUser, {
+      "POST /account/email": () => ({ status: 202, body: { resendAt: new Date().toISOString() } }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Change email" }));
+    const dialog = await dialogOf("Change email");
+    await user.type(dialog.getByLabelText("New email"), "new@example.com");
+    expect(dialog.getByRole("button", { name: "Send code" })).toBeDisabled();
+    await user.click(dialog.getByRole("button", { name: "Confirm with Google" }));
+    popupDone();
+    expect(await dialog.findByText("Confirmed with Google")).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Send code" }));
+    expect(await dialog.findByText(/Resend code in/)).toBeInTheDocument();
+    // A minute later. The confirmation works once, so a new code starts over.
+    const later = Date.now() + 61_000;
+    vi.spyOn(Date, "now").mockReturnValue(later);
+    await user.click(await dialog.findByRole("button", { name: "Resend code" }, { timeout: 3000 }));
+    expect(await dialog.findByRole("button", { name: "Confirm with Google" })).toBeInTheDocument();
+    expect(calls.filter((c) => c === "POST /account/email")).toHaveLength(1);
+  });
+
+  it("explains missing text messages", async () => {
+    open(emailUser, { "GET /auth/config": () => ({ body: { google: true, sms: false } }) });
+    expect(await screen.findByRole("button", { name: "Change phone" })).toHaveAccessibleDescription(
+      "Text messages are not available on this server.",
+    );
+  });
+});
+
 describe("Google on the signed-out screens", () => {
   const signedOut = (google: boolean): Handlers => ({
     "GET /auth/me": () => ({ status: 401, body: {} }),

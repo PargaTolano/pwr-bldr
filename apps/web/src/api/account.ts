@@ -47,6 +47,26 @@ export const useChangePassword = () =>
 export const useUnlinkGoogle = () =>
   useSecurityChange((currentPassword: string) => api<void>("DELETE", "/account/google", { currentPassword }));
 
+/** Sends a code to the new address or number. Nothing on the screen changes yet. */
+export const useSendContactCode = (kind: "email" | "phone") =>
+  useMutation({
+    mutationFn: ({ value, currentPassword }: { value: string; currentPassword?: string }) =>
+      api<{ resendAt: string }>("POST", `/account/${kind}`, { [kind]: value, currentPassword }),
+  });
+
+export function useVerifyContact(kind: "email" | "phone") {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ value, code }: { value: string; code: string }) =>
+      api<void>("POST", `/account/${kind}/verify`, { [kind]: value, code }),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ["security"] }),
+        client.invalidateQueries({ queryKey: ["me"] }),
+      ]),
+  });
+}
+
 /** Answers with Google's address, where the whole page then goes. */
 export const useLinkGoogle = () =>
   useMutation({

@@ -223,13 +223,13 @@ account's email. Repeat for the phone with texts configured.
 
 ### Tests for User Story 6
 
-- [ ] T071 [P] [US6] Write `apps/api/tests/contact.test.ts`: the email changes only after the code; another account's email refused, deleted and any letter case included; alerts to both addresses; login with the new email; an interruption between Auth and our table repairs itself on the next request; phone stored in `User`, unique, deleted accounts included, and masked to the last 4 digits; wrong code limits; identity confirmation required (FR-051 to FR-053, FR-082, FR-087)
-- [ ] T072 [P] [US6] Add the email and phone dialogs to `apps/web/tests/security.test.tsx`
+- [X] T071 [P] [US6] Write `apps/api/tests/contact.test.ts`: the email changes only after the code; another account's email refused, deleted and any letter case included; alerts to both addresses; login with the new email; an interruption between Auth and our table repairs itself on the next request; phone stored in `User`, unique, deleted accounts included, and masked to the last 4 digits; wrong code limits; identity confirmation required (FR-051 to FR-053, FR-082, FR-087)
+- [X] T072 [P] [US6] Add the email and phone dialogs to `apps/web/tests/security.test.tsx`
 
 ### Implementation for User Story 6
 
-- [ ] T073 [US6] Implement `POST /account/email`, `/account/email/verify`, `/account/phone` and `/account/phone/verify` in `apps/api/src/modules/users/service.ts` and `routes.ts`, with schemas in `packages/shared/src/schemas/account.ts`; the email code comes from `generate_link` and is sent by our mailer; the phone code by Auth, and the confirmed phone is saved in `User`
-- [ ] T074 [US6] Create `apps/web/src/components/account/ChangeEmailDialog.tsx` and `ChangePhoneDialog.tsx` with `CodeInput` and `ResendCountdown`, and connect them in `apps/web/src/routes/SecuritySettings.tsx`
+- [X] T073 [US6] Implement `POST /account/email`, `/account/email/verify`, `/account/phone` and `/account/phone/verify` in `apps/api/src/modules/users/service.ts` and `routes.ts`, with schemas in `packages/shared/src/schemas/account.ts`; the email code comes from `generate_link` and is sent by our mailer; the phone code by Auth, and the confirmed phone is saved in `User`
+- [X] T074 [US6] Create `apps/web/src/components/account/ChangeEmailDialog.tsx` and `ChangePhoneDialog.tsx` with `CodeInput` and `ResendCountdown`, and connect them in `apps/web/src/routes/SecuritySettings.tsx`
 
 **Checkpoint**: Contact details are safe to use for recovery and texts.
 
