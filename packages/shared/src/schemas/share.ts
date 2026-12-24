@@ -10,7 +10,7 @@ export const setStatus = z.enum(SET_STATUSES);
 export type SetStatus = z.infer<typeof setStatus>;
 
 /** A user's role on one program (research R2). */
-export type ProgramRole = "OWNER" | ShareLevel;
+export type ProgramRole = "OWNER" | ShareLevel | "VISITOR" | "FORMER_COACH";
 
 export const setNotes = z.string().max(500, "Use at most 500 characters.");
 

@@ -15,7 +15,7 @@ export async function close() {
 
 export async function reset() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "User", "Program", "Week", "Day", "Block", "Column", "BlockExercise", "ExerciseSet", "Exercise", "ProgramOneRepMax", "ProgramHistory", "ProgramShare", "session" CASCADE',
+    'TRUNCATE "User", "Program", "Week", "Day", "Block", "Column", "BlockExercise", "ExerciseSet", "Exercise", "ProgramOneRepMax", "ProgramHistory", "ProgramShare", "ProgramTag", "ProgramRating", "CoachReview", "CoachingRequest", "session" CASCADE',
   );
 }
 

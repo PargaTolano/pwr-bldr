@@ -1,6 +1,15 @@
 import { z } from "zod";
 import { cellError, cellSchema, columnType } from "./cell";
-import { dayLabeling, programName, unitSystem } from "./program";
+import {
+  dayLabeling,
+  description,
+  programName,
+  tagKey,
+  tagName,
+  unitSystem,
+  type Visibility,
+  visibilitySchema,
+} from "./program";
 import { type ProgramRole, setNotes, setStatus } from "./share";
 
 export const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] as const;
@@ -63,7 +72,8 @@ export const weekSchema = z.object({
 export const oneRepMaxSchema = z.object({
   exerciseId: z.uuid(),
   exerciseName: z.string().optional(),
-  value: z.number().positive("The 1RM must be above 0.").max(999_999.9),
+  /** Null: the lift is listed without a 1RM, as in a copy of another user's program. */
+  value: z.number().positive("The 1RM must be above 0.").max(999_999.9).nullable(),
   sourceWeight: z.number().positive().max(100_000).nullish(),
   sourceReps: z.number().int().min(1).max(20).nullish(),
 });
@@ -72,6 +82,9 @@ const programShape = z.object({
   name: programName,
   unitSystem,
   dayLabeling,
+  /** Missing on a save means unchanged. */
+  description: description.optional(),
+  tags: z.array(tagName).max(5, "Use at most 5 tags.").optional(),
   oneRepMaxes: z.array(oneRepMaxSchema).max(500).default([]),
   weeks: z.array(weekSchema).max(104),
 });
@@ -101,6 +114,12 @@ export function structureIssues(program: Program): Issue[] {
       add(["oneRepMaxes", i, "exerciseId"], "This exercise already has a 1RM.");
     }
     maxSeen.add(orm.exerciseId);
+  });
+
+  const tags = new Set<string>();
+  program.tags?.forEach((tag, i) => {
+    if (tags.has(tagKey(tag))) add(["tags", i], "This tag is already added.");
+    tags.add(tagKey(tag));
   });
 
   program.weeks.forEach((week, w) => {
@@ -198,6 +217,8 @@ export function linkAnchor(block: Block, set: ExerciseSet): "weight" | "percenta
 /** A set with a percentage or RIR needs a weight. Checked after calculations run. */
 export function weightIssues(program: Program): Issue[] {
   const issues: Issue[] = [];
+  // Lifts listed without a 1RM: their weights stay empty until one is entered (009 FR-030).
+  const emptyMax = new Set(program.oneRepMaxes.filter((o) => o.value === null).map((o) => o.exerciseId));
   program.weeks.forEach((week, w) =>
     week.days.forEach((day, d) =>
       day.blocks.forEach((block, b) => {
@@ -209,6 +230,7 @@ export function weightIssues(program: Program): Issue[] {
           exercise.sets.forEach((set, s) => {
             const has = (columnId?: string) =>
               columnId !== undefined && typeof set.values[columnId]?.value === "number";
+            if (weight && has(percentage) && emptyMax.has(exercise.exerciseId)) return;
             if ((has(percentage) || has(rir)) && !has(weight)) {
               const missing = weight ? set.values[weight]?.missingOneRepMax : false;
               issues.push({
@@ -251,6 +273,8 @@ export const saveProgramInput = z.object({
   baseVersion: z.number().int().min(1),
   /** The version the draft was loaded at: decides which stored feedback is newer (research R5). */
   version: z.number().int().min(1).optional(),
+  /** Only the owner sends it. Missing means unchanged. */
+  visibility: visibilitySchema.optional(),
   /**
    * Feedback fields the draft changed, as `feedbackKey(setId, field)`. Other feedback fields of
    * stored sets keep their stored value on save (FR-029a).
@@ -283,6 +307,18 @@ export interface ProgramAccess {
   trainee: string | null;
   /** Set for the coach when the trainee's account is logically deleted (R-13). */
   traineeDeleted?: boolean;
+  /** The owner, or anyone while the program is public (R-06). */
+  canCopy?: boolean;
+  /** Set for the new owner after coaching ended, until dismissed. */
+  coachingEnded?: { coach: string } | null;
+}
+
+/** Sent for public programs, and to the owner. */
+export interface ProgramStats {
+  average: number | null;
+  ratings: number;
+  copies: number;
+  myRating: number | null;
 }
 
 export type ProgramContent = Program & {
@@ -290,6 +326,8 @@ export type ProgramContent = Program & {
   version: number;
   editVersion: number;
   access: ProgramAccess;
+  visibility?: Visibility;
+  stats?: ProgramStats | null;
   createdAt: string;
   updatedAt: string;
 };

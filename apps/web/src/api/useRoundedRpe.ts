@@ -50,7 +50,7 @@ export function roundedRpeRequest(
   }
   if (rows.length === 0) return null;
   return {
-    oneRepMaxes: program.oneRepMaxes.map(({ exerciseId, value }) => ({ exerciseId, value })),
+    oneRepMaxes: program.oneRepMaxes.flatMap(({ exerciseId, value }) => (value === null ? [] : [{ exerciseId, value }])),
     rows,
   };
 }

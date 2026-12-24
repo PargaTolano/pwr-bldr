@@ -91,7 +91,7 @@ export function OneRepMaxPanel({ program, editing, target, onTarget, onSet, onRe
               >
                 <span className="min-w-0 flex-1 text-body-sm text-text">{exercise.exerciseName}</span>
                 <span className={cn("shrink-0 text-code", max ? "text-primary" : "text-text-muted")}>
-                  {max ? `${formatWeight(max.value, unit, true)} ${unit}` : "not set"}
+                  {max && max.value !== null ? `${formatWeight(max.value, unit, true)} ${unit}` : "not set"}
                 </span>
                 {editing && (
                   <>
@@ -157,7 +157,7 @@ function OneRepMaxDialog({
   onRemove: () => void;
 }) {
   // Stored in kg; typed and shown in the viewer's unit (004 FR-007, FR-009).
-  const [value, setValue] = useState(current ? formatWeight(current.value, unit, true) : "");
+  const [value, setValue] = useState(current && current.value !== null ? formatWeight(current.value, unit, true) : "");
   const [weight, setWeight] = useState("");
   const [reps, setReps] = useState("");
   const [source, setSource] = useState<{ sourceWeight: number; sourceReps: number } | null>(null);

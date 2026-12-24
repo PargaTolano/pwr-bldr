@@ -136,7 +136,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
         },
         onError: (error) => {
           if (error instanceof ApiError && error.status === 401) return setReauth(true);
-          if (error instanceof ApiError && error.status === 409) return setConflict(true);
+          if (error instanceof ApiError && error.code === "PROGRAM_CHANGED") return setConflict(true);
           if (error instanceof ApiError && error.status === 404) return void toast.error(NO_ACCESS);
           if (error instanceof ApiError) setRejected(serverErrors(error.fieldErrors));
           toast.error(friendlyMessage(error, "save the program"));

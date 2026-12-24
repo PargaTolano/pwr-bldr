@@ -64,6 +64,11 @@ model User {
   updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
   deletedAt      DateTime?      @db.Timestamptz(3)
   programs       Program[]
+  ratings        ProgramRating[]
+  reviewsGot     CoachReview[]     @relation("ReviewCoach")
+  reviewsWritten CoachReview[]     @relation("ReviewTrainee")
+  requestsGot    CoachingRequest[] @relation("RequestCoach")
+  requestsSent   CoachingRequest[] @relation("RequestSender")
   exercises      Exercise[]
   sharesReceived ProgramShare[] @relation("ShareRecipient")
   sharesMade     ProgramShare[] @relation("ShareSharedBy")
@@ -90,8 +95,19 @@ model Program {
   weeks        Week[]
   oneRepMaxes  ProgramOneRepMax[]
   history      ProgramHistory[]
+  visibility   ProgramVisibility  @default(PRIVATE)
+  description  String             @default("")
+  /// Set by a copy made by a non-owner; counts towards the source's copies (009 research R4).
+  copiedByOther Boolean           @default(false)
+  /// Identity of the published plan, set only while public (009 research R5).
+  planHash     String?            @db.Char(64)
+  tags         ProgramTag[]
+  ratings      ProgramRating[]
+  reviews      CoachReview[]
 
   @@index([ownerId, updatedAt])
+  @@index([visibility, deletedAt])
+  @@index([copiedFromId])
 }
 
 model Week {
@@ -208,7 +224,8 @@ model ProgramOneRepMax {
   exerciseId   String   @db.Uuid
   exercise     Exercise @relation(fields: [exerciseId], references: [id])
   /// Stored in kg (004 research R4).
-  value        Decimal  @db.Decimal(12, 4)
+  /// Null: the lift is listed without a 1RM (009 research R3).
+  value        Decimal? @db.Decimal(12, 4)
   sourceWeight Decimal? @db.Decimal(12, 4)
   sourceReps   Int?
 
@@ -230,6 +247,8 @@ model ProgramShare {
   level       ShareLevel
   createdAt   DateTime   @default(now()) @db.Timestamptz(3)
   revokedAt   DateTime?  @db.Timestamptz(3)
+  endReason         CoachingEndReason?
+  noticeDismissedAt DateTime?         @db.Timestamptz(3)
 
   @@index([recipientId, revokedAt])
   @@index([programId])
@@ -248,6 +267,78 @@ model ProgramHistory {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@unique([programId, sequence])
+}
+
+enum ProgramVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum CoachingEndReason {
+  COACH_ENDED
+  TRAINEE_ENDED
+  COACH_DELETED
+  TRAINEE_DELETED
+}
+
+enum CoachingRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+model ProgramTag {
+  programId String  @db.Uuid
+  program   Program @relation(fields: [programId], references: [id])
+  /// Lower case with single spaces, so that a tag is unique whatever its spelling.
+  key       String
+  name      String
+  position  Int
+
+  @@id([programId, key])
+  @@unique([programId, position])
+  @@index([key])
+}
+
+model ProgramRating {
+  programId String   @db.Uuid
+  program   Program  @relation(fields: [programId], references: [id])
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id])
+  stars     Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@id([programId, userId])
+}
+
+model CoachReview {
+  coachId   String   @db.Uuid
+  coach     User     @relation("ReviewCoach", fields: [coachId], references: [id])
+  traineeId String   @db.Uuid
+  trainee   User     @relation("ReviewTrainee", fields: [traineeId], references: [id])
+  stars     Int
+  text      String   @default("")
+  programId String   @db.Uuid
+  program   Program  @relation(fields: [programId], references: [id])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@id([coachId, traineeId])
+}
+
+model CoachingRequest {
+  id          String                @id @default(uuid()) @db.Uuid
+  coachId     String                @db.Uuid
+  coach       User                  @relation("RequestCoach", fields: [coachId], references: [id])
+  requesterId String                @db.Uuid
+  requester   User                  @relation("RequestSender", fields: [requesterId], references: [id])
+  status      CoachingRequestStatus @default(PENDING)
+  createdAt   DateTime              @default(now()) @db.Timestamptz(3)
+  resolvedAt  DateTime?             @db.Timestamptz(3)
+
+  @@index([coachId, status])
 }
 
 /// Table managed by connect-pg-simple.

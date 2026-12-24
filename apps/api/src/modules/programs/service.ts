@@ -39,6 +39,8 @@ import {
   feedbackFields,
   feedbackKey,
   performedError,
+  tagKey,
+  type Visibility,
   type ExerciseSummary,
   type ExerciseOption,
   type ProgressQuery,
@@ -128,6 +130,7 @@ export async function loadContent(tx: Tx, where: Prisma.ProgramWhereInput): Prom
   const program = await tx.program.findFirst({
     where,
     include: {
+      tags: byPosition,
       oneRepMaxes: {
         include: { exercise: { select: { name: true } } },
         orderBy: { exerciseId: "asc" },
@@ -165,10 +168,13 @@ export async function loadContent(tx: Tx, where: Prisma.ProgramWhereInput): Prom
     name: program.name,
     unitSystem: program.unitSystem,
     dayLabeling: program.dayLabeling,
+    visibility: program.visibility,
+    description: program.description,
+    tags: program.tags.map((tag) => tag.name),
     oneRepMaxes: program.oneRepMaxes.map((orm) => ({
       exerciseId: orm.exerciseId,
       exerciseName: orm.exercise.name,
-      value: orm.value.toNumber(),
+      value: orm.value?.toNumber() ?? null,
       sourceWeight: orm.sourceWeight?.toNumber() ?? null,
       sourceReps: orm.sourceReps,
     })),
@@ -209,9 +215,16 @@ export async function loadContent(tx: Tx, where: Prisma.ProgramWhereInput): Prom
   };
 }
 
-/** The content fields recorded in history: no display names, ids of the program or timestamps. */
-export function toSnapshot(content: Program) {
+/**
+ * The content fields recorded in history: no display names, ids of the program or timestamps.
+ * Visibility, description and tags appear only when not default, so that the upgrade to them records
+ * nothing (009 research R7).
+ */
+export function toSnapshot(content: Program & { visibility?: Visibility }) {
   return {
+    ...(content.visibility === "PUBLIC" && { visibility: content.visibility }),
+    ...(content.description && { description: content.description }),
+    ...(content.tags?.length && { tags: content.tags }),
     name: content.name,
     unitSystem: content.unitSystem,
     dayLabeling: content.dayLabeling,
@@ -379,6 +392,13 @@ async function writeTree(
   );
   const now = new Date();
   await tx.week.deleteMany({ where: { programId } });
+  // Missing means unchanged.
+  if (program.tags) {
+    await tx.programTag.deleteMany({ where: { programId } });
+    await tx.programTag.createMany({
+      data: program.tags.map((name, position) => ({ programId, key: tagKey(name), name, position })),
+    });
+  }
   await tx.programOneRepMax.deleteMany({ where: { programId } });
 
   const weeks: Prisma.WeekCreateManyInput[] = [];
@@ -596,7 +616,7 @@ export async function saveContent(
         requireRole(access, CAN_EDIT);
         const current = await tx.program.findUniqueOrThrow({ where: { id } });
         if (current.editVersion !== input.baseVersion) {
-          throw conflict("This program changed since you started editing. Reload to continue.");
+          throw conflict("This program changed since you started editing. Reload to continue.", "PROGRAM_CHANGED");
         }
         if (current.unitSystem !== input.program.unitSystem) {
           throw badRequest("The unit system of a program cannot be changed.");
@@ -608,7 +628,7 @@ export async function saveContent(
             ...input.program,
             oneRepMaxes: input.program.oneRepMaxes.map((orm) => ({
               ...orm,
-              value: round4(orm.value),
+              value: orm.value === null ? null : round4(orm.value),
             })),
           }),
         );
@@ -628,7 +648,7 @@ export async function saveContent(
         await writeTree(tx, id, merged, meta);
         await tx.program.update({
           where: { id },
-          data: { name: program.name, dayLabeling: program.dayLabeling },
+          data: { name: program.name, dayLabeling: program.dayLabeling, description: program.description },
         });
         let content = await bumpAndRecord(tx, id, access.program.ownerId, { edit: true, touch: true });
         if (restore.size > 0) {
@@ -783,6 +803,8 @@ export async function copyProgram(
     unitSystem: source.unitSystem,
     dayLabeling: source.dayLabeling,
     oneRepMaxes: source.oneRepMaxes,
+    description: source.description,
+    tags: source.tags,
     weeks: source.weeks.map((week) => ({
       id: randomUUID(),
       days: week.days.map((day) => ({
@@ -827,6 +849,7 @@ export async function copyProgram(
       name: copy.name,
       unitSystem: copy.unitSystem,
       dayLabeling: copy.dayLabeling,
+      description: copy.description,
       copiedFromId: sourceId,
     },
   });
