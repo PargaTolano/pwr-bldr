@@ -17,7 +17,6 @@ import {
   saveExerciseImages,
 } from "../../lib/uploads/images";
 import {
-  CAN_COPY,
   CAN_EDIT,
   canCopy,
   CAN_FEEDBACK,
@@ -856,16 +855,25 @@ export async function writeFeedback(
 }
 
 /**
+ * Who a copy is for (009 research R4). "own": the owner's duplicate, 1RMs kept. "other": another
+ * user's copy of a public program, the plan only, which counts towards the source's copies.
+ * "coaching": the coached copy a trainee share makes.
+ */
+export type CopyMode = "own" | "other" | "coaching";
+
+/**
  * Makes an independent copy for a new owner (research R7): new ids everywhere, feedback reset,
- * feedbackable flags and 1RMs kept. The copy starts its own history.
+ * feedbackable flags, description and tags kept. The copy is private and starts its own history.
  */
 export async function copyProgram(
   tx: Tx,
   sourceId: string,
   newOwnerId: string,
+  mode: CopyMode,
   nameFor: (sourceName: string) => string = (sourceName) => sourceName,
 ): Promise<string> {
-  const source = await loadContent(tx, { id: sourceId });
+  const stored = await loadContent(tx, { id: sourceId });
+  const source = mode === "other" ? toPlan(stored) : stored;
   const copy: Program = {
     name: nameFor(source.name),
     unitSystem: source.unitSystem,
@@ -919,9 +927,10 @@ export async function copyProgram(
       dayLabeling: copy.dayLabeling,
       description: copy.description,
       copiedFromId: sourceId,
+      copiedByOther: mode === "other",
     },
   });
-  await writeTree(tx, id, copy);
+  await writeTree(tx, id, mode === "other" ? applyCalculations(copy) : copy);
   await appendHistory(tx, id, newOwnerId, toSnapshot(await loadContent(tx, { id })));
   return id;
 }
@@ -930,8 +939,10 @@ export async function copyProgram(
 export function copyToMyPrograms(userId: string, programId: string): Promise<{ id: string }> {
   return prisma.$transaction(
     async (tx) => {
-      requireRole(await getProgramAccess(tx, userId, programId), CAN_COPY);
-      return { id: await copyProgram(tx, programId, userId, copyName) };
+      const access = await getProgramAccess(tx, userId, programId);
+      if (!canCopy(access)) throw forbidden("Copying is off for this program.");
+      const mode = access.role === "OWNER" ? "own" : "other";
+      return { id: await copyProgram(tx, programId, userId, mode, copyName) };
     },
     { timeout: 20_000 },
   );

@@ -8,7 +8,6 @@ export const PROGRAM_NOT_FOUND = "Program not found.";
 export const CAN_VIEW: readonly ProgramRole[] = ["OWNER", "FULL", "VIEW_COPY", "TRAINEE", "FORMER_COACH", "VISITOR"];
 export const CAN_EDIT: readonly ProgramRole[] = ["OWNER", "FULL"];
 export const CAN_FEEDBACK: readonly ProgramRole[] = ["OWNER", "FULL", "TRAINEE"];
-export const CAN_COPY: readonly ProgramRole[] = ["OWNER", "FULL", "VIEW_COPY"];
 export const OWNER_ONLY: readonly ProgramRole[] = ["OWNER"];
 
 /** A private program is copied only by its owner, a public one by anyone (R-06). */

@@ -12,6 +12,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { CollapseContext } from "../components/collapse";
 import { FeedbackContext, type ViewFeedback } from "../components/feedback";
 import { Icon } from "../components/Icon";
+import { CopyNotice } from "../components/program/CopyNotice";
 import { ProgramHeader } from "../components/ProgramHeader";
 import { useCollapsed } from "../lib/useCollapsed";
 import type { PageEditing } from "../components/DayCard";
@@ -201,6 +202,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
         copyDisabled={copy.isPending}
         onEdit={() => dispatch({ type: "start", program: saved })}
       />
+      {!canCopy && <CopyNotice role={role} />}
       {errorCount > 0 && (
         <p role="status" className="text-body text-danger">
           Fix the highlighted fields before saving.

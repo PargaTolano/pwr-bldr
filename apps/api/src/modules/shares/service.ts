@@ -65,7 +65,7 @@ export function share(
         data: { revokedAt: new Date() },
       });
       const coachedCopyId =
-        input.level === "TRAINEE" ? await copyProgram(tx, programId, userId) : null;
+        input.level === "TRAINEE" ? await copyProgram(tx, programId, userId, "coaching") : null;
       const created = await tx.programShare.create({
         data: {
           programId: coachedCopyId ?? programId,

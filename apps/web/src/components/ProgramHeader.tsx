@@ -124,13 +124,15 @@ export function ProgramHeader(props: Props) {
                   Share
                 </Button>
               )}
-              <Button variant="secondary" className="max-md:flex-1" onClick={props.onCopy} disabled={props.copyDisabled}>
-                Copy to my programs
-              </Button>
+              {props.onCopy && (
+                <Button variant="secondary" className="max-md:flex-1" onClick={props.onCopy} disabled={props.copyDisabled}>
+                  Copy to my programs
+                </Button>
+              )}
               <Button onClick={props.onEdit}>Edit</Button>
             </>
           )}
-          {mode === "view-copy" && (
+          {mode === "view-copy" && props.onCopy && (
             <Button variant="secondary" className="max-md:flex-1" onClick={props.onCopy} disabled={props.copyDisabled}>
               Copy to my programs
             </Button>

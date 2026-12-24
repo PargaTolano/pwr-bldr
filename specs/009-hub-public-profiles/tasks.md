@@ -111,15 +111,15 @@ response, then make it private.
 
 ### Tests for User Story 2 (write first, must fail)
 
-- [ ] T029 [P] [US2] Update `apps/api/tests/copy.test.ts`: the role table in data-model.md for private and public; a copy by another user has null 1RMs, null computed values, Pending sets, same tags and description, private, `copiedByOther`; the owner's copy keeps 1RMs and does not count; coached copies unchanged and not counted. Change the existing cases where a share allowed copying a private program (R-06)
-- [ ] T030 [P] [US2] Extend `apps/api/tests/save.test.ts`: a copy with null 1RMs can be renamed and saved; entering a 1RM calculates its weights; its owner can copy it and share it as trainee; removing the lift brings the weight rule back (FR-028, FR-030)
-- [ ] T031 [P] [US2] Write `apps/web/tests/copying.test.tsx`: copy button and notices "Copying is off" and "Copying is off while you are coached" for each role
+- [X] T029 [P] [US2] Update `apps/api/tests/copy.test.ts`: the role table in data-model.md for private and public; a copy by another user has null 1RMs, null computed values, Pending sets, same tags and description, private, `copiedByOther`; the owner's copy keeps 1RMs and does not count; coached copies unchanged and not counted. Change the existing cases where a share allowed copying a private program (R-06)
+- [X] T030 [P] [US2] Extend `apps/api/tests/save.test.ts`: a copy with null 1RMs can be renamed and saved; entering a 1RM calculates its weights; its owner can copy it and share it as trainee; removing the lift brings the weight rule back (FR-028, FR-030)
+- [X] T031 [P] [US2] Write `apps/web/tests/copying.test.tsx`: copy button and notices "Copying is off" and "Copying is off while you are coached" for each role
 
 ### Implementation for User Story 2
 
-- [ ] T032 [US2] Give `copyProgram` in `apps/api/src/modules/programs/service.ts` the modes `own`, `other` and `coaching` (research R4) and check `canCopy` in `copyToMyPrograms`, with 403 "Copying is off for this program." Pass `coaching` from `apps/api/src/modules/shares/service.ts`
-- [ ] T033 [P] [US2] Create `apps/web/src/components/ui/notice.tsx` (node 16177) and `apps/web/src/components/program/CopyNotice.tsx`
-- [ ] T034 [US2] Show the copy button or the notice from `access.canCopy` in `apps/web/src/components/ProgramHeader.tsx` and `routes/ProgramDetail.tsx`, and change the "View and copy only" hint in `apps/web/src/components/ShareDialog.tsx` (contracts/ui.md)
+- [X] T032 [US2] Give `copyProgram` in `apps/api/src/modules/programs/service.ts` the modes `own`, `other` and `coaching` (research R4) and check `canCopy` in `copyToMyPrograms`, with 403 "Copying is off for this program." Pass `coaching` from `apps/api/src/modules/shares/service.ts`
+- [X] T033 [P] [US2] Create `apps/web/src/components/ui/notice.tsx` (node 16177) and `apps/web/src/components/program/CopyNotice.tsx`
+- [X] T034 [US2] Show the copy button or the notice from `access.canCopy` in `apps/web/src/components/ProgramHeader.tsx` and `routes/ProgramDetail.tsx`, and change the "View and copy only" hint in `apps/web/src/components/ShareDialog.tsx` (contracts/ui.md)
 
 **Checkpoint**: Stories 1 and 2 can ship together.
 

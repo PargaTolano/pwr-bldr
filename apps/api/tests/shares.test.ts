@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
  JSON_TYPE,
- close, prisma, reset, savedProgram, seedExercises, shareProgram, users } from "./helpers";
+ close, prisma, reset, savedProgram, seedExercises, shareProgram, users, publish, getProgram } from "./helpers";
 
 beforeEach(async () => {
   await reset();
@@ -80,7 +80,14 @@ describe("sharing", () => {
     const { program } = await savedProgram(owner);
     const full = await shareProgram(owner, program.id, "ana@example.com", "FULL").expect(201);
     await shareProgram(owner, program.id, "ben@example.com", "VIEW_COPY").expect(201);
+    await publish(owner, program.id);
     const copy = await ben.post(`/api/programs/${program.id}/copy`).set(JSON_TYPE).expect(201);
+    // Private again: otherwise a revoked user could still open it as a visitor.
+    const published = await getProgram(owner, program.id);
+    await owner
+      .put(`/api/programs/${program.id}/content`)
+      .send({ baseVersion: published.editVersion, program: published, visibility: "PRIVATE" })
+      .expect(200);
 
     await owner.delete(`/api/programs/${program.id}/shares/${full.body.share.id}`).set(JSON_TYPE).expect(204);
     await ana.get(`/api/programs/${program.id}`).expect(404);
