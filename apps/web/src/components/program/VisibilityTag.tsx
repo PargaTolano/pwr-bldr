@@ -5,7 +5,7 @@ export function VisibilityTag({ visibility }: { visibility: Visibility }) {
   return (
     <span
       data-slot="visibility-tag"
-      className="inline-flex h-[22px] shrink-0 items-center rounded-full border border-border-color px-2 text-caption text-text-muted"
+      className="inline-flex shrink-0 items-center rounded-full border border-border-color px-2 py-0.5 text-caption text-text-muted"
     >
       {visibility === "PUBLIC" ? "Public" : "Private"}
     </span>

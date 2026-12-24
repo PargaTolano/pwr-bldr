@@ -28,7 +28,7 @@ export function ConfirmDialog(props: Props) {
   const { open, title, description, confirmLabel, variant = "danger", icon, onConfirm, onCancel } = props;
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <AlertDialogContent>
+      <AlertDialogContent width={variant === "primary" ? "narrow" : "default"}>
         <AlertDialogHeader
           close={
             variant === "primary" && (

@@ -164,6 +164,8 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
     <FeedbackContext.Provider value={draft ? null : viewFeedback}>
     <div className="flex flex-col gap-4 md:gap-6">
       {traineeDeleted && <TraineeDeletedNotice trainee={trainee ?? ""} what="this copy of their program" />}
+      {/* A notice belongs to the header: 12 px below it (design "states", node 16391). */}
+      <div className="flex flex-col gap-3">
       <ProgramHeader
         mode={
           draft
@@ -203,6 +205,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
         onEdit={() => dispatch({ type: "start", program: saved })}
       />
       {!canCopy && <CopyNotice role={role} />}
+      </div>
       {errorCount > 0 && (
         <p role="status" className="text-body text-danger">
           Fix the highlighted fields before saving.

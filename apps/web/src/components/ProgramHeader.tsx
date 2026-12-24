@@ -55,7 +55,7 @@ export function ProgramHeader(props: Props) {
   return (
     <header
       data-slot="program-header"
-      className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-0"
+      className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-x-0"
     >
       <div className="flex max-w-full min-w-0 flex-col gap-2">
         <span className="text-caption text-text-muted">

@@ -33,7 +33,7 @@ export function VisibilitySelect({
     <DropdownMenu>
       <DropdownMenuTrigger
         data-slot="visibility-select"
-        className="inline-flex h-7 w-fit shrink-0 cursor-pointer items-center gap-2 rounded-md border border-border-color bg-surface pr-2 pl-3 outline-none focus-visible:ring-2 focus-visible:ring-focus [@media(pointer:coarse)]:h-11"
+        className="inline-flex h-7 w-fit shrink-0 cursor-pointer items-center gap-2 rounded-md border border-border-color bg-surface pr-2 pl-3 outline-none focus-visible:ring-2 focus-visible:ring-focus data-[state=open]:border-primary [@media(pointer:coarse)]:h-11"
       >
         <span className="text-body-sm text-text-muted">Visibility</span>{" "}
         <chosen.icon className="text-text" />

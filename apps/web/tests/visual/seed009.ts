@@ -208,12 +208,16 @@ export async function seedHub(browser: Browser, base: string, databaseUrl: strin
 }
 
 /** 38 ratings with a mean of 4.6, one of them the rater's 4, and 1,284 copies. */
-async function popular(databaseUrl: string, programId: string, rater: Session, base: string) {
+async function popular(databaseUrl: string, programId: string) {
   await sql(databaseUrl, async (db) => {
     await addCopies(db, programId, 1284);
     await addRatings(db, programId, 23, 14);
+    await db.query(
+      `INSERT INTO "ProgramRating" ("programId", "userId", stars, "updatedAt")
+       SELECT $1, id, 4, now() FROM "User" WHERE email = $2`,
+      [programId, PEOPLE.rater],
+    );
   });
-  await ok(rater, base, "PUT", `/programs/${programId}/rating`, { stars: 4 });
 }
 
 /** The programs of the header, menu, notice and dialog frames. */
@@ -227,22 +231,22 @@ export async function seedPrograms(browser: Browser, base: string, databaseUrl: 
   const draft = await program(coach, base, { name, tags, lift: squat });
   const bare = await program(coach, base, { name, days: 2, lift: squat });
   const published = await program(coach, base, { name, tags, days: 3, lift: squat, visibility: "PUBLIC" });
-  await popular(databaseUrl, published, who.rater!, base);
+  await popular(databaseUrl, published);
   // Another owner, because one owner may not publish the same program twice and tags do not count.
   const plain = await program(who.rivera!, base, { name, days: 3, lift: squat, visibility: "PUBLIC" });
-  await popular(databaseUrl, plain, who.rater!, base);
+  await popular(databaseUrl, plain);
 
   const shared = await program(coach, base, { name, days: 4, lift: squat });
   await ok(coach, base, "POST", `/programs/${shared}/shares`, { email: PEOPLE.viewer, level: "VIEW_COPY" });
 
   const coach_ = async (email: string) => {
     const source = await program(coach, base, { name, days: 5, lift: squat });
-    const share = (await ok(coach, base, "POST", `/programs/${source}/shares`, { email, level: "TRAINEE" })) as Json & { id: string; coachedCopyId: string };
+    const share = (await ok(coach, base, "POST", `/programs/${source}/shares`, { email, level: "TRAINEE" })) as Json & { share: { id: string }; coachedCopyId: string };
     return { source, share };
   };
   const coached = (await coach_(PEOPLE.trainee)).share.coachedCopyId;
   const former = await coach_(PEOPLE.former);
-  const r = await call(coach, base, "DELETE", `/programs/${former.source}/shares/${former.share.id}`);
+  const r = await call(coach, base, "DELETE", `/programs/${former.share.coachedCopyId}/shares/${former.share.share.id}`, {});
   if (r.status >= 300) throw new Error(`ending coaching → ${r.status}`);
 
   return { draft, bare, published, plain, shared, coached, ended: former.share.coachedCopyId };
