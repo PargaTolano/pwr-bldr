@@ -1,7 +1,7 @@
 import { prisma } from "../../db";
 import { getProgramAccess, OWNER_ONLY, requireRole } from "../../lib/access/programAccess";
-import { badRequest, notFound } from "../../middleware/errorHandler";
-import { endCoaching } from "../coaching/service";
+import { badRequest, conflict, notFound } from "../../middleware/errorHandler";
+import { coachingEnded, endCoaching } from "../coaching/service";
 import { copyProgram } from "../programs/service";
 import type { ShareInput, ShareSummary } from "./schema";
 
@@ -60,12 +60,25 @@ export function share(
           email: ["You cannot share a program with yourself."],
         });
       }
+      // The trainee's access to their coached copy changes only when coaching ends (R-16 exception).
+      if (input.level !== "TRAINEE") {
+        const coached = await tx.programShare.count({
+          where: { programId, recipientId: recipient.id, revokedAt: null, level: "TRAINEE" },
+        });
+        if (coached > 0) throw conflict("End coaching before changing their access.", "COACHING_ACTIVE");
+      }
       await tx.programShare.updateMany({
-        where: { programId, recipientId: recipient.id, revokedAt: null },
+        where: {
+          programId,
+          recipientId: recipient.id,
+          revokedAt: null,
+          // A trainee share goes to a new copy, so coaching on this one goes on (009 FR-037a).
+          ...(input.level === "TRAINEE" && { level: { not: "TRAINEE" as const } }),
+        },
         data: { revokedAt: new Date() },
       });
       const coachedCopyId =
-        input.level === "TRAINEE" ? await copyProgram(tx, programId, userId) : null;
+        input.level === "TRAINEE" ? await copyProgram(tx, programId, userId, "coaching") : null;
       const created = await tx.programShare.create({
         data: {
           programId: coachedCopyId ?? programId,
@@ -92,12 +105,17 @@ export function revoke(
 ): Promise<{ newOwnerEmail: string } | null> {
   return prisma.$transaction(
     async (tx) => {
+      // A coach whose trainee ended coaching first is told so, not "not found" (009 edge case).
+      const ended = await tx.programShare.count({
+        where: { id: shareId, programId, sharedById: userId, endReason: { not: null } },
+      });
+      if (ended > 0) throw coachingEnded();
       requireRole(await getProgramAccess(tx, userId, programId), OWNER_ONLY);
       const found = await tx.programShare.findFirst({
         where: { id: shareId, programId, revokedAt: null },
       });
       if (!found) throw notFound(SHARE_NOT_FOUND);
-      if (found.level === "TRAINEE") return { newOwnerEmail: await endCoaching(tx, found) };
+      if (found.level === "TRAINEE") return { newOwnerEmail: await endCoaching(tx, found, "COACH_ENDED") };
       await tx.programShare.update({ where: { id: shareId }, data: { revokedAt: new Date() } });
       return null;
     },

@@ -5,6 +5,7 @@ import {
   feedbackInput,
   programContentSchema,
   shareInput,
+  tagKey,
   type Weekday,
 } from "../src";
 import { block, COL, program, SQUAT, uid } from "./fixtures";
@@ -145,5 +146,60 @@ describe("failure reason and set notes (004)", () => {
   it("allows at most eight columns in a block", () => {
     const columns = Array.from({ length: 9 }, (_, i) => ({ clientId: uid(70 + i), name: `Col ${i}`, type: "REPS" as const }));
     expect(ok(program({ weeks: [{ days: [{ type: "TRAINING", blocks: [block({ columns })] }] }] }))).toBe(false);
+  });
+});
+
+describe("empty 1RMs (FR-030)", () => {
+  const percentageOnly = (values: Record<string, unknown>, over: Partial<Parameters<typeof block>[0]> = {}) =>
+    program({
+      oneRepMaxes: [{ exerciseId: SQUAT, value: null }],
+      weeks: [{ days: [{ type: "TRAINING", blocks: [block({ exercises: [{ exerciseId: SQUAT, sets: [{ values }] }], ...over } as never)] }] }],
+    });
+  const set = { [COL.pct]: { value: 75, source: "manual" }, [COL.weight]: { value: null, source: "computed" } };
+
+  it("accepts a listed lift without a 1RM", () => {
+    expect(ok(program({ oneRepMaxes: [{ exerciseId: SQUAT, value: null }] }))).toBe(true);
+  });
+
+  it("accepts a percentage without weight for a lift listed without a 1RM", () => {
+    expect(ok(percentageOnly(set))).toBe(true);
+  });
+
+  it("still rejects it when the lift is not listed", () => {
+    expect(ok({ ...percentageOnly(set), oneRepMaxes: [] })).toBe(false);
+  });
+
+  it("still rejects it when the block has no weight column", () => {
+    const noWeight = percentageOnly({ [COL.pct]: { value: 75, source: "manual" } }, {
+      columns: [{ clientId: COL.pct, name: "%1RM", type: "PERCENTAGE" }],
+    });
+    expect(ok(noWeight)).toBe(false);
+  });
+
+  it("still rejects a RIR without weight and without a percentage", () => {
+    expect(ok(percentageOnly({ [COL.rir]: { value: 2 } }))).toBe(false);
+  });
+});
+
+describe("description and tags", () => {
+  const withTags = (tags: string[]) => ok({ ...program(), tags });
+
+  it("limits the description to 160 characters after trimming", () => {
+    expect(ok({ ...program(), description: `  ${"x".repeat(160)}  ` })).toBe(true);
+    expect(ok({ ...program(), description: "x".repeat(161) })).toBe(false);
+    expect(programContentSchema.parse({ ...program(), description: "  Hi  " }).description).toBe("Hi");
+  });
+
+  it("limits tags to 5 of 1 to 24 characters without commas", () => {
+    expect(withTags(["a", "b", "c", "d", "x".repeat(24)])).toBe(true);
+    expect(withTags(["a", "b", "c", "d", "e", "f"])).toBe(false);
+    expect(withTags(["x".repeat(25)])).toBe(false);
+    expect(withTags(["   "])).toBe(false);
+    expect(withTags(["upper,lower"])).toBe(false);
+  });
+
+  it("rejects the same tag twice, ignoring case and spaces", () => {
+    expect(tagKey("  Full   Body ")).toBe("full body");
+    expect(withTags(["Full body", " full  BODY "])).toBe(false);
   });
 });

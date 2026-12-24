@@ -11,6 +11,7 @@ export {
   oneRepMaxInput,
   progressQuery,
   saveProgramInput,
+  tagKey,
   weightIssues,
 } from "@pwr-bldr/shared";
 export type {
@@ -30,6 +31,8 @@ export type {
   Program,
   ProgramContent,
   ProgramListItem,
+  ProgramStats,
   SaveProgramInput,
   Summary,
+  Visibility,
 } from "@pwr-bldr/shared";

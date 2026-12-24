@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
+import { PROGRAM_NOT_FOUND } from "../../lib/access/programAccess";
 import { notFound } from "../../middleware/errorHandler";
 import { userId } from "../../middleware/requireAuth";
 import { progressQuery, traineesQuery } from "./schema";
 import * as service from "./service";
 
-/** Coaching ends through the shares routes (revoking a trainee share). Reads for coaches live here. */
+/** Ending coaching and the reads for coaches. Revoking a trainee share also ends it (shares). */
 export const coachingRouter = Router();
 
 const traineeId = (value: unknown): string => {
@@ -13,6 +14,21 @@ const traineeId = (value: unknown): string => {
   if (!parsed.success) throw notFound(service.TRAINEE_NOT_FOUND);
   return parsed.data;
 };
+
+const programId = (value: unknown): string => {
+  const parsed = z.uuid().safeParse(value);
+  if (!parsed.success) throw notFound(PROGRAM_NOT_FOUND);
+  return parsed.data;
+};
+
+coachingRouter.post("/programs/:id/coaching/end", async (req, res) => {
+  res.json(await service.endByRequest(userId(req), programId(req.params.id)));
+});
+
+coachingRouter.post("/programs/:id/coaching/dismiss-notice", async (req, res) => {
+  await service.dismissNotice(userId(req), programId(req.params.id));
+  res.status(204).end();
+});
 
 coachingRouter.get("/coaching/trainees", async (req, res) => {
   const { today, timeZone } = traineesQuery.parse(req.query);

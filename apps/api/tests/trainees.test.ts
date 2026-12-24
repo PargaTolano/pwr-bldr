@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
+import { endCoachingForDeletedAccount } from "../src/modules/coaching/service";
 import {
   type Agent,
   app,
@@ -114,6 +115,25 @@ describe("GET /coaching/trainees", () => {
     await prisma.user.update({ where: { email: "amy@example.com" }, data: { deletedAt: new Date() } });
     const t = (await trainees(boss).expect(200)).body.trainees[0];
     expect(t).toMatchObject({ handle: "@amy", deleted: true });
+  });
+
+  it("keeps a trainee whose deleted account ended coaching, with the copy (009 FR-037)", async () => {
+    const boss = await loggedIn("boss@example.com");
+    await loggedIn("amy@example.com");
+    const copy = await coach(boss, "amy@example.com");
+    const amy = await idOf("amy@example.com");
+    await perform(boss, copy, 0, "2026-12-15T10:00:00Z");
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: amy }, data: { deletedAt: new Date() } });
+      await endCoachingForDeletedAccount(tx, amy);
+    });
+
+    const res = await trainees(boss).expect(200);
+    expect(res.body.isCoach).toBe(true);
+    expect(res.body.trainees).toMatchObject([{ handle: "@amy", deleted: true, programs: [{ id: copy }] }]);
+    const list = await boss.get(`/api/coaching/trainees/${amy}/progress/exercises`).expect(200);
+    expect(list.body.trainee.deleted).toBe(true);
+    expect(list.body.exercises).toHaveLength(1);
   });
 
   it("gives a non-coach isCoach false and an empty list; 401 without a session; 400 on bad input", async () => {

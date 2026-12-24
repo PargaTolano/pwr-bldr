@@ -1,0 +1,51 @@
+# Quickstart: Validate Feature 009
+
+Details: [contracts/api.md](contracts/api.md), [contracts/ui.md](contracts/ui.md),
+[data-model.md](data-model.md).
+
+## Run
+
+```bash
+docker compose -f docker/docker-compose.yml up --build                               # app
+docker compose -f docker/docker-compose.yml run --rm api pnpm -r typecheck
+docker compose -f docker/docker-compose.yml run --rm api pnpm -r test
+pnpm visual:009                                                                      # visual check
+```
+
+Back up `db-data` before the first start (see README): the migration changes existing data.
+
+## Automated evidence
+
+| Criterion | Test |
+|---|---|
+| SC-001 no leaks | `apps/api/tests/planView.test.ts`, `visibility.test.ts` |
+| SC-002 forbidden actions | `visibility.test.ts`, `copy.test.ts`, `ratings.test.ts`, `reviews.test.ts` |
+| SC-004 Hub under 1 s | `hub.test.ts`, 1,000 seeded public programs |
+| SC-006 counts and orders | `hub.test.ts`, `ratings.test.ts`, `profile.test.ts` |
+| SC-007 frames | `frames/report.md` |
+| SC-008 nothing lost | the existing suites, changed only where copying is now refused |
+
+## By hand
+
+Use three accounts: `owner@`, `friend@` and `stranger@example.com`.
+
+1. **Publish**: as owner, build a program with a 1RM, percentages, completed sets and notes. Choose
+   Public and save. As stranger, open its address. Expect Pending sets, no done values or notes, "not
+   set" lifts and empty weights. In the browser's network panel, expect none of the hidden values.
+2. **Copy**: as stranger, copy it, rename the copy and save. Expect no error. Enter a 1RM: weights
+   appear. As owner, expect "1 copy".
+3. **Private**: as owner, choose Private and save. Expect the dialog to mention 1 copy, in the
+   singular. As stranger, expect "not found". As friend with view and copy, expect "Copying is off".
+4. **Duplicate**: as owner, duplicate a public program, give it the same name and publish. Expect
+   "You already published this exact program." with the draft intact.
+5. **Hub**: search, add two tags, sort by Stars, open a program, go back. Expect the same state.
+6. **Coaching**: share as trainee with friend. As friend, end coaching. Expect ownership and the
+   notice; dismiss it and log in elsewhere: it stays dismissed. As owner, expect no access.
+7. **Profile, reviews and requests** (after the account feature): open `/@owner` logged out. Expect
+   login, then the profile. Send, cancel, resend and accept a request.
+
+## Upgrade check
+
+Start the previous version with data, then this one. Expect every program private, no new history
+entries, no old "Coaching ended" notices, and existing copies counted. After merging the account
+feature, start it on a database that already has `0008`: `0007` must apply.

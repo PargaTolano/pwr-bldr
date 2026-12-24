@@ -15,7 +15,7 @@ export async function close() {
 
 export async function reset() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "User", "Program", "Week", "Day", "Block", "Column", "BlockExercise", "ExerciseSet", "Exercise", "ProgramOneRepMax", "ProgramHistory", "ProgramShare", "session" CASCADE',
+    'TRUNCATE "User", "Program", "Week", "Day", "Block", "Column", "BlockExercise", "ExerciseSet", "Exercise", "ProgramOneRepMax", "ProgramHistory", "ProgramShare", "ProgramTag", "ProgramRating", "CoachReview", "CoachingRequest", "session" CASCADE',
   );
 }
 
@@ -60,6 +60,16 @@ export function save(
 
 export async function getProgram(agent: Agent, id: string) {
   return (await agent.get(`/api/programs/${id}`).expect(200)).body as ProgramContent;
+}
+
+/** Makes a program public as its owner. */
+export async function publish(agent: Agent, id: string) {
+  const program = await getProgram(agent, id);
+  const res = await agent
+    .put(`/api/programs/${id}/content`)
+    .send({ baseVersion: program.editVersion, program, visibility: "PUBLIC" })
+    .expect(200);
+  return res.body as ProgramContent;
 }
 
 export function shareProgram(

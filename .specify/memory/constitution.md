@@ -1,28 +1,3 @@
-<!--
-Sync Impact Report
-- Version change: 1.3.0 → 1.4.0 (MINOR: materially changed Design System guidance; no domain
-  rule or principle is removed or redefined)
-- Modified principles: none
-- Added principles: none
-- Added sections: none
-- Modified sections:
-  - Design System › Components: added Nav item, Sidenav, Session bar and Mobile top bar; "top
-    bar" removed from "Others, as drawn"
-  - Design System › Layout: the desktop top bar is replaced by the sidenav rail; desktop content
-    sits beside the rail (216 px rail, 24 px side padding, 1176 px content at 1440 px); mobile
-    uses the new top bar with a menu button that opens the sidenav as a drawer
-- Removed sections: none
-- Source: pwr-bldr-ux.figcraft (components Sidenav, Nav item, Mobile top bar; frames Sidenav —
-  states, Nav drawer · Mobile, Program list, Program editor, Trainee Dashboard, Trainee list),
-  inspected 2026-12-20
-- Not adopted: the workspace switcher drawn in the Sidenav component. No spec describes it, so
-  Principle VI forbids building it; the links take its place
-- Now superseded where they differ: the top bar and Log out statements of specs/001–006
-- Follow-up (not edited by this command):
-  - specs/006-restyle-design-system still describes the top bar; feature 007 replaces it
-  - Root CONSTITUTION.md does not carry 1.2.0, 1.3.0 or this amendment
-- Deferred TODOs: none as placeholders; open design conflicts are listed under Pending revisits
--->
 # pwr-bldr Constitution
 
 pwr-bldr is a web application that lets coaches and people training in general share programs
@@ -39,13 +14,15 @@ testing. Nothing outside it may be required to run (R-01). The Compose file live
 Programs are owned, copied and shared under strict rules: assignment creates an independent
 coach-owned copy with no propagation in either direction (R-02); owners have full edit
 permission (R-03); trainees may edit only feedbackable fields and create notes (R-04); coaches
-can see the trainee's copy (R-05); shares carry exactly one of three permission levels (R-06);
-hub copies grant the copier full permissions (R-07).
+can see the trainee's copy (R-05); shares carry exactly one of three permission levels, none of
+which allows copying a private program (R-06); copies of public programs grant the copier full
+permissions (R-07).
 
 ### III. Auditability and Logical Deletion
 Every program edit MUST be recorded in a hash-chained history that never destroys earlier
-states (R-08). Accounts and programs MUST only be deleted logically (R-10). Coaching ends and
-coach account deletion MUST transfer ownership to the trainee in one transaction (R-09).
+states (R-08). Accounts and programs MUST only be deleted logically (R-10). Coaching ends when
+the coach or the trainee ends it or deletes their account, and MUST transfer ownership to the
+trainee in one transaction (R-09).
 
 ### IV. Data Integrity, Identity and Privacy
 Emails are unique across all accounts (R-14). Duplicate hub publishing is rejected by content
@@ -82,17 +59,17 @@ These rules are immutable. The AI agent MUST follow them strictly.
 | R-03 | The owner of a program must always have full edit permission over every field, including feedbackable fields and performed values, whether or not the program is used for coaching. | Service layer | yes |
 | R-04 | On a coach-owned copy, a trainee may edit only the fields the coach marked feedbackable, and may create notes. Under no circumstances may a trainee alter its structure. | Service layer with Zod validation | yes |
 | R-05 | While a coach owns a copy, the coach must be able to see the trainee's copy, its feedbackable fields and its notes. | Service layer (query scoping) | yes |
-| R-06 | A shared program must carry exactly one of three permission levels: trainee permissions, full permissions, or view and copy only. | Service layer and DB enum | yes |
-| R-07 | A published hub program may be copied into any user's catalog, and the copier must receive full permissions on the copy. | Service layer | yes |
+| R-06 | A shared program must carry exactly one of three permission levels: trainee permissions, full permissions, or view and copy only. No level allows copying a private program: only its owner may copy it. | Service layer and DB enum | yes |
+| R-07 | A published hub program is a program with public visibility. Public means visible to any user with an active session, never to visitors without one. A published hub program may be copied into any user's catalog, and the copier must receive full permissions on the copy. | Service layer | yes |
 | R-08 | Every edit to a program, including performed values, must be recorded in a program-level history. Every history entry must carry a unique chained hash computed from the content fields, the owner and the previous hash. The first entry has no previous hash. Earlier states must never be destroyed. | Service layer and DB history table | yes |
-| R-09 | When coaching ends or the coach's account is deleted, the trainee must become owner of the copy with full permissions, and the coach must lose access to it. Published programs must remain in the hub. | Service layer, in one DB transaction | yes |
+| R-09 | Coaching ends when the coach ends it, the trainee ends it, the coach's account is deleted or the trainee's account is deleted. In every case the trainee must become owner of the copy with full permissions. The coach must lose access to it, except when it ended because the trainee's account was deleted, where R-13 applies. Published programs must remain in the hub. | Service layer, in one DB transaction | yes |
 | R-10 | Deletion of accounts and programs must be logical only. No account or program row may ever be physically removed. The data of a logically deleted trainee must remain stored on that trainee's account. | DB schema (soft-delete field) and service layer | yes |
 | R-11 | Programs must carry their own unit system (imperial or metric). Values must be converted correctly before being passed to library formulas. | Service layer (`apps/api/src/lib/calc`) | yes |
 | R-12 | Aggregated data must never be sold, shared or exposed outside the system until a legally reviewed rule is added to this constitution. | API and worker (no export or transfer path) | no |
-| R-13 | While a trainee's account is logically deleted, their coach must still see the copy the trainee owns, and the UI must show a persistent notice bar at the top of the screen saying so. | Service layer and UI guard | yes |
+| R-13 | While a trainee's account is logically deleted, the coach whose coaching ended because of that deletion must still see the copy the trainee owns, read only and without being able to copy it, and the UI must show a persistent notice bar at the top of the screen saying so. | Service layer and UI guard | yes |
 | R-14 | An account email must be unique across all accounts, logically deleted ones included. Registration with an email that already exists must be rejected. This rule must be revisited when the authentication system is extended. | Service layer and DB unique constraint | yes |
 | R-15 | Multiple coach-trainee links are permitted. Every link must reference the program it concerns. | DB (required program reference) | yes |
-| R-16 | Sharing a program again to the same user must be allowed, and the newest permission level must replace the previous one. | Service layer | yes |
+| R-16 | Sharing a program again to the same user must be allowed, and the newest permission level must replace the previous one. Exception: while a user is coached on a copy, sharing that copy with them at full or view and copy only permissions must be refused, because it would end coaching without transferring the copy (R-09) or let the trainee alter its structure (R-04). Sharing it with them at trainee level again must be allowed and must leave that coaching unchanged. | Service layer | yes |
 | R-17 | A user must never publish to the hub a program identical to one they already published. Identity is decided by a content hash computed from the content fields and the owner only, never from history. The user must be notified that this exact program was already published by them. | Service layer (`apps/api/src/lib/hash`) | yes |
 | R-18 | When a coach and a trainee edit the same field of a copy at the same time, the coach's edit must be applied first and the trainee's second, so the trainee's value is the final value. Both edits must be recorded as separate history entries in that order. | Service layer | yes |
 | R-19 | Every background job must carry a unique key made of the job type plus the period it aggregates. A job whose key already exists must never be queued or run a second time. | Worker and DB (Agenda Postgres backend) | yes |
@@ -372,10 +349,12 @@ On UI and UX, Principle VI and the Design System prevail over every other projec
 - **Compliance review:** Every plan, task list and code review MUST verify compliance with the
   domain rules. Rules marked testable MUST be covered by tests; R-12 is verified by review. UI
   changes MUST also be checked against the design frames at 1440 and 390 px.
+- **3.0.0 (2026-12-24):** R-16 gained an exception for a trainee's own coached copy. Replacing the
+  level there contradicted R-04 and R-09.
 - **Pending revisits:** R-12 awaits a legally reviewed rule; R-14 MUST be revisited when the
   authentication system is extended. Two drawn colour pairs miss WCAG AA (danger text on
   danger-subtle, about 3.7:1; border against surfaces, about 1.5:1) and MUST be revisited in the
   design file. Its guidelines note also names other warning and info colours (`#D97706`,
   `#0284C7`) than its variables; the variables apply until the note is corrected.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-20
+**Version**: 3.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-24

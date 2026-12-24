@@ -3,7 +3,10 @@ import { computeRow } from "./computeRow";
 
 /** Returns a copy of the program with every bound weight and computed RPE recalculated. */
 export function applyCalculations(program: Program): Program {
-  const maxes = new Map(program.oneRepMaxes.map((orm) => [orm.exerciseId, orm.value]));
+  // A lift listed without a 1RM counts as having none.
+  const maxes = new Map(
+    program.oneRepMaxes.flatMap((orm) => (orm.value === null ? [] : [[orm.exerciseId, orm.value] as const])),
+  );
   return {
     ...program,
     weeks: program.weeks.map((week) => ({

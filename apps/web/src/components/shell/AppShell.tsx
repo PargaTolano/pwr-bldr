@@ -11,6 +11,7 @@ import { NavDrawer } from "./NavDrawer";
 import { Sidenav } from "./Sidenav";
 
 const SECTIONS: [string, string][] = [
+  ["/hub", "Hub"],
   ["/progress", "Progress"],
   ["/trainees", "Trainees"],
   ["/programs", "Programs"],

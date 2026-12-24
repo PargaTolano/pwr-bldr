@@ -37,6 +37,7 @@ export function searchPrograms(items: ProgramListItem[], term: string): ProgramL
 
 /** Duplicate is offered on every row the user may copy (data-model §5, R-07 CAN_COPY). */
 export function canDuplicate(item: ProgramListItem): boolean {
+  if (item.readOnly) return false;
   return item.relation === "OWNED" || item.relation === "COACHED" || (item.relation === "SHARED" && item.level !== "TRAINEE");
 }
 

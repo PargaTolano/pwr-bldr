@@ -38,3 +38,11 @@ export async function currentUser(id: string): Promise<SessionUser> {
   if (!user) throw unauthorized();
   return user;
 }
+
+/**
+ * How a user is shown to others. Until accounts have a stored handle (009 research R12), it is the
+ * name part of the email.
+ */
+export function publicHandle(user: { email: string }): string {
+  return `@${user.email.split("@")[0]}`;
+}

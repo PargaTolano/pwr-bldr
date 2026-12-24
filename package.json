@@ -8,7 +8,8 @@
     "typecheck": "pnpm -r typecheck",
     "generate": "prisma generate",
     "visual": "docker compose -p pwr-bldr-visual -f docker/docker-compose.yml -f docker/docker-compose.visual.yml down -v --remove-orphans && docker compose -p pwr-bldr-visual -f docker/docker-compose.yml -f docker/docker-compose.visual.yml up --build --abort-on-container-exit --exit-code-from visual",
-    "visual:007": "export FEATURE=007 FRAMES_SPEC=007-trainee-progress-dashboard; docker compose -p pwr-bldr-visual-007 -f docker/docker-compose.yml -f docker/docker-compose.visual.yml down -v --remove-orphans && docker compose -p pwr-bldr-visual-007 -f docker/docker-compose.yml -f docker/docker-compose.visual.yml up --build --abort-on-container-exit --exit-code-from visual"
+    "visual:007": "export FEATURE=007 FRAMES_SPEC=007-trainee-progress-dashboard; docker compose -p pwr-bldr-visual-007 -f docker/docker-compose.yml -f docker/docker-compose.visual.yml down -v --remove-orphans && docker compose -p pwr-bldr-visual-007 -f docker/docker-compose.yml -f docker/docker-compose.visual.yml up --build --abort-on-container-exit --exit-code-from visual",
+    "visual:009": "export FEATURE=009 FRAMES_SPEC=009-hub-public-profiles; docker compose -p pwr-bldr-visual-009 -f docker/docker-compose.yml -f docker/docker-compose.visual.yml down -v --remove-orphans && docker compose -p pwr-bldr-visual-009 -f docker/docker-compose.yml -f docker/docker-compose.visual.yml up --build --abort-on-container-exit --exit-code-from visual"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

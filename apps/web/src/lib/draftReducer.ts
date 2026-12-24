@@ -13,6 +13,7 @@ import {
   type FeedbackChange,
   linkAnchor,
   type OneRepMax,
+  type Visibility,
   type ProgramContent,
   type Weekday,
   WEEKDAYS,
@@ -48,6 +49,9 @@ export type DraftAction =
   | { type: "start"; program: ProgramContent }
   | { type: "clear" }
   | { type: "rename"; name: string }
+  | { type: "setVisibility"; visibility: Visibility }
+  | { type: "setTags"; tags: string[] }
+  | { type: "setDescription"; description: string }
   | { type: "setLabeling"; labeling: DayLabeling }
   | { type: "addWeek" }
   | { type: "duplicateWeek"; week: number }
@@ -366,6 +370,12 @@ export function draftReducer(state: Draft, action: DraftAction): Draft {
   switch (action.type) {
     case "rename":
       return { ...state, name: action.name };
+    case "setVisibility":
+      return { ...state, visibility: action.visibility };
+    case "setTags":
+      return { ...state, tags: action.tags };
+    case "setDescription":
+      return { ...state, description: action.description };
     case "setLabeling": {
       if (action.labeling === "WEEKDAYS" && !canUseWeekdays(state)) return state;
       return {

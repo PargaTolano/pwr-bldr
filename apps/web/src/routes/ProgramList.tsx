@@ -236,7 +236,7 @@ export function ProgramList() {
                             <Icon.Copy />
                           </IconButton>
                         )}
-                        {program.relation !== "SHARED" && (
+                        {program.relation !== "SHARED" && !program.readOnly && (
                           <IconButton
                             tone="danger"
                             className="max-md:size-11 max-md:after:inset-0"

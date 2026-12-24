@@ -47,8 +47,32 @@ describe("exercise details", () => {
   });
 });
 
+const png = Buffer.concat([Buffer.from("\x89PNG\r\n\x1a\n", "latin1"), Buffer.alloc(20)]);
+
+describe("custom exercises in public programs (009 FR-012)", () => {
+  it("opens them to visitors only while public, and never in search", async () => {
+    const { owner, ben } = await users();
+    const custom = (await create(owner, { name: "Secret Lift" }, [[png, "a.png"]]).expect(201)).body;
+    const program = await createProgram(owner);
+    const { block } = fullBlock();
+    block.exercises = [{ id: randomUUID(), exerciseId: custom.id, sets: [] }];
+    const saved = (await save(owner, withBlock(program, block)).expect(200)).body;
+    await ben.get(`/api/exercises/${custom.id}`).expect(404);
+
+    const put = (visibility: string, content: typeof saved) =>
+      owner.put(`/api/programs/${program.id}/content`).send({ baseVersion: content.editVersion, program: content, visibility }).expect(200);
+    const published = (await put("PUBLIC", saved)).body;
+    await ben.get(`/api/exercises/${custom.id}`).expect(200);
+    await ben.get(custom.images[0]).expect(200);
+    expect((await ben.get("/api/exercises?query=Secret").expect(200)).body).toEqual([]);
+
+    await put("PRIVATE", published);
+    await ben.get(`/api/exercises/${custom.id}`).expect(404);
+    await ben.get(custom.images[0]).expect(404);
+  });
+});
+
 describe("custom exercises in shared programs (FR-011)", () => {
-  const png = Buffer.concat([Buffer.from("\x89PNG\r\n\x1a\n", "latin1"), Buffer.alloc(20)]);
 
   it("can be viewed and saved inside the shared program, but not searched", async () => {
     const { owner, ana } = await users();

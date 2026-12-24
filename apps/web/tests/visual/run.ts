@@ -17,21 +17,25 @@ import { compareContent } from "./texts";
 import { COACH, TRAINEE, seed, session, shareUlUfb } from "./seed";
 import { seed007 } from "./seed007";
 import { scenes007, undrawn007 } from "./scenes007";
+import { CLOCK, PEOPLE, seedHub, seedPrograms, type Seeded009, type Who } from "./seed009";
+import { type Scene009, scenes009, undrawn009 } from "./scenes009";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const BASE = process.env.BASE_URL ?? "http://localhost:5173";
-// Feature 007 (`--feature 007` or FEATURE=007) uses its own targets, accepted list, seed and scenes.
+// Features 007 and 009 (`--feature 00N` or FEATURE=00N) use their own targets, accepted list, seed and scenes.
 const argFeature = process.argv.includes("--feature") ? process.argv[process.argv.indexOf("--feature") + 1] : undefined;
 const feature = argFeature ?? process.env.FEATURE ?? "006";
 const f007 = feature === "007";
-const OUT =
-  process.env.FRAMES_DIR ??
-  join(here, f007 ? "../../../../specs/007-trainee-progress-dashboard/frames" : "../../../../specs/006-restyle-design-system/frames");
+const f009 = feature === "009";
+const SPEC = f009 ? "009-hub-public-profiles" : f007 ? "007-trainee-progress-dashboard" : "006-restyle-design-system";
+/** `targets.json` for 006, `targets.00N.json` for a later feature; `accepted` alike. */
+const fileOf = (name: string) => (f007 || f009 ? `${name}.${feature}.json` : `${name}.json`);
+const OUT = process.env.FRAMES_DIR ?? join(here, "../../../../specs", SPEC, "frames");
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : undefined;
 /** The fixed clock of every 007 browser context (research R5, R12). */
 const FIXED_CLOCK = "2026-12-20T12:00:00";
 
-const targets = JSON.parse(readFileSync(join(here, f007 ? "targets.007.json" : "targets.json"), "utf8")) as Targets;
+const targets = JSON.parse(readFileSync(join(here, fileOf("targets")), "utf8")) as Targets;
 
 interface Accepted {
   id: number;
@@ -52,7 +56,7 @@ interface Accepted {
   /** Hug widths only: accepted when off by at most this many px per text run inside. */
   maxPerTextRun?: number;
 }
-const accepted = JSON.parse(readFileSync(join(here, f007 ? "accepted.007.json" : "accepted.json"), "utf8")) as Accepted[];
+const accepted = JSON.parse(readFileSync(join(here, fileOf("accepted")), "utf8")) as Accepted[];
 const escape = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
 /** `*` matches any text and `{a,b}` either word. */
 const glob = (pattern: string | undefined, value: string) =>
@@ -88,7 +92,7 @@ async function waitForApp() {
   for (;;) {
     try {
       // The gallery needs only the web server; frames need the API too (401 = it answers).
-      const r = await fetch(only === "components" && !f007 ? `${BASE}/tests/visual/gallery.html` : `${BASE}/api/exercises?query=bench`);
+      const r = await fetch(only === "components" && !f007 && !f009 ? `${BASE}/tests/visual/gallery.html` : `${BASE}/api/exercises?query=bench`);
       if (r.status === 200 || r.status === 401) return;
     } catch {
       // not up yet
@@ -385,6 +389,153 @@ async function frames007(browser: Browser) {
   await pool(jobs);
 }
 
+// ---- Feature 009 frames ----
+
+const DATABASE_URL = () => process.env.DATABASE_URL ?? "postgresql://pwr:pwr@db:5432/pwr_bldr";
+
+/** A seed that fails is reported, and the frames are still opened, so that each one says what it lacks. */
+async function seeding<T>(name: string, run: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await run();
+  } catch (e) {
+    sections.push({ name, diffs: [], error: (e as Error).message.split("\n")[0] });
+    return undefined;
+  }
+}
+
+const NO_PROGRAMS: Seeded009 = { draft: "0", bare: "0", published: "0", plain: "0", shared: "0", coached: "0", ended: "0" };
+
+async function frames009(browser: Browser) {
+  const signedIn = new Map<Who, Awaited<ReturnType<typeof session>>>();
+  const signIn = async (w: Who) => {
+    if (!signedIn.has(w)) {
+      const who = await session(browser, BASE, PEOPLE[w], [1440, 900], CLOCK);
+      const { user } = (await (await who.api.get(`${BASE}/api/auth/me`)).json()) as { user: { id: string } };
+      await who.context.addInitScript(
+        ([key, value]) => (globalThis as unknown as { localStorage: Storage }).localStorage.setItem(key!, value!),
+        [`pwr-bldr:display:${user.id}`, JSON.stringify({ distanceUnit: "yd", rounding: {} })],
+      );
+      signedIn.set(w, who);
+    }
+    return signedIn.get(w)!;
+  };
+
+  const run = async (scene: Scene009) => {
+    const target = targets.frames[scene.frame];
+    if (!target) return;
+    const section: Section = { name: scene.frame, diffs: [] };
+    sections.push(section);
+    const page = await (await signIn(scene.who)).context.newPage();
+    page.setDefaultTimeout(8000);
+    // As in 006: a dialog drawn taller than the viewport is measured at its drawn size.
+    const drawn = (target.slots.dialog as Spec | undefined)?.h ?? 0;
+    await page.setViewportSize({ width: target.viewport[0], height: Math.max(target.viewport[1], drawn + 32) });
+    try {
+      for (const [i, step] of scene.steps.entries()) {
+        try {
+          await step.act(page);
+        } finally {
+          // The screenshot shows how far the steps got.
+          if (i === 0) {
+            section.shot = `${scene.frame}.app.png`;
+            await page.screenshot({ path: join(OUT, section.shot), fullPage: true });
+          }
+        }
+        const slots = Object.keys(target.slots);
+        // A confirmation opened from a dialog lies over it: the drawn dialog is the confirmation.
+        const confirming = (await page.locator('[role="alertdialog"]').count()) > 0;
+        const selectorOf = (slot: string) =>
+          !confirming || !slot.startsWith("dialog")
+            ? slotSelector(slot)
+            : slot === "dialog"
+              ? '[role="alertdialog"]'
+              : `[role="alertdialog"] ${slotSelector(slot)}`;
+        const probes: Probe[] = slots.map((slot) => ({
+          key: slot,
+          selector: selectorOf(slot),
+          origin: confirming && step.origin === slotSelector("dialog") ? '[role="alertdialog"]' : step.origin,
+          // The drawer holds only the navigation; a menu opened from a header is outside it.
+          within: step.within,
+        }));
+        const got = await measure(page, probes);
+        for (const slot of slots) {
+          section.diffs.push(...compare(slot, target.slots[slot] as Spec, got[slot] ?? null, { box: true }));
+          const texts = target.texts?.[slot];
+          if (!texts) continue;
+          const selector = `${step.within ? `${step.within} ` : ""}${selectorOf(slot)}`;
+          section.diffs.push(...(await compareContent(page, slot, selector, { texts })));
+        }
+      }
+    } catch (e) {
+      section.error = (e as Error).message.split("\n")[0];
+    }
+    await page.close({ runBeforeUnload: false });
+  };
+
+  // The Hub frames count the public programs, so they are measured before the others are added.
+  await seeding("Seed · Hub", () => seedHub(browser, BASE, DATABASE_URL()));
+  const hubScenes = scenes009(NO_PROGRAMS).hub;
+  await pool(hubScenes.map((s) => () => run(s)));
+
+  // Widths 390 to 1920 and the Tab pass over the drawn screens (SC-009).
+  const widths: Section = { name: "Widths 390 to 1920", diffs: [] };
+  const keyboard: Section = { name: "Keyboard", diffs: [] };
+  const audit = (scenes: Scene009[]) =>
+    pool(
+      scenes
+        .filter((s) => !s.frame.endsWith("mobile") && s.frame !== "nav-drawer")
+        .map((scene) => async () => {
+          const page = await (await signIn(scene.who)).context.newPage();
+          page.setDefaultTimeout(8000);
+          await page.setViewportSize({ width: 1440, height: 900 });
+          const add = (section: Section, problems: string[]) => {
+            for (const actual of new Set(problems)) section.diffs.push({ slot: scene.frame, prop: "audit", expected: "none", actual });
+          };
+          try {
+            await scene.steps[0]!.act(page);
+            // An open menu or popover keeps Tab inside itself by design: the screen beneath it is what is audited.
+            if (await page.locator('[role="menu"], [data-radix-popper-content-wrapper] [role="radiogroup"]').count()) await page.keyboard.press("Escape");
+            add(widths, await auditWidths(page));
+            for (const width of [1440, 390]) {
+              await page.setViewportSize({ width, height: 900 });
+              await page.evaluate("document.querySelectorAll('[data-audit-seen]').forEach((e) => e.removeAttribute('data-audit-seen'))");
+              add(keyboard, (await auditKeyboard(page)).map((p) => `${width} px: ${p}`));
+            }
+          } catch (e) {
+            add(widths, [`could not reach the screen: ${(e as Error).message.split("\n")[0]}`]);
+          }
+          await page.close({ runBeforeUnload: false });
+        }),
+    );
+  await audit(hubScenes);
+  const seeded = (await seeding("Seed · programs", () => seedPrograms(browser, BASE, DATABASE_URL()))) ?? NO_PROGRAMS;
+  const programScenes = scenes009(seeded).programs;
+  await pool(programScenes.map((s) => () => run(s)));
+  await audit(programScenes);
+  // Jobs run a few at a time, so put the report back in a fixed order.
+  sections.sort((a, b) => a.name.localeCompare(b.name));
+
+  const dir = join(OUT, "undrawn");
+  mkdirSync(dir, { recursive: true });
+  await pool(
+    undrawn009(seeded).flatMap((surface) =>
+      [{ width: 1440, height: 900 }, { width: 390, height: 844 }].map((viewport) => async () => {
+        const page = await (await signIn(surface.who)).context.newPage();
+        page.setDefaultTimeout(8000);
+        await page.setViewportSize(viewport);
+        try {
+          await surface.act(page);
+          await page.screenshot({ path: join(dir, `${surface.name}.${viewport.width}.app.png`) });
+        } catch (e) {
+          sections.push({ name: `undrawn/${surface.name}.${viewport.width}`, diffs: [], error: (e as Error).message.split("\n")[0] });
+        }
+        await page.close({ runBeforeUnload: false });
+      }),
+    ),
+  );
+  sections.push(widths, keyboard);
+}
+
 // ---- Surfaces with no frame ----
 
 /** Screenshots every undrawn surface at both widths, for review by eye (FR-013). */
@@ -464,7 +615,7 @@ function report(): number {
     "# Visual check report",
     "",
     `Generated ${new Date().toISOString()} against ${BASE}. Geometry within 1 px; colour and type exact.`,
-    `Targets: \`apps/web/tests/visual/${f007 ? "targets.007.json" : "targets.json"}\`. Accepted differences: \`apps/web/tests/visual/${f007 ? "accepted.007.json" : "accepted.json"}\`.`,
+    `Targets: \`apps/web/tests/visual/${fileOf("targets")}\`. Accepted differences: \`apps/web/tests/visual/${fileOf("accepted")}\`.`,
     "",
   ];
   const summary: string[] = ["| Section | Differences | Accepted | Proposed | Status |", "|---|---|---|---|---|"];
@@ -490,7 +641,7 @@ function report(): number {
   }
   // The design owner's sign-off is written by hand, so it is copied in rather than lost on a rerun.
   const review = join(OUT, "review.md");
-  if (f007 && existsSync(review)) body.push(readFileSync(review, "utf8").trimEnd(), "");
+  if ((f007 || f009) && existsSync(review)) body.push(readFileSync(review, "utf8").trimEnd(), "");
   writeFileSync(join(OUT, "report.md"), [...lines, ...summary, "", ...body].join("\n"));
   return open;
 }
@@ -500,11 +651,11 @@ async function main() {
   await waitForApp();
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   try {
-    if (f007) {
-      await frames007(browser);
-    }
-    if (!f007 && only !== "frames") await components(browser);
-    if (!f007 && only !== "components") {
+    if (f007) await frames007(browser);
+    if (f009) await frames009(browser);
+    const f006 = !f007 && !f009;
+    if (f006 && only !== "frames") await components(browser);
+    if (f006 && only !== "components") {
       const ctx = await frames(browser);
       await undrawn(browser, ctx);
       await audit(browser, ctx);
