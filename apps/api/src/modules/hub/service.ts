@@ -28,7 +28,7 @@ interface Row {
   id: string;
   name: string;
   description: string;
-  email: string;
+  handle: string;
   authorDeleted: boolean;
   copies: number;
   average: number | null;
@@ -41,7 +41,7 @@ export async function listPrograms({ q, tag, sort, offset }: HubQuery): Promise<
     SELECT count(*)::int AS total, count(*) FILTER (WHERE ${matches})::int AS matching
     FROM "Program" p WHERE ${PUBLIC}`;
   const rows = await prisma.$queryRaw<Row[]>`
-    SELECT p.id, p.name, p.description, u.email, u."deletedAt" IS NOT NULL AS "authorDeleted",
+    SELECT p.id, p.name, p.description, u.handle, u."deletedAt" IS NOT NULL AS "authorDeleted",
       coalesce(c.copies, 0) AS copies, r.average
     FROM "Program" p
     JOIN "User" u ON u.id = p."ownerId"

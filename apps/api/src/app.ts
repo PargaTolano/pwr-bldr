@@ -4,7 +4,6 @@ import { errorHandler, notFound } from "./middleware/errorHandler";
 import { logger } from "./middleware/logger";
 import { requireAuth } from "./middleware/requireAuth";
 import { requireJson } from "./middleware/requireJson";
-import { createSession } from "./middleware/session";
 import { coachingRouter } from "./modules/coaching/routes";
 import { historyRouter } from "./modules/history/routes";
 import { hubRouter } from "./modules/hub/routes";
@@ -14,12 +13,12 @@ import { authRouter } from "./modules/users/routes";
 
 export function createApp() {
   const app = express();
-  const session = createSession();
   app.disable("x-powered-by");
+  // One proxy in front (Vite in development): the caller's address is the one it forwards.
+  app.set("trust proxy", 1);
   app.use(logger);
   app.use(express.json({ limit: "5mb" }));
   app.use(requireJson);
-  app.use(session.middleware);
 
   const api = Router();
   api.use(authRouter); // register and login are public; the router guards its own routes
@@ -42,6 +41,5 @@ export function createApp() {
     throw notFound();
   });
   app.use(errorHandler);
-  app.locals.close = session.close;
   return app;
 }

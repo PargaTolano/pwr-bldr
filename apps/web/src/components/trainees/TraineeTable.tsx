@@ -1,6 +1,7 @@
 import type { TraineeSummary } from "@pwr-bldr/shared";
 import { Link, useNavigate } from "react-router";
 import { Icon } from "../Icon";
+import { Avatar } from "../ui/avatar";
 import {
   DataTable,
   DataTableBody,
@@ -10,7 +11,7 @@ import {
   DataTableHeaderRow,
   DataTableRow,
 } from "../ui/table";
-import { Avatar, formatDate, formatTime, ProgramAvatar, programNames, StatusPill } from "./parts";
+import { formatDate, formatTime, ProgramAvatar, programNames, StatusPill } from "./parts";
 
 const COLUMN = {
   trainee: "md:flex-1",
@@ -54,15 +55,15 @@ export function TraineeTable({ trainees }: { trainees: TraineeSummary[] }) {
             <DataTableCell className={`${COLUMN.trainee} flex items-center gap-2 max-md:px-0`}>
               <Link
                 to={`/trainees/${t.userId}`}
-                title={t.handle}
+                title={`@${t.handle}`}
                 className="min-w-0 truncate text-body-strong text-primary underline-offset-4 hover:underline"
               >
-                {t.handle}
+                @{t.handle}
               </Link>
               <StatusPill trainee={t} />
             </DataTableCell>
             <DataTableCell className={`${COLUMN.email} flex items-center gap-2 max-md:px-0`}>
-              <Avatar handle={t.handle} />
+              <Avatar src={t.pictureUrl} handle={t.handle} letters={1} className="size-6 bg-border-color text-caption" />
               <span className="block truncate text-body text-text" title={t.email}>
                 {t.email}
               </span>

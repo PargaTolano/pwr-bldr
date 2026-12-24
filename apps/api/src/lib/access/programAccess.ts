@@ -22,7 +22,7 @@ export interface ProgramAccessInfo {
   trainee: string | null;
   /** The coach must be told that the trainee's account is logically deleted (R-13). */
   traineeDeleted: boolean;
-  /** The former coach's email, for a new owner who has not dismissed the notice (009 FR-035). */
+  /** The former coach's handle, for a new owner who has not dismissed the notice (009 FR-035). */
   endedCoach: string | null;
 }
 
@@ -33,17 +33,17 @@ const formerLink = (tx: Tx, userId: string, programId: string) =>
   });
 
 /**
- * Who coached this owner, while their latest coaching link on the program ended and the notice is
+ * The handle of who coached this owner, while their latest coaching link on the program ended and the notice is
  * not dismissed. A deleted trainee is told nothing (research R8).
  */
 async function endedCoach(tx: Tx, userId: string, programId: string): Promise<string | null> {
   const link = await tx.programShare.findFirst({
     where: { programId, recipientId: userId, level: "TRAINEE" },
     orderBy: { createdAt: "desc" },
-    select: { endReason: true, noticeDismissedAt: true, sharedBy: { select: { email: true } } },
+    select: { endReason: true, noticeDismissedAt: true, sharedBy: { select: { handle: true } } },
   });
   if (!link?.endReason || link.endReason === "TRAINEE_DELETED" || link.noticeDismissedAt) return null;
-  return link.sharedBy.email;
+  return link.sharedBy.handle;
 }
 
 /**

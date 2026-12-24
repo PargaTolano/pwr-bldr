@@ -55,7 +55,7 @@ function stub(exercises = [{ exerciseId: BENCH, name: "Barbell Bench Press", met
     const path = url.replace(/^\/api/, "");
     urls.push(path);
     const body =
-      path === "/auth/me" ? { user: { id: "u", email: "a@example.com" } }
+      path === "/auth/me" ? { user: { id: "u", email: "a@example.com", handle: "a" } }
       : path === "/programs" ? []
       : path.startsWith("/progress/exercises") ? { exercises }
       : path.startsWith("/progress?") ? data

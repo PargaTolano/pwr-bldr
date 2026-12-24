@@ -94,8 +94,8 @@ async function sql<T>(databaseUrl: string, run: (db: pg.Client) => Promise<T>): 
 const CROWD = 60;
 const crowdUsers = (db: pg.Client) =>
   db.query(
-    `INSERT INTO "User" (id, email, "passwordHash", "updatedAt")
-     SELECT gen_random_uuid(), 'crowd' || n || '@crowd.test', 'x', now() FROM generate_series(1, $1::int) n
+    `INSERT INTO "User" (id, email, handle, "updatedAt")
+     SELECT gen_random_uuid(), 'crowd' || n || '@crowd.test', 'crowd' || n, now() FROM generate_series(1, $1::int) n
      ON CONFLICT (email) DO NOTHING`,
     [CROWD],
   );

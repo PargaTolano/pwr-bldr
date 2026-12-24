@@ -11,7 +11,8 @@ export default defineConfig({
     // pwr-web: the visual check (docker-compose.visual.yml). ngrok: tunnelled access (leading dot
     // matches any subdomain).
     allowedHosts: ["pwr-web", ".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.io"],
-    proxy: { "/api": process.env.API_URL ?? "http://localhost:3000" },
+    // xfwd: the API delays repeated wrong passwords per caller address (008 FR-086).
+    proxy: { "/api": { target: process.env.API_URL ?? "http://localhost:3000", xfwd: true } },
   },
   test: {
     environment: "jsdom",

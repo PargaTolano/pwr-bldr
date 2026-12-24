@@ -49,7 +49,7 @@ async function program(seed: Seed): Promise<string> {
     const rater = await prisma.user.upsert({
       where: { email: `rater${i}@example.com` },
       update: {},
-      create: { email: `rater${i}@example.com`, passwordHash: "x" },
+      create: { email: `rater${i}@example.com`, handle: `rater${i}` },
     });
     await prisma.programRating.create({ data: { programId: id, userId: rater.id, stars } });
   }

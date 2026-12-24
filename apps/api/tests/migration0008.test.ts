@@ -143,3 +143,34 @@ describe("migration 0008: history (research R7)", () => {
     for (const key of ["visibility", "description", "tags"]) expect(latest.snapshot).not.toHaveProperty(key);
   });
 });
+
+/** The account feature merged after Part A, so `0007` also runs on databases that have `0008` (T063). */
+describe("migrations 0007 and 0008 in either order", () => {
+  const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  const OTHER = "migration_order_test";
+  beforeAll(() => db.connect());
+  afterAll(async () => {
+    await db.query(`DROP SCHEMA IF EXISTS ${OTHER} CASCADE`);
+    await db.end();
+  });
+
+  async function schemaAfter(names: string[]) {
+    await db.query(`DROP SCHEMA IF EXISTS ${OTHER} CASCADE; CREATE SCHEMA ${OTHER}; SET search_path TO ${OTHER}, public`);
+    for (const name of names) await db.query(`BEGIN; ${sql(name)}; COMMIT`);
+    const rows = async (text: string) => (await db.query(text, [OTHER])).rows;
+    return {
+      columns: await rows(`SELECT table_name, column_name, udt_name, is_nullable, column_default
+        FROM information_schema.columns WHERE table_schema = $1 ORDER BY table_name, column_name`),
+      indexes: await rows(`SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = $1 ORDER BY indexname`),
+      constraints: await rows(`SELECT conname, pg_get_constraintdef(c.oid) AS def FROM pg_constraint c
+        JOIN pg_namespace n ON n.oid = c.connamespace WHERE n.nspname = $1 ORDER BY conname, def`),
+    };
+  }
+
+  it("ends with the same schema", async () => {
+    const inOrder = await schemaAfter([...BEFORE, "0007_auth_profiles", "0008_hub_profiles"]);
+    const hubFirst = await schemaAfter([...BEFORE, "0008_hub_profiles", "0007_auth_profiles"]);
+    expect(inOrder.columns.map((c) => c.column_name)).toContain("handle");
+    expect(hubFirst).toEqual(inOrder);
+  });
+});

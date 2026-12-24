@@ -26,6 +26,8 @@ export interface Probe {
   within?: string;
   /** Measure geometry relative to this element's top-left (document coordinates otherwise). */
   origin?: string;
+  /** Take the nth match (from 0) instead of the first: skeleton blocks share one selector. */
+  nth?: number;
 }
 
 /** Runs in the browser. Kept self-contained: it is serialised by Playwright. */
@@ -93,7 +95,13 @@ function readAll(probes: Probe[]): Record<string, Measured | null> {
     // `a || b`: alternatives tried in order.
     let el: Element | null = null;
     for (const sel of p.selector.split("||").map((x) => x.trim())) {
-      el = scope ? (scope instanceof Element && scope.matches(sel) ? scope : scope.querySelector(sel)) : null;
+      el = !scope
+        ? null
+        : p.nth !== undefined
+          ? (scope.querySelectorAll(sel)[p.nth] ?? null)
+          : scope instanceof Element && scope.matches(sel)
+            ? scope
+            : scope.querySelector(sel);
       if (el) break;
     }
     if (!el || !shown(el)) {

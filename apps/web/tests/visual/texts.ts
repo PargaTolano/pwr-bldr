@@ -32,9 +32,24 @@ function read(selector: string): { height: number; texts: Found[]; marks: Mark[]
     let place = box(0, 0, 0, 0);
     if (el instanceof HTMLSelectElement || (el instanceof HTMLInputElement && el.type !== "date")) {
       text = el instanceof HTMLSelectElement ? (el.selectedOptions[0]?.text ?? "") : el.value || el.placeholder;
+      // A typed password is drawn as bullets.
+      if (el instanceof HTMLInputElement && el.type === "password") text = "•".repeat(el.value.length) || el.placeholder;
       if (el instanceof HTMLInputElement && !el.value) color = getComputedStyle(el, "::placeholder").color;
       // The browser gives no box for a field's text: its left edge is what is compared.
       place = box(r.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), r.top, 0, r.height);
+    } else if (el instanceof HTMLTextAreaElement) {
+      text = el.value || el.placeholder;
+      // Collapsed for a moment, its scroll height is the text's own height plus the padding.
+      const height = el.style.height;
+      el.style.height = "0";
+      const lines = el.scrollHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      el.style.height = height;
+      place = box(
+        r.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth),
+        r.top + parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth),
+        0,
+        lines,
+      );
     } else {
       const nodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
       if (!nodes.length) continue;

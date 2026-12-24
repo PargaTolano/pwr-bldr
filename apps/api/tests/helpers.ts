@@ -3,28 +3,77 @@ import type { Block, ProgramContent } from "@pwr-bldr/shared";
 import request from "supertest";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db";
+import { limits } from "../src/lib/security/limits";
+import { auth } from "../src/lib/supabase/client";
+import { ensureUser } from "../src/modules/users/service";
 
 export { prisma };
 
 export const app = createApp();
 
 export async function close() {
-  await app.locals.close();
   await prisma.$disconnect();
 }
 
+/** Empties our tables, Auth's users and the text table, and forgets every limit. */
 export async function reset() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "User", "Program", "Week", "Day", "Block", "Column", "BlockExercise", "ExerciseSet", "Exercise", "ProgramOneRepMax", "ProgramHistory", "ProgramShare", "ProgramTag", "ProgramRating", "CoachReview", "CoachingRequest", "session" CASCADE',
+    'TRUNCATE "User", "Program", "Week", "Day", "Block", "Column", "BlockExercise", "ExerciseSet", "Exercise", "ProgramOneRepMax", "ProgramHistory", "ProgramShare", "ProgramTag", "ProgramRating", "CoachReview", "CoachingRequest", "TwoFactorRemoval" CASCADE',
+  );
+  for (;;) {
+    const users = await auth.listUsers();
+    if (!users.length) break;
+    await Promise.all(users.map((user) => auth.deleteUser(user.id)));
+  }
+  await prisma.$executeRawUnsafe("TRUNCATE testing.sms");
+  await fetch(`${MAIL}/api/v1/messages`, { method: "DELETE" });
+  limits.reset();
+}
+
+const MAIL = process.env.MAIL_URL ?? "http://mail:8025";
+
+/** The token of the newest link to `path` sent to `to`, waiting up to 10 s for it. */
+export async function mailedToken(to: string, path = "/confirm-email"): Promise<string> {
+  const until = Date.now() + 10_000;
+  for (;;) {
+    const found = (await inbox(to)).map((text) => text.match(new RegExp(`${path}\\?token=([A-Za-z0-9_.-]+)`))).find(Boolean);
+    if (found) return found[1]!;
+    if (Date.now() > until) throw new Error(`no ${path} email for ${to}`);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+/** The texts of the emails to `to`, newest first. */
+export async function inbox(to: string): Promise<string[]> {
+  const search = (await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`)).json()) as {
+    messages: { ID: string }[];
+  };
+  return Promise.all(
+    (search.messages ?? []).map(async ({ ID }) =>
+      ((await (await fetch(`${MAIL}/api/v1/message/${ID}`)).json()) as { Text: string }).Text,
+    ),
   );
 }
 
 export const JSON_TYPE = { "Content-Type": "application/json" };
 
-export async function loggedIn(email = "a@example.com") {
+export const PASSWORD = "test-password-123";
+
+/** A confirmed account in Auth with our row, without logging in. */
+export async function createAccount(email = "a@example.com", password = PASSWORD) {
+  const authUser = await auth.createUser({ email, password, email_confirm: true });
+  return (await ensureUser(authUser))!;
+}
+
+export async function logIn(email = "a@example.com", password = PASSWORD) {
   const agent = request.agent(app);
-  await agent.post("/api/auth/register").send({ email, password: "password123" }).expect(201);
+  await agent.post("/api/auth/login").send({ email, password }).expect(200);
   return agent;
+}
+
+export async function loggedIn(email = "a@example.com") {
+  await createAccount(email);
+  return logIn(email);
 }
 
 export const SQUAT = "00000000-0000-4000-8000-0000000000a1";

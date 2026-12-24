@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { userId } from "../../middleware/requireAuth";
 import { hubQuery, hubTagsQuery, ratingInput } from "./schema";
 import * as service from "./service";
 
@@ -14,9 +15,9 @@ hubRouter.get("/hub/tags", async (req, res) => {
 
 hubRouter.put("/programs/:id/rating", async (req, res) => {
   const { stars } = ratingInput.parse(req.body);
-  res.json(await service.rateProgram(req.session.userId!, req.params.id, stars));
+  res.json(await service.rateProgram(userId(req), String(req.params.id), stars));
 });
 
 hubRouter.delete("/programs/:id/rating", async (req, res) => {
-  res.json(await service.removeRating(req.session.userId!, req.params.id));
+  res.json(await service.removeRating(userId(req), String(req.params.id)));
 });

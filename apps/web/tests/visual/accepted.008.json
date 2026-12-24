@@ -1,0 +1,112 @@
+[
+  {
+    "id": 1,
+    "where": "Every account frame",
+    "reason": "The design draws a Billing link and tab; Billing is not built (spec, Design Reference). The two tabs that remain are wider.",
+    "status": "accepted",
+    "section": "{profile,profile-mobile,security,security-mobile,loading-profile,loading-profile-mobile,loading-security,loading-security-mobile}",
+    "slot": "account-tabs*",
+    "prop": "*"
+  },
+  {
+    "id": 2,
+    "where": "Loading frames",
+    "reason": "The design draws a workspace switcher and a Hub link; neither is built (spec, Design Reference), so the links sit higher.",
+    "status": "accepted",
+    "section": "{loading-session,loading-program-list,loading-program,loading-trainee-list}",
+    "slot": "sidenav",
+    "prop": "*"
+  },
+  {
+    "id": 3,
+    "where": "Both reset frames",
+    "reason": "The \"Sign out of all other devices\" checkbox is not built; a line of text stands in its place (FR-066).",
+    "status": "accepted",
+    "section": "{reset-email,reset-email-mobile,reset-sms,reset-sms-mobile}",
+    "slot": "auth-card",
+    "prop": "text"
+  },
+  {
+    "id": 4,
+    "where": "Security, danger zone",
+    "reason": "The description is the text of FR-073, not the drawn one.",
+    "status": "accepted",
+    "section": "{security,security-mobile,loading-security,loading-security-mobile}",
+    "slot": "card-danger",
+    "prop": "text"
+  },
+  {
+    "id": 5,
+    "where": "Password reset · Success",
+    "reason": "The design draws the number of devices signed out; Supabase does not report it.",
+    "status": "accepted",
+    "section": "reset-success",
+    "slot": "auth-card › \"You're signed in.*",
+    "prop": "wording"
+  },
+  {
+    "id": 6,
+    "where": "Both reset frames",
+    "reason": "The line that stands in for the checkbox says something else and starts where the box was (FR-066).",
+    "status": "accepted",
+    "section": "{reset-email,reset-email-mobile,reset-sms,reset-sms-mobile}",
+    "slot": "auth-card › \"Sign out of all other devices\"",
+    "prop": "*"
+  },
+  {
+    "id": 7,
+    "where": "Reset by email",
+    "reason": "The frame draws 14 bullets beside \"Strong\"; by the strength steps of contracts/ui.md, \"Strong\" needs 16 characters.",
+    "status": "accepted",
+    "section": "{reset-email,reset-email-mobile}",
+    "slot": "auth-card › \"••••••••••••••\"",
+    "prop": "wording"
+  },
+  {
+    "id": 8,
+    "where": "Reset frames, footnote",
+    "reason": "The browser sets the sentence a few px narrower than the design tool does.",
+    "status": "accepted",
+    "section": "reset-*",
+    "slot": "footnote",
+    "prop": "width",
+    "maxPerTextRun": 4
+  },
+  {
+    "id": 9,
+    "where": "Reset frames, footnote",
+    "reason": "Centred, so it starts half of that difference to the side.",
+    "status": "accepted",
+    "section": "reset-*",
+    "slot": "footnote",
+    "prop": "x",
+    "delta": 2
+  },
+  {
+    "id": 10,
+    "where": "Account frames, desktop",
+    "reason": "The frames are one tall picture with the rail stretched to the page's end. In the app the rail stays in view, one window high (constitution, Layout).",
+    "status": "accepted",
+    "section": "{profile,security,loading-profile,loading-security}",
+    "slot": "sidenav",
+    "prop": "height"
+  },
+  {
+    "id": 11,
+    "where": "Account frames, desktop",
+    "reason": "The session bar sits at the foot of the window, not at the foot of the tall picture.",
+    "status": "accepted",
+    "section": "{profile,security,loading-profile,loading-security}",
+    "slot": "session-bar",
+    "prop": "y"
+  },
+  {
+    "id": 12,
+    "where": "Profile, handle hint",
+    "reason": "The design draws the address pwr-bldr.app; the app shows the address it is served from, so the link is true.",
+    "status": "accepted",
+    "section": "{profile,profile-mobile}",
+    "slot": "card-profile › \"Your public URL*",
+    "prop": "wording"
+  }
+]

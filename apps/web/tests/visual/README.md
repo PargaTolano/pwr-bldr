@@ -17,7 +17,7 @@ Compares the running app with the design file `pwr-bldr-ux.figcraft` (repo root)
 - `accepted.json`: the only differences allowed (contracts/ui.md).
 - `run.ts`: runs everything and writes `specs/006-restyle-design-system/frames/report.md`.
 
-Run it with `pnpm visual` from the repo root (Docker Compose project `pwr-bldr-visual`).
+Run it with `pnpm visual` from the repo root (Docker Compose project `<checkout folder>-visual`).
 
 ## Feature 007 suite
 
@@ -30,11 +30,25 @@ Run it with `pnpm visual` from the repo root (Docker Compose project `pwr-bldr-v
 - `accepted.007.json`: the allowed differences, one entry per cause. An entry with `status`
   "proposed" waits for the design owner; the report counts it apart. Numbers are listed one by one
   with their exact `expected` and `actual`, so a new wrong number still fails.
-- Run it with `pnpm visual:007` (Compose project `pwr-bldr-visual-007`). It fixes the browser clock
+- Run it with `pnpm visual:007` (Compose project `<checkout folder>-visual-007`). It fixes the browser clock
   to `2026-12-20T12:00:00` with time zone UTC, and backdates `ExerciseSet.performedAt` with one SQL
   update after seeding (research R12). Output goes to `specs/007-trainee-progress-dashboard/frames/`.
 - The 006 suite's targets still show the old top bar. Its frames must be regenerated in a later
   feature, because every signed-in screen now sits in the sidenav shell.
+
+
+## Feature 008 suite
+
+- Frames: the pages "Account · Dashboard" (node 9101), "Account · Security" (9102),
+  "Account · Password reset" (9103) and "Loading states" (10866). `targets.008.json` is generated from
+  figcraft `get_node` dumps (depth 14) with `extract-targets008.ts`. Billing, the workspace switcher
+  and the Hub link are not targets.
+- `seed008.ts` creates the drawn account through the API, reading email links from the inbox and text
+  codes from the table the send SMS hook writes. A seed that cannot finish is a failed section.
+- Skeleton blocks are slots `skeleton-0`, `skeleton-1`, … in page order.
+- `accepted.008.json` holds the allowed differences.
+- Run it with `pnpm visual:008` (Compose project `<checkout folder>-visual-008`). Output goes to
+  `specs/008-supabase-auth-account-settings/frames/`.
 
 ## Feature 009 suite
 
@@ -52,5 +66,5 @@ Run it with `pnpm visual` from the repo root (Docker Compose project `pwr-bldr-v
 - `scenes009.ts`: how to reach each frame, and the surfaces no frame draws, screenshotted into
   `frames/undrawn/`.
 - `accepted.009.json`: the allowed differences; "proposed" entries wait for the design owner.
-- Run it with `pnpm visual:009` (Compose project `pwr-bldr-visual-009`). The browser clock is fixed to
+- Run it with `pnpm visual:009` (Compose project `<checkout folder>-visual-009`). The browser clock is fixed to
   `2026-12-20T12:00:00` UTC. Output goes to `specs/009-hub-public-profiles/frames/`.

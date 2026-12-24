@@ -1,11 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { loginInput, registerInput } from "@pwr-bldr/shared";
-import { type ReactNode, useId } from "react";
-import { useForm } from "react-hook-form";
-import { useLogin, useRegister } from "../api/auth";
+import { loginInput, type RegisterInput, registerInput } from "@pwr-bldr/shared";
+import { type ReactNode, useId, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { useNavigate } from "react-router";
+import { useLogin, useRegister, useResendConfirmation } from "../api/auth";
+import { ApiError } from "../api/client";
 import { friendlyMessage } from "../lib/errorMessages";
-import { Button } from "./ui/button";
+import { PasswordFields } from "./auth/PasswordFields";
 import { Field } from "./Field";
+import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
 interface Props {
@@ -17,15 +20,39 @@ interface Props {
 
 export function AuthForm({ mode, onSuccess, layout }: Props) {
   const formId = useId();
+  const navigate = useNavigate();
   const login = useLogin();
   const register = useRegister();
+  const resend = useResendConfirmation();
+  const [secondStep, setSecondStep] = useState(false);
   const submit = mode === "login" ? login : register;
   const action = mode === "login" ? "log in" : "create your account";
-  const form = useForm({
+  const form = useForm<RegisterInput>({
+    // Login takes any old password; only a new one has rules.
     resolver: zodResolver(mode === "login" ? loginInput : registerInput),
     defaultValues: { email: "", password: "" },
   });
   const { errors } = form.formState;
+  const password = useWatch({ control: form.control, name: "password" });
+  const unconfirmed = login.error instanceof ApiError && login.error.code === "email_not_confirmed";
+
+  const send = form.handleSubmit((values) => {
+    setSecondStep(false);
+    if (mode === "login") {
+      login.mutate(values, {
+        onSuccess: (response) => ("user" in response ? onSuccess?.() : setSecondStep(true)),
+      });
+    } else {
+      register.mutate(values, {
+        onSuccess: (pending) => void navigate("/check-email", { state: pending }),
+        onError: (error) => {
+          for (const [field, messages] of Object.entries((error as ApiError).fieldErrors ?? {})) {
+            form.setError(field as keyof RegisterInput, { message: messages.join(" ") });
+          }
+        },
+      });
+    }
+  });
 
   const button = (
     <Button type="submit" form={formId} className={layout ? undefined : "w-full"} disabled={submit.isPending}>
@@ -33,30 +60,48 @@ export function AuthForm({ mode, onSuccess, layout }: Props) {
     </Button>
   );
   const fields = (
-    <form
-      id={formId}
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={form.handleSubmit((values) => submit.mutate(values, { onSuccess }))}
-    >
+    <form id={formId} noValidate className="flex flex-col gap-4" onSubmit={send}>
       <Field label="Email" error={errors.email?.message}>
         {(props) => (
           <Input {...props} type="email" autoComplete="email" {...form.register("email")} />
         )}
       </Field>
-      <Field label="Password" error={errors.password?.message}>
-        {(props) => (
-          <Input
-            {...props}
-            type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            {...form.register("password")}
-          />
-        )}
-      </Field>
+      {mode === "login" ? (
+        <Field label="Password" error={errors.password?.message}>
+          {(props) => (
+            <Input {...props} type="password" autoComplete="current-password" {...form.register("password")} />
+          )}
+        </Field>
+      ) : (
+        <PasswordFields
+          label="Password"
+          value={password}
+          input={form.register("password")}
+          error={errors.password?.message}
+        />
+      )}
       {submit.error && (
         <p role="alert" className="text-body text-danger">
           {friendlyMessage(submit.error, action)}
+        </p>
+      )}
+      {unconfirmed && (
+        <>
+          <Button
+            variant="secondary"
+            disabled={resend.isPending || resend.isSuccess}
+            onClick={() => resend.mutate(form.getValues("email"))}
+          >
+            Send a new link
+          </Button>
+          <p role="status" className="text-body-sm text-text-muted">
+            {resend.isSuccess ? "A new link is on its way to your email." : ""}
+          </p>
+        </>
+      )}
+      {secondStep && (
+        <p role="alert" className="text-body text-danger">
+          Finish signing in with your second step.
         </p>
       )}
       {!layout && button}

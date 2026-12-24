@@ -1,5 +1,4 @@
 import type { TraineeSummary } from "@pwr-bldr/shared";
-import { initials } from "../../lib/handle";
 
 export const formatDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
 export const formatTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { timeStyle: "short" });
@@ -18,14 +17,6 @@ export function StatusPill({ trainee }: { trainee: TraineeSummary }) {
 }
 
 const avatar = "flex size-6 shrink-0 items-center justify-center rounded-full text-caption";
-
-export function Avatar({ handle }: { handle: string }) {
-  return (
-    <span aria-hidden="true" className={`${avatar} bg-border-color text-text`}>
-      {initials(handle, 1)}
-    </span>
-  );
-}
 
 /** The "P" beside the program, drawn on the mobile cards only. */
 export function ProgramAvatar() {

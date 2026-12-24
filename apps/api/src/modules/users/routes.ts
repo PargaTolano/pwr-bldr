@@ -1,42 +1,227 @@
-import { type Request, Router } from "express";
-import { requireAuth, userId } from "../../middleware/requireAuth";
-import { SESSION_COOKIE } from "../../middleware/session";
-import { loginInput, registerInput } from "./schema";
+import { type Request, type Response, Router } from "express";
+import { clearCookie, clearSessionCookies, COOKIES, readCookie, setCookie, setSessionCookies } from "../../lib/supabase/cookies";
+import type { Confirmation } from "../../lib/security/confirm";
+import { badRequest, coded, notFound } from "../../middleware/errorHandler";
+import { authenticateFully, requireAuth, requireSession, userId } from "../../middleware/requireAuth";
+import { profileUpload } from "../../middleware/upload";
+import {
+  changeEmailInput,
+  changePasswordInput,
+  changePhoneInput,
+  confirmInput,
+  emailInput,
+  googleQuery,
+  loginInput,
+  newPasswordInput,
+  profileInput,
+  recoveryCodeInput,
+  recoveryInput,
+  registerInput,
+  tokenInput,
+  verifyEmailInput,
+  verifyPhoneInput,
+} from "./schema";
 import * as service from "./service";
-
-/** A fresh session id on every sign-in prevents session fixation. */
-function startSession(req: Request, id: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    req.session.regenerate((error) => {
-      if (error) return reject(error);
-      req.session.userId = id;
-      req.session.save((saveError) => (saveError ? reject(saveError) : resolve()));
-    });
-  });
-}
 
 export const authRouter = Router();
 
-authRouter.post("/auth/register", async (req, res) => {
-  const user = await service.register(registerInput.parse(req.body));
-  await startSession(req, user.id);
-  res.status(201).json({ user });
+authRouter.get("/auth/config", (_req, res) => {
+  res.json(service.authConfig());
 });
 
-authRouter.post("/auth/login", async (req, res) => {
-  const user = await service.login(loginInput.parse(req.body));
-  await startSession(req, user.id);
+authRouter.post("/auth/register", async (req, res) => {
+  res.status(202).json(await service.register(registerInput.parse(req.body)));
+});
+
+authRouter.post("/auth/register/resend", async (req, res) => {
+  await service.resendConfirmation(emailInput.parse(req.body).email);
+  res.status(202).json({});
+});
+
+authRouter.post("/auth/confirm", async (req, res) => {
+  const { tokens, user } = await service.confirm(tokenInput.parse(req.body).token);
+  setSessionCookies(res, tokens);
   res.json({ user });
 });
 
-authRouter.post("/auth/logout", requireAuth, async (req, res) => {
-  await new Promise<void>((resolve, reject) =>
-    req.session.destroy((error) => (error ? reject(error) : resolve())),
-  );
-  res.clearCookie(SESSION_COOKIE);
+authRouter.post("/auth/login", async (req, res) => {
+  const { tokens, body } = await service.login(loginInput.parse(req.body), req.ip ?? "");
+  setSessionCookies(res, tokens);
+  res.json(body);
+});
+
+authRouter.post("/auth/logout", requireSession, async (req, res) => {
+  await service.logout(req.auth!.accessToken);
+  clearSessionCookies(res);
   res.status(204).end();
 });
 
 authRouter.get("/auth/me", requireAuth, async (req, res) => {
   res.json({ user: await service.currentUser(userId(req)) });
+});
+
+const recoveryCookie = (req: Request) => readCookie<service.RecoverySession>(req, "pb_recovery");
+
+/** Lives as long as its link or code. */
+const holdRecovery = (res: Response, session: service.RecoverySession) =>
+  setCookie(res, "pb_recovery", session, Math.min(COOKIES.pb_recovery, Math.ceil((session.end - Date.now()) / 1000)));
+
+/** The recovery session becomes the normal one. */
+function signInRecovered(res: Response, { tokens, user }: Awaited<ReturnType<typeof service.recoverPassword>>) {
+  clearCookie(res, "pb_recovery");
+  setSessionCookies(res, tokens);
+  res.json({ user });
+}
+
+authRouter.post("/auth/recovery", (req, res) => {
+  const { to, channel } = recoveryInput.parse(req.body);
+  res.status(202).json(service.requestRecovery(to, channel));
+});
+
+authRouter.get("/auth/recovery", async (req, res) => {
+  res.json(await service.currentRecovery(recoveryCookie(req)));
+});
+
+authRouter.post("/auth/recovery/open", async (req, res) => {
+  const { session, body } = await service.openRecovery(tokenInput.parse(req.body).token);
+  holdRecovery(res, session);
+  res.json(body);
+});
+
+authRouter.post("/auth/recovery/password", async (req, res) => {
+  const { password } = newPasswordInput.parse(req.body);
+  signInRecovered(res, await service.recoverPassword(recoveryCookie(req), password));
+});
+
+authRouter.post("/auth/recovery/sms", async (req, res) => {
+  const input = recoveryCodeInput.parse(req.body);
+  signInRecovered(res, await service.recoverByCode(input, (session) => holdRecovery(res, session)));
+});
+
+function assertGoogle() {
+  if (!service.authConfig().google) {
+    throw coded(409, "not_configured", "Google sign-in is not available on this server.");
+  }
+}
+
+authRouter.get("/auth/google", async (req, res) => {
+  const query = googleQuery.parse(req.query);
+  assertGoogle();
+  const user = query.purpose === "login" ? null : (await authenticateFully(req, res)).user;
+  const { trip, url } = service.startGoogle(query, user?.id);
+  setCookie(res, "pb_google", trip);
+  res.redirect(url);
+});
+
+/** Where the browser goes after Google: the page it came from, or the popup's own page. */
+function back(trip: service.GoogleTrip | null, problem?: service.GoogleProblem): string {
+  const url = new URL(trip?.popup ? "/auth/popup" : (trip?.returnTo ?? "/login"), "http://app.invalid");
+  if (problem) url.searchParams.set("error", problem);
+  return url.pathname + url.search;
+}
+
+// A page, not a request of the app: every end is a redirect, never JSON.
+authRouter.get("/auth/google/callback", async (req, res) => {
+  const trip = readCookie<service.GoogleTrip>(req, "pb_google");
+  clearCookie(res, "pb_google");
+  const { code, state, error } = req.query;
+  try {
+    if (!trip || state !== trip.state) throw new service.GoogleRefused("failed");
+    if (error === "access_denied") throw new service.GoogleRefused("cancelled");
+    if (typeof code !== "string") throw new service.GoogleRefused("failed");
+    if (trip.purpose !== "login") await authenticateFully(req, res);
+    const done = await service.finishGoogle(trip, code, trip.purpose === "login" ? null : req.auth!);
+    if (done.tokens) setSessionCookies(res, done.tokens);
+    if (done.confirmation) setCookie(res, "pb_confirm", done.confirmation);
+    res.redirect(done.secondStep && !trip.popup ? "/second-step" : back(trip));
+  } catch (failure) {
+    if (!(failure instanceof service.GoogleRefused)) {
+      // One line, so that nothing from outside can write log lines of its own.
+      console.error(`Google sign-in failed: ${(failure as Error).message.replace(/[\r\n]+/g, " ")}`);
+    }
+    res.redirect(back(trip, failure instanceof service.GoogleRefused ? failure.problem : "failed"));
+  }
+});
+
+/** The proof of identity a sensitive change carries. */
+const proof = (req: Request, currentPassword?: string): service.Proof => ({
+  currentPassword,
+  confirmation: readCookie<Confirmation>(req, "pb_confirm"),
+  address: req.ip ?? "",
+});
+
+authRouter.get("/account/security", requireAuth, async (req, res) => {
+  res.json(await service.getSecurity(req.auth!));
+});
+
+authRouter.put("/account/password", requireAuth, async (req, res) => {
+  const input = changePasswordInput.parse(req.body);
+  await service.changePassword(req.auth!, input, proof(req, input.currentPassword));
+  clearCookie(res, "pb_confirm");
+  res.status(204).end();
+});
+
+authRouter.post("/account/email", requireAuth, async (req, res) => {
+  const { email, currentPassword } = changeEmailInput.parse(req.body);
+  const sent = await service.startEmailChange(req.auth!, email, proof(req, currentPassword));
+  clearCookie(res, "pb_confirm");
+  res.status(202).json(sent);
+});
+
+authRouter.post("/account/email/verify", requireAuth, async (req, res) => {
+  await service.verifyEmailChange(req.auth!, verifyEmailInput.parse(req.body));
+  res.status(204).end();
+});
+
+authRouter.post("/account/phone", requireAuth, async (req, res) => {
+  const { phone, currentPassword } = changePhoneInput.parse(req.body);
+  const sent = await service.startPhoneChange(req.auth!, phone, proof(req, currentPassword));
+  clearCookie(res, "pb_confirm");
+  res.status(202).json(sent);
+});
+
+authRouter.post("/account/phone/verify", requireAuth, async (req, res) => {
+  await service.verifyPhoneChange(req.auth!, verifyPhoneInput.parse(req.body));
+  res.status(204).end();
+});
+
+authRouter.post("/account/google", requireAuth, async (req, res) => {
+  assertGoogle();
+  const { currentPassword } = confirmInput.parse(req.body);
+  const { trip, url } = await service.startLink(req.auth!, proof(req, currentPassword));
+  setCookie(res, "pb_google", trip);
+  res.json({ url });
+});
+
+authRouter.delete("/account/google", requireAuth, async (req, res) => {
+  const { currentPassword } = confirmInput.parse(req.body ?? {});
+  await service.unlinkGoogle(req.auth!, proof(req, currentPassword));
+  clearCookie(res, "pb_confirm");
+  res.status(204).end();
+});
+
+authRouter.get("/account/profile", requireAuth, async (req, res) => {
+  res.json({ profile: await service.getProfile(userId(req)) });
+});
+
+/** The `data` part of the multipart form. */
+function formData(req: Request): unknown {
+  try {
+    return JSON.parse(String((req.body as { data?: unknown }).data));
+  } catch {
+    throw badRequest("The request could not be read.");
+  }
+}
+
+authRouter.put("/account/profile", requireAuth, profileUpload, async (req, res) => {
+  const input = profileInput.parse(formData(req));
+  res.json({ profile: await service.updateProfile(userId(req), input, req.file?.buffer) });
+});
+
+authRouter.get("/uploads/profiles/:userId/:file", requireAuth, async (req, res, next) => {
+  const file = String(req.params.file);
+  const root = await service.findProfilePicture(String(req.params.userId), file);
+  res.sendFile(file, { root, headers: { "X-Content-Type-Options": "nosniff" } }, (error) => {
+    if (error) next(res.headersSent ? error : notFound());
+  });
 });

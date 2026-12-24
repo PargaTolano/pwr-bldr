@@ -306,7 +306,7 @@ export function surfaces(ctx: Ctx): Surface[] {
     who: "anonymous",
     act: async (p) => {
       await p.goto(path);
-      await p.locator('[data-slot="form-card"]').waitFor();
+      await p.locator('[data-slot="auth-card"]').waitFor();
       if (submit) await p.getByRole("button", { name: submit }).click();
       await settle(p);
     },

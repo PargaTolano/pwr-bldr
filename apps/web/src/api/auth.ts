@@ -1,8 +1,14 @@
-import type { LoginInput, RegisterInput, SessionUser } from "@pwr-bldr/shared";
+import type { AuthConfig, LoginInput, Recovery, RecoveryCodeInput, RecoveryInput, RegisterInput, SecondStep, SessionUser } from "@pwr-bldr/shared";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
 
 type UserResponse = { user: SessionUser };
+/** A login answers with the user, or with the second step still to do. */
+export type LoginResponse = UserResponse | { secondStep: SecondStep };
+export interface PendingRegistration {
+  email: string;
+  resendAt: string;
+}
 
 const removeUserData = (client: QueryClient) =>
   client.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
@@ -29,18 +35,93 @@ export function useMe() {
   });
 }
 
-export function useLogin() {
+/** Which optional services this server has. */
+export function useAuthConfig() {
+  return useQuery({
+    queryKey: ["auth-config"],
+    queryFn: () => api<AuthConfig>("GET", "/auth/config"),
+    staleTime: Infinity,
+  });
+}
+
+/** After a sign-in that happened elsewhere, in a popup: reads who it was. */
+export function useSignedInAgain() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: LoginInput) => api<UserResponse>("POST", "/auth/login", input),
+    mutationFn: () => api<UserResponse>("GET", "/auth/me"),
     onSuccess: ({ user }) => signIn(client, user),
   });
 }
 
-export function useRegister() {
+export function useLogin() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: RegisterInput) => api<UserResponse>("POST", "/auth/register", input),
+    mutationFn: (input: LoginInput) => api<LoginResponse>("POST", "/auth/login", input),
+    onSuccess: (response) => {
+      if ("user" in response) signIn(client, response.user);
+    },
+  });
+}
+
+export function useRegister() {
+  return useMutation({
+    mutationFn: (input: RegisterInput) => api<PendingRegistration>("POST", "/auth/register", input),
+  });
+}
+
+export function useResendConfirmation() {
+  return useMutation({
+    mutationFn: (email: string) => api<void>("POST", "/auth/register/resend", { email }),
+  });
+}
+
+/** A query, not a mutation: the link works once, and a remount must not send it again. */
+export function useConfirmEmail(token: string | null) {
+  const client = useQueryClient();
+  return useQuery({
+    queryKey: ["confirm-email", token],
+    queryFn: async () => {
+      const { user } = await api<UserResponse>("POST", "/auth/confirm", { token });
+      signIn(client, user);
+      return user;
+    },
+    enabled: !!token,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+  });
+}
+
+export function useRequestRecovery() {
+  return useMutation({
+    mutationFn: (input: RecoveryInput) => api<{ resendAt: string }>("POST", "/auth/recovery", input),
+  });
+}
+
+/** Opens the emailed link; without a token (after a reload) reads the recovery already open. */
+export function useRecovery(token: string | null) {
+  return useQuery({
+    queryKey: ["recovery", token],
+    queryFn: () =>
+      token ? api<Recovery>("POST", "/auth/recovery/open", { token }) : api<Recovery>("GET", "/auth/recovery"),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  });
+}
+
+export function useRecoverPassword() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (password: string) => api<UserResponse>("POST", "/auth/recovery/password", { password }),
+    onSuccess: ({ user }) => signIn(client, user),
+  });
+}
+
+export function useRecoverByCode() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: RecoveryCodeInput) => api<UserResponse>("POST", "/auth/recovery/sms", input),
     onSuccess: ({ user }) => signIn(client, user),
   });
 }

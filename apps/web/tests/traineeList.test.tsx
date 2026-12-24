@@ -5,7 +5,8 @@ import { mockApi, renderAt, session } from "./helpers";
 const trainee = (n: number, over: Record<string, unknown> = {}) => ({
   userId: `00000000-0000-4000-8000-00000000000${n}`,
   email: `person${n}@example.com`,
-  handle: `@person${n}`,
+  handle: `person${n}`,
+  pictureUrl: null,
   deleted: false,
   programs: [{ id: `p${n}`, name: `Plan ${n}` }],
   lastSessionAt: "2026-12-18T18:12:00.000Z",

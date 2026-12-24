@@ -71,7 +71,7 @@ describe("structure editing", () => {
         ++attempts === 1
           ? { status: 401, body: { message: "Please log in to continue." } }
           : { body: { ...program(), ...body.program, version: 2 } },
-      "POST /auth/login": () => ({ body: { user: { id: "u", email: "a@example.com" } } }),
+      "POST /auth/login": () => ({ body: { user: { id: "u", email: "a@example.com", handle: "a" } } }),
     });
     await user.click(screen.getByRole("button", { name: "Add week" }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));

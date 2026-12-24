@@ -8,4 +8,5 @@ export * from "./schemas/exercise";
 export * from "./schemas/share";
 export * from "./schemas/units";
 export * from "./schemas/progress";
+export * from "./schemas/account";
 export * from "./schemas/hub";

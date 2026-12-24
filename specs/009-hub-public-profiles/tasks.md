@@ -232,10 +232,10 @@ records no former coach of its own (no `Program.readOnlyCoachId`), builds accoun
 `endCoachingForDeletedAccount`, and resolves the conflicts listed in T062 on its side. It runs the
 T063 check before it merges. T062 to T064 then verify the result here.
 
-- [ ] T062 Merge `main` into the current branch. Resolve `prisma/schema.prisma`, `apps/web/src/components/shell/Sidenav.tsx`, `apps/web/src/routes/RequireAuth.tsx`, `apps/web/src/routes.tsx`, `apps/api/src/modules/coaching/service.ts` and `.specify/memory/constitution.md` (one version line covering both amendments)
-- [ ] T063 Check that `prisma migrate deploy` applies `0007` on a database that already has `0008`, and both on an empty one, and that both end with the same schema. Add the case to `apps/api/tests/migration0008.test.ts`
+- [X] T062 Merge `main` into the current branch. Resolve `prisma/schema.prisma`, `apps/web/src/components/shell/Sidenav.tsx`, `apps/web/src/routes/RequireAuth.tsx`, `apps/web/src/routes.tsx`, `apps/api/src/modules/coaching/service.ts` and `.specify/memory/constitution.md` (one version line covering both amendments)
+- [X] T063 Check that `prisma migrate deploy` applies `0007` on a database that already has `0008`, and both on an empty one, and that both end with the same schema. Add the case to `apps/api/tests/migration0008.test.ts`
 - [ ] T064 Make account deletion call `endCoachingForDeletedAccount` in its transaction, in `apps/api/src/modules/users/service.ts`, removing any duplicate logic. Extend `apps/api/tests/coaching.test.ts` with deletion through its route
-- [ ] T065 Make `publicHandle` in `apps/api/src/modules/users/service.ts` return the stored handle, and update the handles in `apps/api/tests/hub.test.ts`
+- [X] T065 Make `publicHandle` in `apps/api/src/modules/users/service.ts` return the stored handle, and update the handles in `apps/api/tests/hub.test.ts`
 - [ ] T066 Replace the Hub's "Loading…" in `apps/web/src/routes/Hub.tsx` with one shared loading block per card, announced as busy and still with reduced motion (FR-068), tested in `apps/web/tests/hub.test.tsx`
 
 **Checkpoint**: All tests of both features pass together.

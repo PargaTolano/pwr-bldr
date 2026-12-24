@@ -20,6 +20,8 @@ export default defineConfig({
       EXERCISE_DATA_DIR: exerciseDir,
       UPLOADS_DIR: uploadsDir,
       NODE_ENV: "test",
+      // Tests never call the real breach service: an unreachable one accepts every password.
+      BREACH_CHECK_URL: "http://127.0.0.1:1/range/",
     },
   },
 });

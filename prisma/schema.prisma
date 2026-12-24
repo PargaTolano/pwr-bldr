@@ -56,28 +56,54 @@ enum ColumnType {
   POWER
 }
 
+enum SignInMethod {
+  EMAIL
+  GOOGLE
+}
+
+/// The id equals the user id in Supabase Auth. The migration adds the unique index
+/// "User_handle_lower_key" on lower("handle"), which Prisma cannot express.
 model User {
-  id             String         @id @default(uuid()) @db.Uuid
-  email          String         @unique
-  passwordHash   String
-  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
-  deletedAt      DateTime?      @db.Timestamptz(3)
-  programs       Program[]
-  ratings        ProgramRating[]
-  reviewsGot     CoachReview[]     @relation("ReviewCoach")
-  reviewsWritten CoachReview[]     @relation("ReviewTrainee")
-  requestsGot    CoachingRequest[] @relation("RequestCoach")
-  requestsSent   CoachingRequest[] @relation("RequestSender")
-  exercises      Exercise[]
-  sharesReceived ProgramShare[] @relation("ShareRecipient")
-  sharesMade     ProgramShare[] @relation("ShareSharedBy")
+  id                String             @id @default(uuid()) @db.Uuid
+  /// Mirror of Auth's confirmed email, lower case.
+  email             String             @unique
+  /// Mirror of Auth's confirmed phone, E.164 with "+".
+  phone             String?            @unique
+  /// Only for users not moved to Auth yet (008 research R13).
+  passwordHash      String?
+  authLinkedAt      DateTime?          @db.Timestamptz(3)
+  handle            String
+  handleChangedAt   DateTime?          @db.Timestamptz(3)
+  displayName       String?            @db.VarChar(50)
+  bio               String?            @db.VarChar(160)
+  picture           String?
+  showReviews       Boolean            @default(true)
+  featurePrograms   Boolean            @default(true)
+  acceptTrainees    Boolean            @default(false)
+  primaryMethod     SignInMethod       @default(EMAIL)
+  hasPassword       Boolean            @default(true)
+  passwordChangedAt DateTime?          @db.Timestamptz(3)
+  googleSub         String?            @unique
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+  deletedAt         DateTime?          @db.Timestamptz(3)
+  programs          Program[]          @relation("ProgramOwner")
+  exercises         Exercise[]
+  sharesReceived    ProgramShare[]     @relation("ShareRecipient")
+  sharesMade        ProgramShare[]     @relation("ShareSharedBy")
+  ratings           ProgramRating[]
+  reviewsGot        CoachReview[]      @relation("ReviewCoach")
+  reviewsWritten    CoachReview[]      @relation("ReviewTrainee")
+  requestsGot       CoachingRequest[]  @relation("RequestCoach")
+  requestsSent      CoachingRequest[]  @relation("RequestSender")
+  twoFactorRemovals TwoFactorRemoval[]
 }
 
 model Program {
   id           String             @id @default(uuid()) @db.Uuid
   ownerId      String             @db.Uuid
-  owner        User               @relation(fields: [ownerId], references: [id])
+  owner        User               @relation("ProgramOwner", fields: [ownerId], references: [id])
+  /// The coach who keeps read only access after the trainee deleted their account.
   name         String
   /// Default display unit only; stored values are metric (004 research R4).
   unitSystem   UnitSystem
@@ -269,6 +295,23 @@ model ProgramHistory {
   @@unique([programId, sequence])
 }
 
+/// A request to remove two-factor by email after 7 days. The migration adds the partial unique
+/// index "TwoFactorRemoval_pending_key": one pending removal per user.
+model TwoFactorRemoval {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  user             User      @relation(fields: [userId], references: [id])
+  confirmTokenHash String    @unique @db.Char(64)
+  confirmExpiresAt DateTime  @db.Timestamptz(3)
+  confirmedAt      DateTime? @db.Timestamptz(3)
+  removeAt         DateTime? @db.Timestamptz(3)
+  cancelTokenHash  String?   @unique @db.Char(64)
+  cancelledAt      DateTime? @db.Timestamptz(3)
+  completedAt      DateTime? @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
 enum ProgramVisibility {
   PRIVATE
   PUBLIC
@@ -339,14 +382,4 @@ model CoachingRequest {
   resolvedAt  DateTime?             @db.Timestamptz(3)
 
   @@index([coachId, status])
-}
-
-/// Table managed by connect-pg-simple.
-model Session {
-  sid    String   @id @db.VarChar
-  sess   Json     @db.Json
-  expire DateTime @db.Timestamp(6)
-
-  @@index([expire], map: "IDX_session_expire")
-  @@map("session")
 }

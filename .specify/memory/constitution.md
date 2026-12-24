@@ -67,7 +67,7 @@ These rules are immutable. The AI agent MUST follow them strictly.
 | R-11 | Programs must carry their own unit system (imperial or metric). Values must be converted correctly before being passed to library formulas. | Service layer (`apps/api/src/lib/calc`) | yes |
 | R-12 | Aggregated data must never be sold, shared or exposed outside the system until a legally reviewed rule is added to this constitution. | API and worker (no export or transfer path) | no |
 | R-13 | While a trainee's account is logically deleted, the coach whose coaching ended because of that deletion must still see the copy the trainee owns, read only and without being able to copy it, and the UI must show a persistent notice bar at the top of the screen saying so. | Service layer and UI guard | yes |
-| R-14 | An account email must be unique across all accounts, logically deleted ones included. Registration with an email that already exists must be rejected. This rule must be revisited when the authentication system is extended. | Service layer and DB unique constraint | yes |
+| R-14 | An account email must be unique across all accounts, logically deleted ones included. Registration with an email that already exists must be rejected, whether it is made with email and password or by creating an account through Google sign-in. Changing an account's email to one that belongs to any other account must be rejected in the same way. | Service layer and DB unique constraint | yes |
 | R-15 | Multiple coach-trainee links are permitted. Every link must reference the program it concerns. | DB (required program reference) | yes |
 | R-16 | Sharing a program again to the same user must be allowed, and the newest permission level must replace the previous one. Exception: while a user is coached on a copy, sharing that copy with them at full or view and copy only permissions must be refused, because it would end coaching without transferring the copy (R-09) or let the trainee alter its structure (R-04). Sharing it with them at trainee level again must be allowed and must leave that coaching unchanged. | Service layer | yes |
 | R-17 | A user must never publish to the hub a program identical to one they already published. Identity is decided by a content hash computed from the content fields and the owner only, never from history. The user must be notified that this exact program was already published by them. | Service layer (`apps/api/src/lib/hash`) | yes |
@@ -91,7 +91,12 @@ These rules are immutable. The AI agent MUST follow them strictly.
   Jobs aggregate exercise trends.
 - **Language:** TypeScript for all code, in strict mode. Zod validates all external input.
 - **Monorepo tooling:** pnpm workspaces. No build orchestrator is used.
-- **Authentication:** Email and password.
+- **Authentication:** Supabase Auth, used only for authentication. Email and password MUST be
+  enabled by default and MUST work without any external account or configuration. Google sign-in
+  is the only other sign-in method; it needs external credentials, so the system MUST keep
+  working when they are not configured. For development testing, Supabase Auth MUST run inside the
+  Docker Compose setup (R-01). Programs, permissions, profiles and files MUST NOT be moved to
+  Supabase; they stay in the API, its database and `/uploads`.
 - **File storage:** Local files only, in the `/uploads` directory of the server. The directory and
   its persistence MUST be provided by the Docker Compose setup (R-01). Cloud storage and other
   external storage services MUST NOT be used.
@@ -351,10 +356,11 @@ On UI and UX, Principle VI and the Design System prevail over every other projec
   changes MUST also be checked against the design frames at 1440 and 390 px.
 - **3.0.0 (2026-12-24):** R-16 gained an exception for a trainee's own coached copy. Replacing the
   level there contradicted R-04 and R-09.
-- **Pending revisits:** R-12 awaits a legally reviewed rule; R-14 MUST be revisited when the
-  authentication system is extended. Two drawn colour pairs miss WCAG AA (danger text on
+- **3.1.0 (2026-12-24):** Merged the account amendments (1.5.0 on their branch): authentication by
+  Supabase Auth, and R-14 also covers Google sign-in and email changes.
+- **Pending revisits:** R-12 awaits a legally reviewed rule. Two drawn colour pairs miss WCAG AA (danger text on
   danger-subtle, about 3.7:1; border against surfaces, about 1.5:1) and MUST be revisited in the
   design file. Its guidelines note also names other warning and info colours (`#D97706`,
   `#0284C7`) than its variables; the variables apply until the note is corrected.
 
-**Version**: 3.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-24
+**Version**: 3.1.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-24

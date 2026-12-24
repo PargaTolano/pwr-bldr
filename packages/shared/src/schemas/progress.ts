@@ -123,7 +123,9 @@ export interface ProgressResponse {
 export interface TraineeSummary {
   userId: string;
   email: string;
+  /** Without "@". */
   handle: string;
+  pictureUrl: string | null;
   deleted: boolean;
   programs: { id: string; name: string }[];
   lastSessionAt: string | null;
@@ -136,9 +138,4 @@ export interface TraineesResponse {
   isCoach: boolean;
   counts: { all: number; thisWeek: number; inactive: number };
   trainees: TraineeSummary[];
-}
-
-/** The handle shown in place of a name: "@" plus the email's local part (research R8). */
-export function handleFromEmail(email: string): string {
-  return `@${email.slice(0, email.lastIndexOf("@"))}`;
 }

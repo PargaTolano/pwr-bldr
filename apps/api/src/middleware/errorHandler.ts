@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
+import { AuthUnavailable } from "../lib/supabase/client";
 
 import type { ErrorCode } from "@pwr-bldr/shared";
 
@@ -10,8 +11,10 @@ export class HttpError extends Error {
     readonly status: number,
     message: string,
     readonly fieldErrors?: FieldErrors,
-    /** Tells the web which conflict this is (009 research R6). */
+    /** Tells the web which case this is (contracts/api.md of 008, 009 research R6). */
     readonly code?: ErrorCode,
+    /** Seconds, with status 429. */
+    readonly retryAfter?: number,
   ) {
     super(message);
   }
@@ -26,6 +29,10 @@ export const forbidden = (message = "You do not have permission to do that.") =>
 export const notFound = (message = "Not found.") => new HttpError(404, message);
 export const conflict = (message: string, code?: ErrorCode) =>
   new HttpError(409, message, undefined, code);
+export const coded = (status: number, code: ErrorCode, message: string) =>
+  new HttpError(status, message, undefined, code);
+export const wait = (seconds: number) =>
+  new HttpError(429, `Please wait ${seconds} seconds and try again.`, undefined, "wait", seconds);
 
 export function toFieldErrors(
   issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>,
@@ -45,11 +52,13 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
   if (error instanceof HttpError) {
-    res.status(error.status).json({
-      message: error.message,
-      fieldErrors: error.fieldErrors,
-      code: error.code,
-    });
+    const { message, fieldErrors, code, retryAfter } = error;
+    res.status(error.status).json({ message, fieldErrors, code, retryAfter });
+    return;
+  }
+  if (error instanceof AuthUnavailable) {
+    console.error(error.message);
+    res.status(503).json({ message: "We could not check your sign-in. Try again in a moment." });
     return;
   }
   if (error instanceof ZodError) {

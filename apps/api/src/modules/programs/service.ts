@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { copyName, handleFromEmail } from "@pwr-bldr/shared";
+import { copyName } from "@pwr-bldr/shared";
 import { Prisma, prisma, type Tx } from "../../db";
 import { applyCalculations } from "../../lib/calc/applyCalculations";
 import { computeRow } from "../../lib/calc/computeRow";
@@ -313,7 +313,7 @@ const toAccess = (access: ProgramAccessInfo) => {
     coach: visitor ? null : coach,
     trainee: visitor ? null : trainee,
     ...(traineeDeleted && { traineeDeleted }),
-    ...(endedCoach && { coachingEnded: { coach: handleFromEmail(endedCoach) } }),
+    ...(endedCoach && { coachingEnded: { coach: `@${endedCoach}` } }),
     canCopy: canCopy(access),
   };
 };

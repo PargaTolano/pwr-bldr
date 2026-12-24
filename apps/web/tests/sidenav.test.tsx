@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { mockApi, PID, program, renderAt, session } from "./helpers";
 
 const coach = (isCoach: boolean) => ({
-  "GET /auth/me": () => ({ body: { user: { id: "u", email: "coach@example.com" } } }),
+  "GET /auth/me": () => ({
+    body: { user: { id: "u", email: "coach@example.com", handle: "coach", displayName: null, pictureUrl: null } },
+  }),
   "GET /programs": () => ({ body: [] }),
   "GET /coaching/trainees": () => ({
     body: { isCoach, counts: { all: 0, thisWeek: 0, inactive: 0 }, trainees: [] },
@@ -139,4 +141,42 @@ describe("signed-out pages", () => {
   });
 });
 
-void session;
+describe("account settings navigation", () => {
+  const account = {
+    ...coach(false),
+    "GET /account/profile": () => ({ status: 500, body: {} }),
+  };
+  const accountRail = async () => (await screen.findAllByRole("navigation", { name: "Account" }))[0]!;
+
+  it("opens from the profile row of the session bar, on Profile", async () => {
+    mockApi(account);
+    const { user, router } = renderAt("/programs");
+    await user.click(within(await rail()).getByRole("link", { name: "Account settings, @coach" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/account/profile"));
+    expect(within(await accountRail()).getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
+    expect(within(await accountRail()).getByRole("button", { name: "Log out" })).toBeInTheDocument();
+  });
+
+  it("goes back to the program list", async () => {
+    mockApi(account);
+    const { user, router } = renderAt("/account");
+    await user.click(within(await accountRail()).getByRole("link", { name: "Back to app" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/programs"));
+  });
+
+  it("has Profile and Security tabs and the account drawer on mobile", async () => {
+    mockApi(account);
+    const { user, router } = renderAt("/account/profile");
+    const bar = await screen.findByRole("banner");
+    expect(within(bar).getByText("Account")).toBeInTheDocument();
+    await user.click(within(bar).getByRole("button", { name: "Open navigation" }));
+    const drawer = await screen.findByRole("dialog");
+    expect(within(drawer).getByRole("link", { name: "Back to app" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    const tabs = screen.getByRole("navigation", { name: "Account sections" });
+    await user.click(within(tabs).getByRole("link", { name: "Security" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/account/security"));
+    expect(within(tabs.isConnected ? tabs : screen.getByRole("navigation", { name: "Account sections" }))
+      .getByRole("link", { name: "Security" })).toHaveAttribute("aria-current", "page");
+  });
+});

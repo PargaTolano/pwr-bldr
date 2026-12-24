@@ -26,7 +26,7 @@ export function mockApi(handlers: Record<string, Handler>) {
 }
 
 export const session: Record<string, Handler> = {
-  "GET /auth/me": () => ({ body: { user: { id: "u", email: "a@example.com" } } }),
+  "GET /auth/me": () => ({ body: { user: { id: "u", email: "a@example.com", handle: "a" } } }),
   "GET /programs": () => ({ body: [] }),
 };
 

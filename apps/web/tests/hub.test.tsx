@@ -45,7 +45,8 @@ describe("the Hub (009 US3)", () => {
     renderAt("/hub");
     const nav = await rail();
     await screen.findByRole("heading", { name: "Hub" });
-    const links = within(nav).getAllByRole("link").map((l) => l.textContent);
+    // The account link of the session bar is not one of them.
+    const links = Array.from(nav.querySelectorAll('[data-slot="nav-item"]'), (l) => l.textContent);
     expect(links).toEqual(["Programs", "Hub", "Progress"]);
     expect(within(nav).getByRole("link", { name: "Hub" })).toHaveAttribute("aria-current", "page");
   });
