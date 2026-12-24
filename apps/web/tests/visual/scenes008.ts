@@ -1,6 +1,6 @@
 // Puts the app in the state each 008 design frame shows (feature 008, T004). A scene opens a fresh
 // page and does what a person would do. Loading frames hold the response back.
-import type { Page, Route } from "playwright-core";
+import type { BrowserContext, Page, Route } from "playwright-core";
 import type { Step } from "./capture";
 import { mailedToken } from "./seed";
 import { COACH008, PASSWORD008, PHONE008 } from "./seed008";
@@ -34,31 +34,58 @@ async function loading(page: Page, path: string, held: RegExp) {
   await settle(page);
 }
 
+/** One emailed link serves both widths and the success screen: later pages reuse the open recovery. */
+let opened: Awaited<ReturnType<BrowserContext["cookies"]>> | undefined;
+
 const resetByEmail = async (page: Page) => {
-  await page.request.post("/api/auth/recovery", { data: { to: COACH008, channel: "email" } });
-  const token = await mailedToken(COACH008, "/reset-password");
-  // The time left shows as drawn ("expires in 54 minutes"), whenever the run happens.
-  await page.route(/\/api\/auth\/recovery\/open$/, async (route) => {
+  // The time left shows as drawn ("expires in 54 min"), whenever the run happens.
+  await page.route(/\/api\/auth\/recovery(\/open)?$/, async (route) => {
+    if (route.request().method() === "POST" && !route.request().url().endsWith("/open")) return route.fallback();
     const response = await route.fetch();
     const body = (await response.json()) as Record<string, unknown>;
     body.expiresAt = new Date("2026-12-20T12:54:00Z").toISOString();
     await route.fulfill({ response, json: body });
   });
-  await open(page, `/reset-password?token=${token}`, "Set a new password");
+  if (opened) {
+    await page.context().addCookies(opened);
+    await open(page, "/reset-password", "Set a new password");
+  } else {
+    await page.request.post("/api/auth/recovery", { data: { to: COACH008, channel: "email" } });
+    const token = await mailedToken(COACH008, "/reset-password");
+    await open(page, `/reset-password?token=${token}`, "Recovery link verified");
+    opened = await page.context().cookies();
+  }
+  // As drawn: both fields filled, the first one focused.
+  await page.getByLabel("Confirm new password").fill(PASSWORD008);
+  await page.getByLabel("New password", { exact: true }).fill(PASSWORD008);
+  await settle(page);
 };
 
 const resetByText = async (page: Page) => {
+  // The screen only needs the answer: a real text for each width would meet the limit of one a minute.
+  await page.route(/\/api\/auth\/recovery$/, (route) =>
+    route.fulfill({ status: 202, json: { resendAt: new Date(Date.now() + 60_000).toISOString() } }),
+  );
   await open(page, "/forgot-password", "Reset your password");
   await page.getByLabel("Email or phone number").fill(PHONE008);
   await page.getByRole("button", { name: /send/i }).click();
   await page.getByText("Verification code").waitFor();
+  await page.getByLabel("Verification code").fill("418");
+  // 18 seconds later, as drawn ("Resend code in 0:42").
+  await page.clock.setFixedTime(new Date("2026-12-20T12:00:18Z"));
+  await page.waitForTimeout(1200);
+  await fonts(page);
+};
+
+const resetExpired = async (page: Page) => {
+  await open(page, "/reset-password?token=used", "This link has expired");
+  await page.getByLabel("Email or phone number").fill(COACH008);
+  await page.getByLabel("Email or phone number").blur();
   await settle(page);
 };
 
 const resetDone = async (page: Page) => {
   await resetByEmail(page);
-  await page.getByLabel("New password", { exact: true }).fill(PASSWORD008 + "x");
-  await page.getByLabel("Confirm new password").fill(PASSWORD008 + "x");
   await page.getByRole("button", { name: "Update password" }).click();
   await page.getByText("Password updated").waitFor();
   await settle(page);
@@ -97,8 +124,7 @@ export function scenes008(): Scene008[] {
     ...both("security", "coach", (p) => open(p, "/account/security", "Sign-in methods")),
     ...both("reset-email", "anonymous", resetByEmail),
     ...both("reset-sms", "anonymous", resetByText),
-    one("reset-success", "anonymous", resetDone),
-    one("reset-expired", "anonymous", (p) => open(p, "/reset-password?token=used", "This link has expired")),
+    one("reset-expired", "anonymous", resetExpired),
     ...both("loading-session", "coach", (p) => loading(p, "/progress", /\/api\/auth\/me$/)),
     ...both("loading-program-list", "coach", (p) => loading(p, "/programs", /\/api\/programs$/)),
     ...both("loading-program", "coach", async (p) => {
@@ -114,6 +140,8 @@ export function scenes008(): Scene008[] {
     ...both("loading-security", "coach", (p) => loading(p, "/account/security", /\/api\/account\/security$/)),
     one("loading-dialog-choose", "coach", chooseExercise),
     one("loading-dialog-details", "coach", exerciseDetails),
+    // Last: setting the password signs the coach's other browser out.
+    one("reset-success", "anonymous", resetDone),
   ];
 }
 

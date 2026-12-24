@@ -6,7 +6,7 @@ import { useLogin } from "../src/api/auth";
 import { mockApi, renderAt } from "./helpers";
 
 async function logInAs(id: string) {
-  mockApi({ "POST /auth/login": () => ({ body: { user: { id, email: "b@example.com" } } }) });
+  mockApi({ "POST /auth/login": () => ({ body: { user: { id, email: "b@example.com", handle: "b" } } }) });
   const client = new QueryClient();
   client.setQueryData(["me"], { id: "a", email: "a@example.com" });
   client.setQueryData(["exercises", ""], ["a custom exercise"]);

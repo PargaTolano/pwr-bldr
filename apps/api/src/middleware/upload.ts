@@ -1,3 +1,4 @@
+import { PICTURE_MAX_BYTES, PICTURE_MESSAGES } from "@pwr-bldr/shared";
 import type { Request, RequestHandler } from "express";
 import multer from "multer";
 import { badRequest } from "./errorHandler";
@@ -30,6 +31,25 @@ export const exerciseUpload: RequestHandler = (req, res, next) => {
     next(
       tooMuch
         ? badRequest(IMAGE_MESSAGE, { images: [IMAGE_MESSAGE] })
+        : badRequest("The request could not be read."),
+    );
+  });
+};
+
+const parsePicture = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: PICTURE_MAX_BYTES, files: 1, fields: 1, fieldSize: 10_000 },
+}).single("picture");
+
+/** Reads a `data` text part and at most one `picture` file into memory. */
+export const profileUpload: RequestHandler = (req, res, next) => {
+  if (!isUpload(req)) throw badRequest("The request could not be read.");
+  parsePicture(req, res, (error: unknown) => {
+    if (!error) return next();
+    const tooBig = error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE";
+    next(
+      tooBig
+        ? badRequest(PICTURE_MESSAGES.size, { picture: [PICTURE_MESSAGES.size] })
         : badRequest("The request could not be read."),
     );
   });

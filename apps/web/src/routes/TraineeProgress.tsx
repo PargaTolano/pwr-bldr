@@ -26,10 +26,10 @@ export function TraineeProgress() {
     );
   }
   const info = trainee ?? check.data?.trainee;
-  const handle = info?.handle;
+  const handle = info && `@${info.handle}`;
   return (
     <div className="flex flex-col gap-4 md:gap-6">
-      {info?.deleted && <TraineeDeletedNotice trainee={info.handle} what="their progress" />}
+      {info?.deleted && <TraineeDeletedNotice trainee={`@${info.handle}`} what="their progress" />}
       <ProgressDashboard
         traineeId={traineeId}
         onTrainee={setTrainee}

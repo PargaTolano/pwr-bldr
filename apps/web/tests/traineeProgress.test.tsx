@@ -11,7 +11,7 @@ vi.mock("recharts", async (original) => ({
 
 const TID = uid(7);
 const BENCH = uid(1);
-const trainee = (deleted = false) => ({ userId: TID, handle: "@trainee", email: "trainee@example.com", deleted });
+const trainee = (deleted = false) => ({ userId: TID, handle: "trainee", email: "trainee@example.com", deleted });
 const period = (start: string) => ({
   start, partial: false, sessions: 1, completed: 4, attempted: 0, e1rm: 100, volumeKg: 4000, volumeChange: null,
   topSet: { weightKg: 100, reps: 5 }, totalReps: 20, distanceM: null, timeS: null, powerW: null, rpe: 8, prescribedRpe: 8,

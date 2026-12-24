@@ -8,7 +8,7 @@ export const cn = createCn({
   extend: {
     classGroups: {
       "font-size": [
-        { text: ["display", "h1", "h2", "h3", "body-lg", "body", "body-strong", "body-sm", "label", "caption", "code"] },
+        { text: ["display", "h1", "h2", "h3", "body-lg", "body", "body-strong", "body-sm", "label", "caption", "code", "code-lg"] },
       ],
     },
   },

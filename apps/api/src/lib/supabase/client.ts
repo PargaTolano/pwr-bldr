@@ -30,9 +30,14 @@ export interface AuthUser {
   phone: string;
   email_confirmed_at?: string;
   banned_until?: string;
+  recovery_sent_at?: string;
   factors?: AuthFactor[];
   identities?: { identity_id: string; provider: string; identity_data: Record<string, unknown> }[] | null;
 }
+
+/** The assurance level of a token Auth has just accepted. */
+export const assurance = (token: string) =>
+  (JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString()) as { aal?: string }).aal;
 
 export interface AuthSession {
   access_token: string;

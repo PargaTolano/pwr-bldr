@@ -61,7 +61,7 @@ describe("route guard", () => {
     const rules = await screen.findByRole("list", { name: "Password requirements" });
     await user.type(screen.getByLabelText("Password"), "abcdefghijkl");
     expect(rules).toHaveTextContent("At least 12 characters: met");
-    expect(rules).toHaveTextContent("A number or symbol: not met yet");
+    expect(rules).toHaveTextContent("Contains a number or symbol: not met yet");
     expect(rules).toHaveTextContent("Not found in known data breaches: not met yet");
     await user.type(screen.getByLabelText("Password"), "1");
     await user.type(screen.getByLabelText("Email"), "a@example.com");
@@ -99,7 +99,7 @@ describe("route guard", () => {
       "GET /auth/me": () => (confirmed ? session["GET /auth/me"]!(undefined) : loggedOut["GET /auth/me"]()),
       "POST /auth/confirm": () => {
         confirmed = true;
-        return { body: { user: { id: "u", email: "a@example.com" } } };
+        return { body: { user: { id: "u", email: "a@example.com", handle: "a" } } };
       },
     });
     const { router } = renderAt("/confirm-email?token=abc");

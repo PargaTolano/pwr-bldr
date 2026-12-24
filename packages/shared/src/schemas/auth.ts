@@ -1,3 +1,4 @@
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { z } from "zod";
 
 export const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address."));
@@ -25,7 +26,7 @@ export interface PasswordRequirement {
 export function passwordRequirements(password: string): PasswordRequirement[] {
   return [
     { id: "length", label: `At least ${PASSWORD_MIN} characters`, met: [...password].length >= PASSWORD_MIN },
-    { id: "symbol", label: "A number or symbol", met: /[\p{N}\p{P}\p{S}]/u.test(password) },
+    { id: "symbol", label: "Contains a number or symbol", met: /[\p{N}\p{P}\p{S}]/u.test(password) },
     { id: "bytes", label: `At most ${PASSWORD_MAX_BYTES} bytes`, met: utf8Bytes(password) <= PASSWORD_MAX_BYTES },
   ];
 }
@@ -51,6 +52,52 @@ export const loginInput = z.object({
 
 export const emailInput = z.object({ email });
 export const tokenInput = z.object({ token: z.string().min(1).max(500) });
+
+// ---- Recovery (contracts/api.md) ----
+
+/** What was typed: an email, or a phone number with its country code, in E.164. */
+export function parseContact(to: string): { email: string } | { phone: string } | null {
+  if (to.includes("@")) {
+    const parsed = email.safeParse(to);
+    return parsed.success ? { email: parsed.data } : null;
+  }
+  const phone = parsePhoneNumberFromString(to.trim());
+  return phone?.isPossible() ? { phone: phone.number } : null;
+}
+
+/** A number with all but its last 4 digits hidden. */
+export function maskPhone(number: string): string {
+  const code = parsePhoneNumberFromString(number)?.countryCallingCode;
+  const last = number.slice(-4);
+  if (code === "1") return `+1 (•••) •••-${last}`;
+  return code ? `+${code} ••• ${last}` : `•••• ${last}`;
+}
+
+/** The email or the E.164 number behind what was typed. */
+export const contact = z.string().max(320).transform((to, ctx) => {
+  const parsed = parseContact(to);
+  if (parsed) return parsed;
+  ctx.addIssue({ code: "custom", message: "Enter an email or a phone number with its country code, such as +1." });
+  return z.NEVER;
+});
+
+export const recoveryInput = z.object({ to: contact, channel: z.enum(["email", "sms"]) });
+export const newPasswordInput = z.object({ password: newPassword });
+export const recoveryCodeInput = z.object({
+  to: contact,
+  code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code."),
+  password: newPassword,
+});
+
+export type RecoveryInput = z.input<typeof recoveryInput>;
+export type RecoveryCodeInput = z.input<typeof recoveryCodeInput>;
+export interface Recovery {
+  email: string;
+  /** When the link stops working. */
+  expiresAt: string;
+  /** Present when the account has two-factor. */
+  secondStep?: SecondStep;
+}
 
 export type RegisterInput = z.infer<typeof registerInput>;
 export type LoginInput = z.infer<typeof loginInput>;

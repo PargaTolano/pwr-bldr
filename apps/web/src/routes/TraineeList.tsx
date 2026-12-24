@@ -10,7 +10,7 @@ function apply(trainees: TraineeSummary[], filter: TraineeFilter, term: string) 
   const needle = term.trim().toLowerCase();
   return trainees
     .filter((t) => (filter === "week" ? t.trainedThisWeek : filter === "inactive" ? t.inactive : true))
-    .filter((t) => !needle || t.handle.toLowerCase().includes(needle) || t.email.toLowerCase().includes(needle));
+    .filter((t) => !needle || `@${t.handle}`.toLowerCase().includes(needle) || t.email.toLowerCase().includes(needle));
 }
 
 /** Why the list is empty: the search when there is one, else the filter. */

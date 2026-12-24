@@ -30,6 +30,14 @@ export function confirmEmail(token: string): Message {
   );
 }
 
+export function resetEmail(token: string): Message {
+  return layout(
+    "Reset your password",
+    ["Set a new password for your account. The link works once and expires after 1 hour.", "Didn't ask for this? Ignore the link: your password stays the same."],
+    { url: `${appUrl()}/reset-password?token=${encodeURIComponent(token)}`, label: "Set a new password" },
+  );
+}
+
 const when = (date: Date) => `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
 export function alert(what: string, date: Date = new Date()): Message {

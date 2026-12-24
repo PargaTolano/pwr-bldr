@@ -1,4 +1,4 @@
-import type { AuthConfig, LoginInput, RegisterInput, SecondStep, SessionUser } from "@pwr-bldr/shared";
+import type { AuthConfig, LoginInput, Recovery, RecoveryCodeInput, RecoveryInput, RegisterInput, SecondStep, SessionUser } from "@pwr-bldr/shared";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
 
@@ -80,6 +80,40 @@ export function useConfirmEmail(token: string | null) {
     staleTime: Infinity,
     gcTime: Infinity,
     retry: false,
+  });
+}
+
+export function useRequestRecovery() {
+  return useMutation({
+    mutationFn: (input: RecoveryInput) => api<{ resendAt: string }>("POST", "/auth/recovery", input),
+  });
+}
+
+/** Opens the emailed link; without a token (after a reload) reads the recovery already open. */
+export function useRecovery(token: string | null) {
+  return useQuery({
+    queryKey: ["recovery", token],
+    queryFn: () =>
+      token ? api<Recovery>("POST", "/auth/recovery/open", { token }) : api<Recovery>("GET", "/auth/recovery"),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  });
+}
+
+export function useRecoverPassword() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (password: string) => api<UserResponse>("POST", "/auth/recovery/password", { password }),
+    onSuccess: ({ user }) => signIn(client, user),
+  });
+}
+
+export function useRecoverByCode() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: RecoveryCodeInput) => api<UserResponse>("POST", "/auth/recovery/sms", input),
+    onSuccess: ({ user }) => signIn(client, user),
   });
 }
 

@@ -60,10 +60,10 @@ export async function findTrainee(
   db: ScopeReader,
   coachId: string,
   traineeId: string,
-): Promise<{ id: string; email: string; deletedAt: Date | null } | null> {
+): Promise<{ id: string; email: string; handle: string; deletedAt: Date | null } | null> {
   const share = await db.programShare.findFirst({
     where: { recipientId: traineeId, ...activeTrainee, program: { ownerId: coachId, deletedAt: null } },
-    select: { recipient: { select: { id: true, email: true, deletedAt: true } } },
+    select: { recipient: { select: { id: true, email: true, handle: true, deletedAt: true } } },
   });
   return share ? share.recipient : null;
 }

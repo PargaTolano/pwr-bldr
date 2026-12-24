@@ -140,16 +140,16 @@ sessions. Repeat with a used link, an expired one, an unknown email and a text c
 
 ### Tests for User Story 3
 
-- [ ] T043 [P] [US3] Write `apps/api/tests/recovery.test.ts`: same 202 for active, unknown, deleted and not moved accounts, with an email only for the active one; link used, replaced or older than 1 hour gives `link_expired`; every other session ends; one confirmation email and no second alert; text code by phone and by typed email, with the same answer when wrong and when unknown; no new user is ever created by a text; a user without password gets one; nothing is sent to a deleted account's phone; reaching a limit through an email never shows on its phone, nor the other way round; limits (FR-061 to FR-066, FR-068, FR-069, SC-007)
-- [ ] T044 [P] [US3] Write `apps/web/tests/recovery.test.tsx`: neutral text, countdown, time left, expired screen with a new request, phone digits shown only when a number was typed, success actions
+- [X] T043 [P] [US3] Write `apps/api/tests/recovery.test.ts`: same 202 for active, unknown, deleted and not moved accounts, with an email only for the active one; link used, replaced or older than 1 hour gives `link_expired`; every other session ends; one confirmation email and no second alert; text code by phone and by typed email, with the same answer when wrong and when unknown; no new user is ever created by a text; a user without password gets one; nothing is sent to a deleted account's phone; reaching a limit through an email never shows on its phone, nor the other way round; limits (FR-061 to FR-066, FR-068, FR-069, SC-007)
+- [X] T044 [P] [US3] Write `apps/web/tests/recovery.test.tsx`: neutral text, countdown, time left, expired screen with a new request, phone digits shown only when a number was typed, success actions
 
 ### Implementation for User Story 3
 
-- [ ] T045 [US3] Add recovery schemas (email or phone, E.164 through `libphonenumber-js`) to `packages/shared/src/schemas/auth.ts`
-- [ ] T046 [US3] Implement `POST` and `GET /auth/recovery`, `/auth/recovery/open`, `/auth/recovery/password` and `/auth/recovery/sms` in `apps/api/src/modules/users/service.ts` and `routes.ts` (R10): answer first and work afterwards; find the account in our `User` by email or `phone` and send only when it is active; the recovery session lives only in `pb_recovery`; set `hasPassword` and `passwordChangedAt`; add the missing email identity (R8)
-- [ ] T047 [P] [US3] Create `apps/web/src/components/auth/CodeInput.tsx`: one input drawn as 6 boxes, `autocomplete="one-time-code"`, paste, and `apps/web/src/components/auth/ResendCountdown.tsx` (60 seconds)
-- [ ] T048 [US3] Create `apps/web/src/routes/ForgotPassword.tsx`, `ResetPassword.tsx`, `ResetPasswordCode.tsx` and `ResetPasswordDone.tsx`, with "This link has expired" and the line "All your other devices will be signed out.", and add them to `apps/web/src/routes.tsx` and `apps/web/src/api/auth.ts`; add "Forgot password?" to `apps/web/src/routes/Login.tsx`
-- [ ] T049 [US3] Run `pnpm visual:008` for the six reset frames and fix every difference in `apps/web/src/routes/` and `apps/web/src/components/auth/`
+- [X] T045 [US3] Add recovery schemas (email or phone, E.164 through `libphonenumber-js`) to `packages/shared/src/schemas/auth.ts`
+- [X] T046 [US3] Implement `POST` and `GET /auth/recovery`, `/auth/recovery/open`, `/auth/recovery/password` and `/auth/recovery/sms` in `apps/api/src/modules/users/service.ts` and `routes.ts` (R10): answer first and work afterwards; find the account in our `User` by email or `phone` and send only when it is active; the recovery session lives only in `pb_recovery`; set `hasPassword` and `passwordChangedAt`; add the missing email identity (R8)
+- [X] T047 [P] [US3] Create `apps/web/src/components/auth/CodeInput.tsx`: one input drawn as 6 boxes, `autocomplete="one-time-code"`, paste, and `apps/web/src/components/auth/ResendCountdown.tsx` (60 seconds)
+- [X] T048 [US3] Create `apps/web/src/routes/ForgotPassword.tsx`, `ResetPassword.tsx`, `ResetPasswordCode.tsx` and `ResetPasswordDone.tsx`, with "This link has expired" and the line "All your other devices will be signed out.", and add them to `apps/web/src/routes.tsx` and `apps/web/src/api/auth.ts`; add "Forgot password?" to `apps/web/src/routes/Login.tsx`
+- [X] T049 [US3] Run `pnpm visual:008` for the six reset frames and fix every difference in `apps/web/src/routes/` and `apps/web/src/components/auth/`
 
 **Checkpoint**: All P1 stories work.
 
@@ -164,19 +164,19 @@ session bar, trainee list and trainee dashboard.
 
 ### Tests for User Story 4
 
-- [ ] T050 [P] [US4] Write `apps/api/tests/profile.test.ts`: handle taken ignoring case and by deleted accounts; 30-day limit with date; the first handle does not count; saving an old handle outside the limits unchanged works; two users saving the same handle at once; picture of 200 × 200 px, over 5 MB or of another type refused with the reason; all or nothing, with the old picture kept on failure; no contact details in the profile answer (FR-013 to FR-021, FR-054)
-- [ ] T051 [P] [US4] Write `apps/web/tests/profile.test.tsx`: Cancel restores everything, picture included; bio counter; field errors; leaving with changes warns; the session bar changes after saving
-- [ ] T052 [P] [US4] Extend `apps/web/tests/sidenav.test.tsx` and `apps/web/tests/touchTargets.test.tsx`: the profile row opens account settings, "Back to app" opens the program list, mobile tabs and drawer (FR-008 to FR-011)
+- [X] T050 [P] [US4] Write `apps/api/tests/profile.test.ts`: handle taken ignoring case and by deleted accounts; 30-day limit with date; the first handle does not count; saving an old handle outside the limits unchanged works; two users saving the same handle at once; picture of 200 × 200 px, over 5 MB or of another type refused with the reason; all or nothing, with the old picture kept on failure; no contact details in the profile answer (FR-013 to FR-021, FR-054)
+- [X] T051 [P] [US4] Write `apps/web/tests/profile.test.tsx`: Cancel restores everything, picture included; bio counter; field errors; leaving with changes warns; the session bar changes after saving
+- [X] T052 [P] [US4] Extend `apps/web/tests/sidenav.test.tsx` and `apps/web/tests/touchTargets.test.tsx`: the profile row opens account settings, "Back to app" opens the program list, mobile tabs and drawer (FR-008 to FR-011)
 
 ### Implementation for User Story 4
 
-- [ ] T053 [US4] Create the profile schema in `packages/shared/src/schemas/account.ts`: a new handle matches `^[A-Za-z0-9._-]{3,30}$`; display name optional, up to 50 characters; bio optional, up to 160 characters; three switches; `removePicture`
-- [ ] T054 [US4] Extend `apps/api/src/lib/uploads/images.ts` for `/uploads/profiles/<userId>/`: PNG or JPG by first bytes, at least 256 × 256 px with `image-size`, up to 5 MB, random name, old file removed only after the row is saved (R17); allow the upload in `apps/api/src/middleware/requireJson.ts` only for `PUT /api/account/profile` with `X-Requested-With: pwr-bldr`
-- [ ] T055 [US4] Implement `GET` and `PUT /account/profile` and the picture route in `apps/api/src/modules/users/service.ts`, `routes.ts` and `apps/api/src/app.ts`
-- [ ] T056 [US4] Use the stored handle and `pictureUrl` in `apps/api/src/modules/coaching/service.ts`, `packages/shared/src/schemas/progress.ts`, `apps/web/src/components/shell/SessionBar.tsx`, `apps/web/src/components/trainees/parts.tsx` and `apps/web/src/lib/handle.ts`. Remove `handleFromEmail` from the web and the shared package; the rule for first handles stays in the API. Update the affected tests (FR-018)
-- [ ] T057 [US4] Create `apps/web/src/components/account/AccountShell.tsx`, reusing `Sidenav`, `NavItem`, `NavDrawer`, `MobileTopBar` and `SessionBar` from `apps/web/src/components/shell/`, and add `/account`, `/account/profile` and `/account/security` to `apps/web/src/routes.tsx`
-- [ ] T058 [US4] Create `apps/web/src/routes/ProfileSettings.tsx`, its parts in `apps/web/src/components/account/` and `apps/web/src/api/account.ts`: preview, picture, fields, switches, "Save changes" and "Cancel", "View public profile" to `/u/<handle>` (FR-022; agree the address with the hub branch), and `UnsavedChangesGuard`
-- [ ] T059 [US4] Add the Profile loading arrangement to `apps/web/src/routes/ProfileSettings.tsx`; run `pnpm visual:008` for the four Profile frames and fix every difference
+- [X] T053 [US4] Create the profile schema in `packages/shared/src/schemas/account.ts`: a new handle matches `^[A-Za-z0-9._-]{3,30}$`; display name optional, up to 50 characters; bio optional, up to 160 characters; three switches; `removePicture`
+- [X] T054 [US4] Extend `apps/api/src/lib/uploads/images.ts` for `/uploads/profiles/<userId>/`: PNG or JPG by first bytes, at least 256 × 256 px with `image-size`, up to 5 MB, random name, old file removed only after the row is saved (R17); allow the upload in `apps/api/src/middleware/requireJson.ts` only for `PUT /api/account/profile` with `X-Requested-With: pwr-bldr`
+- [X] T055 [US4] Implement `GET` and `PUT /account/profile` and the picture route in `apps/api/src/modules/users/service.ts`, `routes.ts` and `apps/api/src/app.ts`
+- [X] T056 [US4] Use the stored handle and `pictureUrl` in `apps/api/src/modules/coaching/service.ts`, `packages/shared/src/schemas/progress.ts`, `apps/web/src/components/shell/SessionBar.tsx`, `apps/web/src/components/trainees/parts.tsx` and `apps/web/src/lib/handle.ts`. Remove `handleFromEmail` from the web and the shared package; the rule for first handles stays in the API. Update the affected tests (FR-018)
+- [X] T057 [US4] Create `apps/web/src/components/account/AccountShell.tsx`, reusing `Sidenav`, `NavItem`, `NavDrawer`, `MobileTopBar` and `SessionBar` from `apps/web/src/components/shell/`, and add `/account`, `/account/profile` and `/account/security` to `apps/web/src/routes.tsx`
+- [X] T058 [US4] Create `apps/web/src/routes/ProfileSettings.tsx`, its parts in `apps/web/src/components/account/` and `apps/web/src/api/account.ts`: preview, picture, fields, switches, "Save changes" and "Cancel", "View public profile" to `/@<handle>` (FR-022; the address of the hub feature's FR-050), and `UnsavedChangesGuard`
+- [X] T059 [US4] Add the Profile loading arrangement to `apps/web/src/routes/ProfileSettings.tsx`; run `pnpm visual:008` for the four Profile frames and fix every difference
 
 **Checkpoint**: Profiles are complete; the hub feature can use them.
 
@@ -254,7 +254,7 @@ remove every method.
 ### Implementation for User Story 7
 
 - [ ] T079 [US7] Implement `GET /auth/second-step`, `/challenge` and `/verify` in `apps/api/src/modules/users/service.ts` and `routes.ts`, for a half session and for `pb_recovery`, with recovery codes
-- [ ] T080 [US7] Require the second step in `/auth/recovery/password` and `/auth/recovery/sms` in `apps/api/src/modules/users/service.ts`; the text flow sends the password again after it
+- [ ] T080 [US7] Require the second step in `/auth/recovery/password` and `/auth/recovery/sms` in `apps/api/src/modules/users/service.ts`; the text flow sends the password again after it. The API already refuses with `second_step_required`; the visual seed gives the coach two-factor, so the reset-success scene must pass it
 - [ ] T081 [US7] Implement `POST /account/two-factor`, `/account/two-factor/:id/verify`, `DELETE /account/two-factor/:id` and `POST /account/recovery-codes` in `apps/api/src/modules/users/service.ts` and `routes.ts`, and update the factor's number in the phone change of T073
 - [ ] T082 [US7] Implement the removal routes over `TwoFactorRemoval` in `apps/api/src/modules/users/service.ts` and `routes.ts`: only token hashes stored; one function applies a due removal at password and Google login, when a recovery link or code is used, at the second step and when Security loads (R12)
 - [ ] T083 [P] [US7] Create `apps/web/src/components/auth/SecondStep.tsx`, `apps/web/src/routes/SecondStep.tsx` and `apps/web/src/lib/passkeys.ts` (`@simplewebauthn/browser`), and use them in login, recovery and `apps/web/src/components/ReauthDialog.tsx`

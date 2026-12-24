@@ -1,6 +1,6 @@
 import type { Request, RequestHandler, Response } from "express";
 import { prisma } from "../db";
-import { auth, AuthError, type AuthSession, type AuthUser } from "../lib/supabase/client";
+import { assurance, auth, AuthError, type AuthSession, type AuthUser } from "../lib/supabase/client";
 import { readSessionCookies, setSessionCookies, type Tokens } from "../lib/supabase/cookies";
 import { ensureUser, hasSecondStep, syncContact } from "../modules/users/service";
 import { coded, unauthorized } from "./errorHandler";
@@ -41,10 +41,6 @@ async function currentSession(tokens: Tokens): Promise<{ authUser: AuthUser; tok
     throw error;
   }
 }
-
-/** The assurance level of a token Auth has just accepted. */
-const assurance = (token: string) =>
-  (JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString()) as { aal?: string }).aal;
 
 async function authenticate(req: Request, res: Response) {
   const cookies = readSessionCookies(req);

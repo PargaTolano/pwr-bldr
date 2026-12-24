@@ -13,7 +13,7 @@ states, wording and the visual check.
 | `/second-step` | second step at login | half session |
 | `/forgot-password` | email or phone | signed out |
 | `/reset-password?token=` | Password reset · From email link | anyone |
-| `/reset-password/code` | Password reset · From SMS code | signed out |
+| `/reset-password/code` | Password reset · From SMS code | anyone (it signs in while open) |
 | `/reset-password/done` | Password reset · Success | after a reset |
 | `/two-factor-removal?token=`, `/two-factor-removal/cancel?token=` | result of the email links | anyone |
 | `/account/profile`, `/account/security` | account settings; `/account` goes to Profile | signed in |
@@ -85,6 +85,10 @@ Design Reference. Loading frames hold the response back.
 | Loading frames | No workspace switcher or Hub link; links move up | Spec | Accepted |
 | Both reset frames | Text line in place of the checkbox | FR-066 | Accepted |
 | Danger zone | New description | FR-073 | Accepted |
-| Success | No number of devices | Supabase does not report it | Proposed, needs design owner |
+| Success | No number of devices | Supabase does not report it | Accepted |
+| Reset by email | 16 bullets beside "Strong", not 14 | "Strong" starts at 16 characters | Accepted |
+| Account frames, desktop | The rail is one window high, the session bar at its foot | The rail stays in view (constitution, Layout) | Accepted |
+| Profile, handle hint | The server's own address, not `pwr-bldr.app` | The shown address must be true | Accepted |
+| Profile, buttons | "Cancel", "Save changes" and, with no picture, "Remove" are dimmed until they can be used | Behaviour above | Accepted |
 
 **Reviewed by eye**: the undrawn surfaces listed in the spec, at 1440 and 390 px.

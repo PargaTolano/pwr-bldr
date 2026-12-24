@@ -11,7 +11,7 @@ export const COACH008 = "coach@example.com";
 /** 16 characters with a number, as the new rules need. */
 export const PASSWORD008 = "squat-bench-2026";
 export const PHONE008 = "+15550004821";
-const BIO = "Powerlifting and hypertrophy coach. Programs built around autoregulation, honest volume and long peaks.";
+const BIO = "Strength coach. Powerlifting meets since 2015. I write simple, auto-regulated programs built around RPE.";
 
 export async function textCode(databaseUrl: string, phone: string): Promise<string> {
   const db = new pg.Client({ connectionString: databaseUrl });
@@ -51,7 +51,7 @@ export async function seed008(browser: Browser, base: string, databaseUrl: strin
     multipart: {
       data: JSON.stringify({
         handle: "coach", displayName: "Coach Rivera", bio: BIO, showReviews: true, featurePrograms: true,
-        acceptTrainees: false, removePicture: false,
+        acceptTrainees: true, removePicture: false,
       }),
     },
   });

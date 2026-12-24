@@ -1,6 +1,7 @@
 import { prisma, type Tx } from "../../db";
 import { coachScopeProgramIds, findTrainee, isCoach } from "../../lib/access/progressScope";
 import { addDays, localDate, periodStart } from "../../lib/calc/progress";
+import { pictureUrl } from "../../lib/uploads/images";
 import { notFound } from "../../middleware/errorHandler";
 import { appendHistory } from "../history/service";
 import {
@@ -9,7 +10,7 @@ import {
   loadContent,
   toSnapshot,
 } from "../programs/service";
-import { handleFromEmail, type ProgressQuery, type TraineesResponse, type TraineeSummary } from "./schema";
+import { type ProgressQuery, type TraineesResponse, type TraineeSummary } from "./schema";
 
 export const TRAINEE_NOT_FOUND = "Trainee not found.";
 
@@ -51,7 +52,7 @@ export async function listTrainees(coachId: string, today: string, timeZone: str
   const shares = await prisma.programShare.findMany({
     where: { revokedAt: null, level: "TRAINEE", program: { ownerId: coachId, deletedAt: null } },
     select: {
-      recipient: { select: { id: true, email: true, deletedAt: true } },
+      recipient: { select: { id: true, email: true, handle: true, picture: true, deletedAt: true } },
       program: { select: { id: true, name: true, createdAt: true } },
     },
     orderBy: { program: { createdAt: "asc" } },
@@ -59,10 +60,15 @@ export async function listTrainees(coachId: string, today: string, timeZone: str
   if (shares.length === 0) {
     return { isCoach: false, counts: { all: 0, thisWeek: 0, inactive: 0 }, trainees: [] };
   }
-  const byTrainee = new Map<string, { email: string; deleted: boolean; programs: { id: string; name: string }[] }>();
+  const byTrainee = new Map<
+    string,
+    Pick<TraineeSummary, "email" | "handle" | "pictureUrl" | "deleted" | "programs">
+  >();
   for (const share of shares) {
     const entry = byTrainee.get(share.recipient.id) ?? {
       email: share.recipient.email,
+      handle: share.recipient.handle,
+      pictureUrl: pictureUrl(share.recipient),
       deleted: share.recipient.deletedAt !== null,
       programs: [],
     };
@@ -102,7 +108,8 @@ export async function listTrainees(coachId: string, today: string, timeZone: str
       return {
         userId,
         email: entry.email,
-        handle: handleFromEmail(entry.email),
+        handle: entry.handle,
+        pictureUrl: entry.pictureUrl,
         deleted: entry.deleted,
         programs: entry.programs,
         lastSessionAt: last?.performedAt?.toISOString() ?? null,
@@ -139,7 +146,7 @@ async function traineeScope(coachId: string, traineeId: string) {
     programIds: await coachScopeProgramIds(prisma, coachId, traineeId),
     trainee: {
       userId: trainee.id,
-      handle: handleFromEmail(trainee.email),
+      handle: trainee.handle,
       email: trainee.email,
       deleted: trainee.deletedAt !== null,
     },

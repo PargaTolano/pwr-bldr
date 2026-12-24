@@ -72,6 +72,9 @@ SecondStep  = { methods: { id, type: "totp" | "sms" | "webauthn" }[], recoveryCo
 `to` is an email or a phone. When the typed kind and the channel differ, the account is looked up by
 what was typed and its other contact is used; the screen never shows that contact.
 
+A wrong code on `/auth/recovery/sms` answers 400 `link_expired` with `fieldErrors.code`: Auth does not
+tell a wrong code from an expired one. Choosing the password the account already has succeeds.
+
 ## Profile (*full*)
 
 | Route | Notes |

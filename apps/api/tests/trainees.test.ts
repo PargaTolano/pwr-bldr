@@ -60,7 +60,7 @@ describe("GET /coaching/trainees", () => {
 
     const res = await trainees(boss).expect(200);
     expect(res.body.isCoach).toBe(true);
-    expect(res.body.trainees.map((t: { handle: string }) => t.handle)).toEqual(["@amy", "@zed", "@kim"]);
+    expect(res.body.trainees.map((t: { handle: string }) => t.handle)).toEqual(["amy", "zed", "kim"]);
     const zed = res.body.trainees[1];
     expect(zed.programs.map((p: { name: string }) => p.name).sort()).toEqual(["Zed one", "Zed two"]);
     expect(zed.lastSessionAt).toBe("2026-12-10T09:00:00.000Z");
@@ -78,9 +78,9 @@ describe("GET /coaching/trainees", () => {
     await perform(boss, bob, 0, "2026-12-01T10:00:00Z"); // 15 days back: inactive
     const res = await trainees(boss).expect(200);
     const by = Object.fromEntries(res.body.trainees.map((t: { handle: string }) => [t.handle, t]));
-    expect(by["@amy"]).toMatchObject({ trainedThisWeek: true, inactive: false, completionRate: 50 });
-    expect(by["@bob"]).toMatchObject({ trainedThisWeek: false, inactive: true, completionRate: null });
-    expect(by["@cat"]).toMatchObject({ trainedThisWeek: false, inactive: true, completionRate: null });
+    expect(by["amy"]).toMatchObject({ trainedThisWeek: true, inactive: false, completionRate: 50 });
+    expect(by["bob"]).toMatchObject({ trainedThisWeek: false, inactive: true, completionRate: null });
+    expect(by["cat"]).toMatchObject({ trainedThisWeek: false, inactive: true, completionRate: null });
     expect(res.body.counts).toEqual({ all: 3, thisWeek: 1, inactive: 2 });
   });
 
@@ -113,7 +113,7 @@ describe("GET /coaching/trainees", () => {
     await coach(boss, "amy@example.com");
     await prisma.user.update({ where: { email: "amy@example.com" }, data: { deletedAt: new Date() } });
     const t = (await trainees(boss).expect(200)).body.trainees[0];
-    expect(t).toMatchObject({ handle: "@amy", deleted: true });
+    expect(t).toMatchObject({ handle: "amy", deleted: true });
   });
 
   it("gives a non-coach isCoach false and an empty list; 401 without a session; 400 on bad input", async () => {
@@ -149,7 +149,7 @@ describe("GET /coaching/trainees/:traineeId/progress", () => {
     const amy = await idOf("amy@example.com");
 
     const list = await boss.get(`/api/coaching/trainees/${amy}/progress/exercises`).expect(200);
-    expect(list.body.trainee).toMatchObject({ handle: "@amy", email: "amy@example.com", deleted: false });
+    expect(list.body.trainee).toMatchObject({ handle: "amy", email: "amy@example.com", deleted: false });
     expect(list.body.exercises).toHaveLength(1);
     const res = await boss.get(`/api/coaching/trainees/${amy}/progress?${query()}`).expect(200);
     expect(res.body.summary).toMatchObject({ completed: 1, performed: 1, sessions: 1 });

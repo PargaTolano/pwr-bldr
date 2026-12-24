@@ -1,6 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router";
+import { AccountTabs } from "../src/components/account/AccountShell";
+import { SessionBar } from "../src/components/shell/SessionBar";
 import { RoundingSelect } from "../src/components/RoundingSelect";
 import { SetStatusCell } from "../src/components/SetStatusCell";
 import { Button } from "../src/components/ui/button";
@@ -58,5 +61,17 @@ describe("touch targets", () => {
     client.setQueryData(["me"], null);
     const { getByRole } = render(<QueryClientProvider client={client}>{element}</QueryClientProvider>);
     expect(getByRole(role)).toHaveClass(`[@media(pointer:coarse)]:${inset}`);
+  });
+
+  it("gives the account tabs and the profile row 44 px on touch screens", () => {
+    const user = { id: "u", email: "a@example.com", handle: "a", displayName: null, pictureUrl: null };
+    const { getByRole } = render(
+      <MemoryRouter>
+        <AccountTabs />
+        <SessionBar user={user} onLogOut={() => {}} />
+      </MemoryRouter>,
+    );
+    expect(getByRole("link", { name: "Profile" })).toHaveClass("[@media(pointer:coarse)]:after:-inset-y-2");
+    expect(getByRole("link", { name: "Account settings, @a" })).toHaveClass("[@media(pointer:coarse)]:after:-inset-y-0.5");
   });
 });

@@ -27,10 +27,12 @@ interface Props {
   label?: string;
   /** The second field of the reset screens. */
   confirm?: { input: ComponentProps<"input">; error?: string };
+  /** The hints in the empty fields of the reset screens. */
+  placeholders?: boolean;
 }
 
 /** The new password fields of the reset frames (FR-035). */
-export function PasswordFields({ value, input, error, label = "New password", confirm }: Props) {
+export function PasswordFields({ value, input, error, label = "New password", confirm, placeholders }: Props) {
   const [shown, setShown] = useState(false);
   const steps = STEPS.filter((length) => [...value].length >= length).length;
   const rules = passwordRequirements(value);
@@ -52,7 +54,8 @@ export function PasswordFields({ value, input, error, label = "New password", co
                 {...input}
                 type={shown ? "text" : "password"}
                 autoComplete="new-password"
-                className="h-full min-w-0 flex-1 bg-transparent px-3 text-body text-text caret-primary outline-none"
+                placeholder={placeholders ? "Enter a new password" : undefined}
+                className="h-full min-w-0 flex-1 bg-transparent px-3 text-body text-text caret-primary outline-none placeholder:text-text-muted"
               />
               <button
                 type="button"
@@ -66,16 +69,19 @@ export function PasswordFields({ value, input, error, label = "New password", co
             </div>
           )}
         </Field>
-        <div className="flex h-4 items-center gap-1">
-          {STEPS.map((length, i) => (
-            <span
-              key={length}
-              aria-hidden="true"
-              className={cn("h-1 flex-1 rounded-xs", i < steps ? "bg-primary" : "bg-border-color")}
-            />
-          ))}
-          <span className="pl-1 text-caption text-primary">{value ? WORDS[steps] : ""}</span>
-        </div>
+        {/* Drawn once something is typed. */}
+        {value && (
+          <div className="flex h-4 items-center gap-1">
+            {STEPS.map((length, i) => (
+              <span
+                key={length}
+                aria-hidden="true"
+                className={cn("h-1 flex-1 rounded-xs", i < steps ? "bg-primary" : "bg-border-color")}
+              />
+            ))}
+            <span className="pl-1 text-caption text-primary">{WORDS[steps]}</span>
+          </div>
+        )}
         <ul aria-label="Password requirements" className="flex flex-col gap-1">
           {rules
             .filter((rule) => rule.id !== "bytes" || !rule.met)
@@ -87,10 +93,10 @@ export function PasswordFields({ value, input, error, label = "New password", co
         </ul>
       </div>
       {confirm && (
-        <div data-slot="confirm-password">
+        <div data-slot="confirm-password" className="flex flex-col gap-2">
           <Field label="Confirm new password" error={confirm.error}>
             {(props) => (
-              <Input {...props} {...confirm.input} type={shown ? "text" : "password"} autoComplete="new-password" className="text-text" />
+              <Input {...props} {...confirm.input} type={shown ? "text" : "password"} autoComplete="new-password" placeholder={placeholders ? "Repeat new password" : undefined} className="text-text" />
             )}
           </Field>
         </div>

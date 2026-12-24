@@ -440,7 +440,8 @@ async function frames008(browser: Browser) {
         for (const slot of slots) {
           section.diffs.push(...compare(slot, target.slots[slot] as Spec, got[slot] ?? null, { box: true }));
           const texts = target.texts?.[slot];
-          if (texts) section.diffs.push(...(await compareContent(page, slot, slotSelector(slot), { texts })));
+          // A slot that is itself one text lists none: its box and style are compared above.
+          if (texts?.length) section.diffs.push(...(await compareContent(page, slot, slotSelector(slot), { texts })));
         }
       }
     } catch (e) {
