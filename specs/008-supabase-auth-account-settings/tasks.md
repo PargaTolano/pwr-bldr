@@ -319,14 +319,16 @@ widths. Then let the request fail.
 
 ## Phase 12: Polish & Cross-Cutting Concerns
 
-- [ ] T102 [P] Update `README.md`: login, inbox, tests with the `test` service, one-way move with backup, Google and Twilio variables, and the settings a hosted Supabase project needs (FR-025)
+- [ ] T102 [P] Update `README.md`: login, inbox, tests with the `test` service, one-way move with backup, Google and Twilio variables, `APP_URL`, `APP_HOST` and `PROXY_HOPS` (FR-089), and the settings a hosted Supabase project needs (FR-025)
 - [ ] T103 [P] Check every new dialog and screen by keyboard, at 390 px and with 44 px touch areas; extend `apps/web/tests/touchTargets.test.tsx` and `apps/web/tests/mobile.test.tsx`
 - [ ] T104 Search the code for leftovers and for work out of scope (FR-027, FR-078): `req.session`, `handleFromEmail`, Billing, workspaces, Hub link, any use of the `auth` schema outside tests, and any token, code or password in logs under `apps/api/src/`
-- [ ] T105 Run `/security-review` on the branch and fix what it finds in `apps/api/src/`
-- [ ] T106 Run all of quickstart.md on a clean Compose project, timing SC-004 and SC-005, checking SC-003 and that every task possible before still is (SC-012), measure what the session check adds to a request (R3), and correct `specs/008-supabase-auth-account-settings/quickstart.md` where it differs
+- [ ] T105 Run `/security-review` on the branch and fix what it finds in `apps/api/src/`. After T110
+- [ ] T106 Run all of quickstart.md on a clean Compose project, timing SC-004 and SC-005, checking SC-003 and that every task possible before still is (SC-012), measure what the session check adds to a request (R3), and correct `specs/008-supabase-auth-account-settings/quickstart.md` where it differs. After T110; the pass from another device is T111
 - [ ] T107 Run `pnpm visual:008` until the exit code is 0 and `pnpm visual:007`, whose only new differences may come from this feature's handles, pictures and account link; write the report to `specs/008-supabase-auth-account-settings/frames/`
 - [ ] T108 Design owner reviews `specs/008-supabase-auth-account-settings/frames/` side by side, undrawn surfaces included, and accepts each screen and the success text (FR-075, FR-077, SC-011). Only the user can close this task. On 2026-12-24 the owner approved the undrawn screens captured in `frames/undrawn/` and accepted difference 13 (badge offset); the drawn frames, the success text and any screens added later are still to review
 - [X] T109 Log a failed Google sign-in on one line in `apps/api/src/modules/users/routes.ts` (SonarCloud log injection finding on PR 8)
+- [ ] T110 Make the public address configurable (FR-089, R19): in `docker/docker-compose.yml`, `APP_URL` and `APP_HOST` replace every fixed localhost address of `auth`, `api` and `web`, with localhost as default; `apps/web/vite.config.ts` accepts `APP_HOST`; `apps/api/src/app.ts` trusts `PROXY_HOPS` proxies, 1 by default (FR-086); `apps/api/src/server.ts` refuses to start with an `APP_URL` that R19 does not allow; `apps/api/src/lib/supabase/cookies.ts` makes cookies Secure when `APP_URL` is HTTPS; `auth-test`, `test` and the services of `docker/docker-compose.visual.yml` stay on localhost. Tests first, in `apps/api/tests/`: accepted and refused addresses, Secure cookies, and with 2 hops one device's wrong passwords do not delay another. Check that `docker compose config` without the variables gives the same values as before, and that the suites pass with them set
+- [ ] T111 Do the pass from another device in quickstart.md section 5: Google sign-in, an email link and a new passkey through the HTTPS address, and wrong passwords on one device that do not delay another (FR-086, FR-089). Depends on T110; it needs the owner's tailnet and Google client
 
 ---
 

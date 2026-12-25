@@ -106,4 +106,4 @@ When the owner of a program is deleted, nobody holds OWNER, so its sharing canno
 | `pb_google` | State, nonce, PKCE verifier, purpose and return path, signed | 10 minutes |
 | `pb_confirm` | One confirmed action for one session, signed | 5 minutes, single use |
 
-All are httpOnly, SameSite=Lax, path `/api`, and Secure in production.
+All are httpOnly, SameSite=Lax, path `/api`, and Secure in production or when `APP_URL` is HTTPS (R19).

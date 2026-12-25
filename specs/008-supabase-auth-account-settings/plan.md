@@ -157,9 +157,12 @@ Steps 2 to 4 must reach `main` together: between them nobody could log in or reg
 
 - **The move is one way.** Going back to the previous version needs the database backup in
   [quickstart.md](quickstart.md). Old hashes stay until every user is moved.
-- **Not tested yet**: a full Google sign-in, the passkey ceremony in a browser, sending real texts, and
-  Auth's send SMS hook that the tests rely on, and a hosted Supabase project. The first four were read in the source; each is tried at the
-  start of its step.
+- **Not tested yet**: sending real texts and a hosted Supabase project. With Google, linking and logging
+  in were tried with real credentials on 2026-12-24; the rest of that pass is T070. Passkeys were tried
+  only in Chromium's virtual authenticator (T086).
+- **Public address** (FR-089, [research R19](research.md#r19-public-address)): it is one configured
+  address, localhost by default. Changing it makes existing passkeys stop working, and a proxy in front
+  must be counted in `PROXY_HOPS` or the password delay is shared between devices.
 - **One more dependency per request**: if Auth is down, nobody can use the app. The API answers with
   the friendly error, never by skipping the check.
 - **Hub branch**: both features change `User` and the shell. The hub's first part (`0008`) merged first;

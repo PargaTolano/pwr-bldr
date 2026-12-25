@@ -107,6 +107,7 @@ confirming that number. The API cannot tell this from a wrong code and answers t
 - Signing in again while editing opens Google in a popup, so the page and its draft stay (FR-029).
 - **Testing**: Auth checks Google's real signature, so automated tests replace the Google exchange and
   the grant at the client boundary. One manual pass with real credentials is in the quickstart.
+- The callback address is built from the public address of the app (R19).
 
 ## R8. Setting a first password
 
@@ -209,7 +210,8 @@ confirming that number. The API cannot tell this from a wrong code and answers t
 - Passwords (FR-086): from the third wrong one in a row, the next attempt waits 1 second, doubling up
   to 30. The count is kept by typed email plus the caller's address, attempts of the same pair run one
   at a time, and a right password clears it. Somebody else's attempts never delay the owner.
-- The caller's address comes from the proxy in front of the API, trusting exactly one hop.
+- The caller's address comes from the proxies in front of the API: exactly one, Vite, unless
+  `PROXY_HOPS` says otherwise (R19).
 - Accepted limit: guesses spread over many addresses are not slowed. The breach check and two-factor
   cover part of that.
 - **Rationale**: every call reaches Auth from the API's address, so Auth's limits by address do not
@@ -230,3 +232,31 @@ confirming that number. The API cannot tell this from a wrong code and answers t
   sends the `apikey` header that hosted projects expect (from general knowledge, not tested).
 - Text codes are read in tests through Auth's send SMS hook as a Postgres function that writes to a
   table of the test database. Emails are read from Mailpit's HTTP API.
+
+## R19. Public address
+
+- **Decision**: two Compose variables set the one public address (FR-089), and a third counts the
+  proxies in front of it: `APP_URL`, by default
+  `http://localhost:5173`, for the Google callback, email links and Auth's own addresses, and
+  `APP_HOST`, by default `localhost`, for the passkey domain and the host that Vite accepts. Compose
+  cannot take the host out of a URL, so it is a second variable.
+- `PROXY_HOPS`, by default 1, is how many proxies the API trusts. `tailscale serve` is one more, so it
+  needs 2: with 1, every device behind it would share one caller address, and wrong passwords on one
+  would delay the others (FR-086). Not tested yet: that `tailscale serve` sends `X-Forwarded-For` and
+  Vite adds to it. T110 tests the count with made-up headers, and T111 with the real proxy.
+- The API checks `APP_URL` when it starts: an address with no path, HTTPS unless the host is localhost.
+  With any other it stops and says why.
+- Cookies are Secure when `APP_URL` is HTTPS, and always in production.
+- Accepted limit: with 2 hops, a caller who reaches port 5173 directly can make up its address and
+  avoid the password delay. This is a development setup; the variable stays at 1 without a proxy.
+- To use the app from another device in development, `tailscale serve` gives the machine an HTTPS name,
+  `https://<machine>.<tailnet>.ts.net`, that only the tailnet can reach.
+- **Rationale**: with a fixed localhost, Google sends the browser of another device to that device
+  itself. Google refuses IP addresses and plain HTTP in callbacks, except for localhost, and browsers
+  allow passkeys only on HTTPS or localhost, so the Tailscale IP cannot be used.
+- **Consequences**: one address works at a time. The `pb_google` cookie belongs to the address where
+  sign-in started, so starting on another one fails. A passkey belongs to its domain, so those made
+  under another address stop working and must be added again.
+- The `test`, `auth-test` and visual check services stay on localhost, whatever `docker/.env` says.
+- **Alternative rejected**: taking the address from each request. The API would have to trust the
+  `Host` header when it writes links in emails, and passkeys would still need one domain.

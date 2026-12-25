@@ -244,6 +244,8 @@ email.
    primary method, and they enter the app without a confirmation email.
 7. **Given** an account with no password, **When** the user sets one from Security, **Then** they can
    sign in with their email and that password as well.
+8. **Given** the app configured with an HTTPS address, **When** a user on another device opens that
+   address and signs in with Google, **Then** they return to the same address, signed in.
 
 ---
 
@@ -496,6 +498,10 @@ widths. Then let the request fail.
   Compose setup (R-01). Using a hosted Supabase project MUST only require configuration.
 - **FR-026**: When Google or text message credentials are not configured, every button that needs
   them MUST be disabled with a short explanation, and the rest of the app MUST keep working.
+- **FR-089**: The public address of the app MUST be configurable, and MUST be `http://localhost:5173`
+  when nothing is configured. Google sign-in, links in emails and passkeys MUST use that one address,
+  so that the app can be used from another device. An address other than localhost MUST be HTTPS;
+  with any other, the app MUST refuse to start and say why.
 - **FR-027**: Supabase MUST only be used for authentication. Programs, permissions, profiles and files
   MUST stay in the current API, database and `/uploads`.
 - **FR-028**: Every request for protected data MUST have its session verified, and MUST be refused if
