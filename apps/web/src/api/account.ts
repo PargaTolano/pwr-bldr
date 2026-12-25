@@ -1,4 +1,13 @@
-import type { ChangePasswordData, Profile, ProfileData, Security, SessionUser } from "@pwr-bldr/shared";
+import type {
+  ChangePasswordData,
+  Profile,
+  ProfileData,
+  Security,
+  SessionUser,
+  TwoFactorProof,
+  TwoFactorSetup,
+  TwoFactorType,
+} from "@pwr-bldr/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
@@ -73,3 +82,30 @@ export const useLinkGoogle = () =>
     mutationFn: (currentPassword: string) => api<{ url: string }>("POST", "/account/google", { currentPassword }),
     onSuccess: ({ url }) => window.location.assign(url),
   });
+
+export const useStartTwoFactor = () =>
+  useMutation({
+    mutationFn: (input: { type: TwoFactorType; currentPassword?: string }) =>
+      api<TwoFactorSetup>("POST", "/account/two-factor", input),
+  });
+
+/** Reads nothing again by itself: recovery codes may have to be shown first. */
+export const useVerifyTwoFactor = () =>
+  useMutation({
+    mutationFn: ({ methodId, ...proof }: TwoFactorProof & { methodId: string }) =>
+      api<{ recoveryCodes?: string[] }>("POST", `/account/two-factor/${methodId}/verify`, proof),
+  });
+
+export const useRemoveTwoFactor = () =>
+  useSecurityChange(({ methodId, currentPassword }: { methodId: string; currentPassword?: string }) =>
+    api<void>("DELETE", `/account/two-factor/${methodId}`, { currentPassword }),
+  );
+
+export const useNewRecoveryCodes = () =>
+  useMutation({
+    mutationFn: (currentPassword?: string) =>
+      api<{ recoveryCodes: string[] }>("POST", "/account/recovery-codes", { currentPassword }),
+  });
+
+export const useCancelRemoval = () =>
+  useSecurityChange((_: void) => api<void>("DELETE", "/account/two-factor-removal"));

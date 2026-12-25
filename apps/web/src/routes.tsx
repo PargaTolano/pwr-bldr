@@ -15,9 +15,11 @@ import { SecuritySettings } from "./routes/SecuritySettings";
 import { ResetPassword } from "./routes/ResetPassword";
 import { ResetPasswordCode } from "./routes/ResetPasswordCode";
 import { ResetPasswordDone } from "./routes/ResetPasswordDone";
+import { SecondStep } from "./routes/SecondStep";
 import { Signup } from "./routes/Signup";
 import { TraineeList } from "./routes/TraineeList";
 import { TraineeProgress } from "./routes/TraineeProgress";
+import { TwoFactorRemoval } from "./routes/TwoFactorRemoval";
 
 export const routes: RouteObject[] = [
   {
@@ -30,6 +32,10 @@ export const routes: RouteObject[] = [
     ],
   },
   { path: "/auth/popup", element: <AuthPopup /> },
+  // A half session is neither signed in nor out.
+  { path: "/second-step", element: <SecondStep /> },
+  { path: "/two-factor-removal", element: <TwoFactorRemoval kind="confirm" /> },
+  { path: "/two-factor-removal/cancel", element: <TwoFactorRemoval kind="cancel" /> },
   // The emailed link works whether or not someone is signed in here.
   { path: "/confirm-email", element: <ConfirmEmail /> },
   { path: "/reset-password", element: <ResetPassword /> },

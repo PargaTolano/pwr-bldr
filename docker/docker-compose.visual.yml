@@ -22,6 +22,8 @@ services:
       GOTRUE_MFA_PHONE_VERIFY_ENABLED: "true"
       GOTRUE_HOOK_SEND_SMS_ENABLED: "true"
       GOTRUE_HOOK_SEND_SMS_URI: pg-functions://postgres/testing/send_sms
+  db:
+    ports: !reset []
   mail:
     ports: !reset []
   # Own image name for each project, so building here never retags the development stack's

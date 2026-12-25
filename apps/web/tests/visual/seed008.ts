@@ -1,10 +1,10 @@
 // Seeds the data the 008 frames draw (feature 008, T005): the coach "@coach" with a display name, a
-// 104 character bio, a phone ending in 4821, an authenticator app, text messages and 8 of 10 recovery
-// codes left. It goes through the API, as seed.ts does. Email links come from the inbox (Mailpit) and
+// 104 character bio, a phone ending in 4821, an authenticator app and 8 of 10 recovery codes left.
+// Text messages are not a second step: the frame draws them as not set up. It goes through the API, as seed.ts does. Email links come from the inbox (Mailpit) and
 // text codes from the table the send SMS hook writes (docker-compose.visual.yml).
 import { createHmac } from "node:crypto";
 import pg from "pg";
-import type { Browser } from "playwright-core";
+import type { APIRequestContext, Browser } from "playwright-core";
 import { account, ok, session } from "./seed";
 
 export const COACH008 = "coach@example.com";
@@ -63,12 +63,6 @@ export async function seed008(browser: Browser, base: string, databaseUrl: strin
   const { recoveryCodes } = (await ok(coach, base, "POST", `/account/two-factor/${app.methodId}/verify`, {
     challengeId: app.challengeId, code: totp(app.totp.secret),
   })) as { recoveryCodes: string[] };
-  const text = (await ok(coach, base, "POST", "/account/two-factor", { type: "sms", currentPassword: PASSWORD008 })) as {
-    methodId: string; challengeId: string;
-  };
-  await ok(coach, base, "POST", `/account/two-factor/${text.methodId}/verify`, {
-    challengeId: text.challengeId, code: await textCode(databaseUrl, PHONE008),
-  });
   // Two of the ten codes are used, as drawn ("8 of 10").
   for (const recoveryCode of recoveryCodes.slice(0, 2)) {
     await ok(coach, base, "POST", "/auth/logout", {});
@@ -80,5 +74,19 @@ export async function seed008(browser: Browser, base: string, databaseUrl: strin
   await db.query(`UPDATE "User" SET "passwordChangedAt" = '2026-10-02T12:00:00Z' WHERE email = $1`, [COACH008]);
   await db.end();
   await coach.context.close();
-  return { remainingCodes: recoveryCodes.slice(2) };
+  authenticatorApp = { methodId: app.methodId, secret: app.totp.secret };
+}
+
+/** The coach's second step, for the runner and the scenes that sign in or recover. */
+let authenticatorApp: { methodId: string; secret: string } | undefined;
+
+export async function passSecondStep(request: APIRequestContext) {
+  if (!authenticatorApp) throw new Error("the seed set up no authenticator app");
+  const { methodId, secret } = authenticatorApp;
+  const asked = await request.post("/api/auth/second-step/challenge", { data: { methodId } });
+  const { challengeId } = (await asked.json()) as { challengeId: string };
+  const done = await request.post("/api/auth/second-step/verify", {
+    data: { methodId, challengeId, code: totp(secret) },
+  });
+  if (!done.ok()) throw new Error(`second step → ${done.status()}`);
 }

@@ -108,5 +108,14 @@
     "section": "{profile,profile-mobile}",
     "slot": "card-profile › \"Your public URL*",
     "prop": "wording"
+  },
+  {
+    "id": 13,
+    "where": "Security, text message row",
+    "reason": "The badge follows the row's title. The design draws \"Text message (SMS)\" about 2 px wider than the browser sets it, so its badge starts 2 px further left; the badges of the other rows match.",
+    "status": "accepted",
+    "section": "{security,security-mobile}",
+    "slot": "card-two-factor › \"Not set up\"",
+    "prop": "x"
   }
 ]

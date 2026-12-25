@@ -113,3 +113,59 @@ describe("setting a new password", () => {
     await waitFor(() => expect(bodies).toEqual([{ to: "+15550004821", code: "418293", password: PASSWORD }]));
   });
 });
+
+describe("recovery of an account with two-factor (FR-067)", () => {
+  const step = { methods: [{ id: "11111111-1111-4111-8111-111111111111", type: "totp" }], recoveryCodes: true, phone: null };
+  const pass = {
+    "GET /auth/second-step": () => ({ body: step }),
+    "POST /auth/second-step/challenge": () => ({ body: { challengeId: "c" } }),
+    "POST /auth/second-step/verify": () => ({ body: { user: me } }),
+  };
+
+  async function passSecondStep(user: ReturnType<typeof renderAt>["user"]) {
+    await user.type(await screen.findByLabelText("Verification code"), "123456");
+    await user.click(screen.getByRole("button", { name: "Verify" }));
+  }
+
+  it("asks for it before the new password, by email", async () => {
+    mockApi({
+      ...signedOut,
+      ...pass,
+      "POST /auth/recovery/open": () => ({
+        body: { email: me.email, expiresAt: new Date(Date.now() + 54 * 60_000).toISOString(), secondStep: step },
+      }),
+    });
+    const { user } = renderAt("/reset-password?token=abc");
+    expect(await screen.findByRole("heading", { name: "Finish signing in" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("New password")).not.toBeInTheDocument();
+    await passSecondStep(user);
+    expect(await screen.findByLabelText("New password")).toBeInTheDocument();
+  });
+
+  it("asks for it after the code by text, then stores the password", async () => {
+    let passed = false;
+    let stored: object | undefined;
+    mockApi({
+      ...signedOut,
+      ...pass,
+      "GET /auth/me": () => (stored ? { body: { user: me } } : { status: 401, body: {} }),
+      "POST /auth/recovery/sms": () => ({ status: 401, body: { code: "second_step_required" } }),
+      "POST /auth/second-step/verify": () => ((passed = true), { body: { user: me } }),
+      "POST /auth/recovery/password": (body) => {
+        if (passed) stored = body;
+        return { body: { user: me } };
+      },
+    });
+    const { user, router } = renderAt("/forgot-password");
+    await user.type(await screen.findByLabelText("Email or phone number"), "+1 555 000 4821");
+    await user.click(screen.getByRole("button", { name: "Send instructions" }));
+    await user.type(await screen.findByLabelText("Verification code"), "418000");
+    await user.type(screen.getByLabelText("New password"), PASSWORD);
+    await user.type(screen.getByLabelText("Confirm new password"), PASSWORD);
+    await user.click(screen.getByRole("button", { name: "Verify & update password" }));
+    await screen.findByRole("heading", { name: "Finish signing in" });
+    await passSecondStep(user);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/reset-password/done"));
+    expect(stored).toEqual({ password: PASSWORD });
+  });
+});

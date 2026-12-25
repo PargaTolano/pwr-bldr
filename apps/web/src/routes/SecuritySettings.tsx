@@ -1,21 +1,26 @@
-import type { Security, TwoFactorMethod } from "@pwr-bldr/shared";
+import type { Security, TwoFactorMethod, TwoFactorType } from "@pwr-bldr/shared";
+import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { useSearchParams } from "react-router";
-import { useSecurity } from "../api/account";
+import { Navigate, useSearchParams } from "react-router";
+import { useCancelRemoval, useSecurity } from "../api/account";
 import { useAuthConfig } from "../api/auth";
+import { ApiError } from "../api/client";
 import { ChangeEmailDialog } from "../components/account/ChangeEmailDialog";
 import { ChangePasswordDialog } from "../components/account/ChangePasswordDialog";
 import { ChangePhoneDialog } from "../components/account/ChangePhoneDialog";
 import { LinkGoogleDialog } from "../components/account/LinkGoogleDialog";
 import { PageHeader } from "../components/account/PageHeader";
+import { RecoveryCodesDialog, SaveCodesDialog } from "../components/account/RecoveryCodesDialog";
 import { SecurityRow, type Status } from "../components/account/SecurityRow";
 import { SetPasswordDialog } from "../components/account/SetPasswordDialog";
 import { SettingsCard } from "../components/account/SettingsCard";
+import { ManageTwoFactorDialog, SetUpTwoFactorDialog } from "../components/account/TwoFactorDialogs";
 import { UnlinkGoogleDialog } from "../components/account/UnlinkGoogleDialog";
 import { ServiceButton } from "../components/auth/ServiceButton";
 import { Icon } from "../components/Icon";
 import { Button } from "../components/ui/button";
 import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
+import { longDate } from "../lib/dates";
 import { friendlyMessage, googleProblem, NOT_CONFIGURED } from "../lib/errorMessages";
 
 const CARD = "px-4 pt-4 pb-1 *:first:pb-4 md:px-6 md:pt-6 md:pb-2";
@@ -32,14 +37,17 @@ function ago(iso: string): string {
 }
 
 /**
- * Account settings, Security (008 US5). Two-factor gets its buttons with US7 and the danger zone with
- * US8.
+ * Account settings, Security (008 US5 to US7). The danger zone gets its button with US8.
  */
 export function SecuritySettings() {
   const query = useSecurity();
   const [params] = useSearchParams();
   const problem = params.get("error");
 
+  // Removing the method this session was verified with asks for the second step again.
+  if (query.error instanceof ApiError && query.error.code === "second_step_required") {
+    return <Navigate to="/second-step" state={{ from: "/account/security" }} replace />;
+  }
   return (
     <>
       <PageHeader title="Security" summary="Manage how you sign in, how we reach you, and extra protection for your account." />
@@ -199,8 +207,35 @@ const enabled = (methods: TwoFactorMethod[]): Status[] => [
   methods.length ? { label: "Enabled", tone: "success" } : { label: "Not set up", tone: "warning" },
 ];
 
-function TwoFactor({ phone, twoFactor }: Security) {
-  const { totp, sms, webauthn, recoveryCodesLeft } = twoFactor;
+type TwoFactorDialog =
+  | { kind: "set-up"; type: TwoFactorType }
+  | { kind: "manage"; type: TwoFactorType }
+  | { kind: "codes" }
+  | { kind: "new-codes"; codes: string[] }
+  | { kind: "phone" };
+
+function TwoFactor({ phone, methods, twoFactor }: Security) {
+  const { totp, sms, webauthn, recoveryCodesLeft, removalAt } = twoFactor;
+  const config = useAuthConfig();
+  const client = useQueryClient();
+  const cancel = useCancelRemoval();
+  const [dialog, setDialog] = useState<TwoFactorDialog | null>(null);
+  const hasPassword = methods.email.set;
+  const first = !totp.length && !sms.length && !webauthn.length;
+
+  // Read again only now: after the codes are replaced, that may ask for the second step.
+  const close = () => {
+    setDialog(null);
+    void client.invalidateQueries({ queryKey: ["security"] });
+  };
+  const setUp = (type: TwoFactorType) => () => setDialog({ kind: "set-up", type });
+  const action = (type: TwoFactorType, existing: TwoFactorMethod[], label = "Set up") => (
+    <Button variant="secondary" onClick={existing.length ? () => setDialog({ kind: "manage", type }) : setUp(type)}>
+      {existing.length ? "Manage" : label}
+    </Button>
+  );
+  const listed = { totp, sms, webauthn };
+
   return (
     <SettingsCard
       slot="card-two-factor"
@@ -208,24 +243,52 @@ function TwoFactor({ phone, twoFactor }: Security) {
       description="Ask for a second step after your password. Add at least two methods so you can't get locked out."
       className={CARD}
     >
+      {removalAt && (
+        <div className="flex flex-col items-start gap-3 rounded-md bg-warning-subtle p-3 md:flex-row md:items-center">
+          <p className="flex-1 text-body text-text">
+            Two-factor will be removed on {longDate(removalAt)}. If you did not ask for this, cancel it and change your
+            password.
+          </p>
+          <Button variant="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+            Cancel removal
+          </Button>
+          {cancel.error && (
+            <p role="alert" className="text-body text-danger">
+              {friendlyMessage(cancel.error, "cancel the removal")}
+            </p>
+          )}
+        </div>
+      )}
       <SecurityRow
         icon={<Icon.Shield />}
         title="Authenticator app"
         status={enabled(totp)}
         description="6-digit codes from 1Password, Authy or Google Authenticator."
-      />
+      >
+        {action("totp", totp)}
+      </SecurityRow>
       <SecurityRow
         icon={<Icon.Phone />}
         title="Text message (SMS)"
         status={enabled(sms)}
         description={phone ? `Get a code by text at ${phone}.` : "Get a code by text message."}
-      />
+      >
+        {!sms.length && config.data && !config.data.sms ? (
+          <ServiceButton className="items-start md:items-end" buttonClassName="w-auto" unavailable={NOT_CONFIGURED.sms}>
+            Set up
+          </ServiceButton>
+        ) : (
+          action("sms", sms)
+        )}
+      </SecurityRow>
       <SecurityRow
         icon={<Icon.Key />}
         title="Security key or passkey"
         status={enabled(webauthn)}
         description="Tap a hardware key (e.g. YubiKey) or use your device's passkey."
-      />
+      >
+        {action("webauthn", webauthn, "Add key")}
+      </SecurityRow>
       <SecurityRow
         icon={<Icon.Lock />}
         title="Recovery codes"
@@ -234,7 +297,44 @@ function TwoFactor({ phone, twoFactor }: Security) {
             ? "Created when you add your first method."
             : `${recoveryCodesLeft} of 10 single-use codes left. Keep them somewhere safe.`
         }
-      />
+      >
+        {recoveryCodesLeft !== null && (
+          <Button variant="secondary" onClick={() => setDialog({ kind: "codes" })}>
+            View codes
+          </Button>
+        )}
+      </SecurityRow>
+      {dialog?.kind === "set-up" && (
+        <SetUpTwoFactorDialog
+          type={dialog.type}
+          first={first}
+          hasPassword={hasPassword}
+          hasPhone={!!phone}
+          onAddPhone={() => setDialog({ kind: "phone" })}
+          onDone={(codes) => (codes ? setDialog({ kind: "new-codes", codes }) : close())}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === "manage" && (
+        <ManageTwoFactorDialog
+          type={dialog.type}
+          methods={listed[dialog.type]}
+          hasPassword={hasPassword}
+          // Text messages go to the one phone number of the account.
+          onAdd={dialog.type === "sms" ? undefined : setUp(dialog.type)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === "codes" && (
+        <RecoveryCodesDialog
+          left={recoveryCodesLeft ?? 0}
+          hasPassword={hasPassword}
+          onCreated={(codes) => setDialog({ kind: "new-codes", codes })}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === "new-codes" && <SaveCodesDialog codes={dialog.codes} onClose={close} />}
+      {dialog?.kind === "phone" && <ChangePhoneDialog title="Add phone" hasPassword={hasPassword} onClose={close} />}
     </SettingsCard>
   );
 }

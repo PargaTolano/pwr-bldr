@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { loginInput, type RegisterInput, registerInput } from "@pwr-bldr/shared";
-import { type ReactNode, useId, useState } from "react";
+import { loginInput, type RegisterInput, registerInput, type SecondStep } from "@pwr-bldr/shared";
+import { type ReactNode, useId } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { useLogin, useRegister, useResendConfirmation } from "../api/auth";
@@ -14,17 +14,18 @@ import { Input } from "./ui/input";
 interface Props {
   mode: "login" | "signup";
   onSuccess?: () => void;
+  /** A right password with a second step to do. Without this, its own screen follows. */
+  onSecondStep?: (step: SecondStep) => void;
   /** Places the submit button apart from the fields, such as in a dialog footer. */
   layout?: (form: ReactNode, submit: ReactNode) => ReactNode;
 }
 
-export function AuthForm({ mode, onSuccess, layout }: Props) {
+export function AuthForm({ mode, onSuccess, onSecondStep, layout }: Props) {
   const formId = useId();
   const navigate = useNavigate();
   const login = useLogin();
   const register = useRegister();
   const resend = useResendConfirmation();
-  const [secondStep, setSecondStep] = useState(false);
   const submit = mode === "login" ? login : register;
   const action = mode === "login" ? "log in" : "create your account";
   const form = useForm<RegisterInput>({
@@ -37,10 +38,13 @@ export function AuthForm({ mode, onSuccess, layout }: Props) {
   const unconfirmed = login.error instanceof ApiError && login.error.code === "email_not_confirmed";
 
   const send = form.handleSubmit((values) => {
-    setSecondStep(false);
     if (mode === "login") {
       login.mutate(values, {
-        onSuccess: (response) => ("user" in response ? onSuccess?.() : setSecondStep(true)),
+        onSuccess: (response) => {
+          if ("user" in response) return onSuccess?.();
+          if (onSecondStep) return onSecondStep(response.secondStep);
+          void navigate("/second-step");
+        },
       });
     } else {
       register.mutate(values, {
@@ -98,11 +102,6 @@ export function AuthForm({ mode, onSuccess, layout }: Props) {
             {resend.isSuccess ? "A new link is on its way to your email." : ""}
           </p>
         </>
-      )}
-      {secondStep && (
-        <p role="alert" className="text-body text-danger">
-          Finish signing in with your second step.
-        </p>
       )}
       {!layout && button}
     </form>

@@ -43,7 +43,7 @@ export function SecurityRow({
               <Badge
                 key={label}
                 tone={tone}
-                className={cn("px-2", tone === "neutral" && "h-5.5 border border-border-color bg-transparent")}
+                className={cn(tone === "neutral" && "h-5.5 border border-border-color bg-transparent px-2")}
               >
                 {label}
               </Badge>

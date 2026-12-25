@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { email, newPassword, phoneNumber, sixDigitCode } from "./auth";
+import { email, newPassword, passkeyCredential, phoneNumber, sixDigitCode } from "./auth";
 
 // ---- Profile (contracts/api.md of feature 008) ----
 
@@ -82,6 +82,25 @@ export const changeEmailInput = z.object({ email, currentPassword });
 export const verifyEmailInput = z.object({ email, code: sixDigitCode });
 export const changePhoneInput = z.object({ phone: phoneNumber, currentPassword });
 export const verifyPhoneInput = z.object({ phone: phoneNumber, code: sixDigitCode });
+
+export const TWO_FACTOR_TYPES = ["totp", "sms", "webauthn"] as const;
+export type TwoFactorType = (typeof TWO_FACTOR_TYPES)[number];
+
+export const startTwoFactorInput = z.object({ type: z.enum(TWO_FACTOR_TYPES), currentPassword });
+export const verifyTwoFactorInput = z.object({
+  challengeId: z.uuid(),
+  code: sixDigitCode.optional(),
+  credential: passkeyCredential.optional(),
+});
+export type TwoFactorProof = z.output<typeof verifyTwoFactorInput>;
+
+export interface TwoFactorSetup {
+  methodId: string;
+  challengeId: string;
+  /** For an authenticator app: the picture to scan, as a data URL, and the key to type instead. */
+  totp?: { qr: string; secret: string };
+  webauthn?: Record<string, unknown>;
+}
 
 /** A path of this app: never another origin. */
 const localPath = z

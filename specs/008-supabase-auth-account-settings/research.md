@@ -152,6 +152,11 @@ confirming that number. The API cannot tell this from a wrong code and answers t
   password login in Auth and ends that extra session at once. Google users go through Google
   again and get a signed cookie, valid 5 minutes, for one action and one session.
 - `@simplewebauthn/browser` runs the passkey dialogs in the browser.
+- Found while implementing US7 (tested): removing a factor, or replacing the recovery codes, lowers
+  every session that was verified with it to `aal1`. The API refreshes its tokens at once, so the
+  second step is asked right away instead of at the next hourly refresh. Removing the last factor
+  also removes the recovery codes. Codes are checked at `POST /factors/recovery-codes/verify`.
+  Unproven factors stay behind and keep their name taken, so they are deleted before a new setup.
 
 ## R12. Removing two-factor after 7 days
 

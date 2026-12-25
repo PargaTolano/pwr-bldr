@@ -1,9 +1,10 @@
 // Puts the app in the state each 008 design frame shows (feature 008, T004). A scene opens a fresh
 // page and does what a person would do. Loading frames hold the response back.
-import type { BrowserContext, Page, Route } from "playwright-core";
+import { connect, createServer } from "node:net";
+import type { Browser, BrowserContext, Page, Route } from "playwright-core";
 import type { Step } from "./capture";
 import { mailedToken } from "./seed";
-import { COACH008, PASSWORD008, PHONE008 } from "./seed008";
+import { COACH008, passSecondStep, PASSWORD008, PHONE008 } from "./seed008";
 
 export interface Scene008 {
   frame: string;
@@ -52,7 +53,10 @@ const resetByEmail = async (page: Page) => {
   } else {
     await page.request.post("/api/auth/recovery", { data: { to: COACH008, channel: "email" } });
     const token = await mailedToken(COACH008, "/reset-password");
-    await open(page, `/reset-password?token=${token}`, "Recovery link verified");
+    // The coach has a second step, which comes before the new password (FR-067).
+    await open(page, `/reset-password?token=${token}`, "Finish signing in");
+    await passSecondStep(page.request);
+    await open(page, "/reset-password", "Recovery link verified");
     opened = await page.context().cookies();
   }
   // As drawn: both fields filled, the first one focused.
@@ -145,10 +149,113 @@ export function scenes008(): Scene008[] {
   ];
 }
 
+/**
+ * Sets up a passkey, logs out and logs in with it, using Chromium's virtual authenticator. Browsers
+ * allow passkeys only on HTTPS or localhost, so this opens localhost, forwarded to the web server.
+ */
+export async function passkeyCheck(browser: Browser, base: string) {
+  const target = new URL(base);
+  const forwarder = createServer((from) => {
+    const to = connect(Number(target.port), target.hostname);
+    from.pipe(to).pipe(from);
+    from.on("error", () => to.destroy());
+    to.on("error", () => from.destroy());
+  });
+  await new Promise<void>((resolve, reject) => forwarder.once("error", reject).listen(5173, "localhost", resolve));
+  const context = await browser.newContext({ baseURL: "http://localhost:5173" });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(15_000);
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("WebAuthn.enable");
+    await cdp.send("WebAuthn.addVirtualAuthenticator", {
+      options: {
+        protocol: "ctap2",
+        transport: "internal",
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+      },
+    });
+    const email = "passkey008@example.com";
+    await page.request.post("/api/auth/register", { data: { email, password: PASSWORD008 } });
+    const token = await mailedToken(email, "/confirm-email");
+    await page.request.post("/api/auth/confirm", { data: { token } });
+
+    await page.goto("/account/security");
+    await page.getByRole("button", { name: "Add key" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Current password").fill(PASSWORD008);
+    await dialog.getByRole("button", { name: "Continue" }).click();
+    await dialog.getByRole("button", { name: "Use security key or passkey" }).click();
+    await page.getByRole("button", { name: "I saved them" }).click();
+    await page.getByRole("button", { name: "Log out" }).filter({ visible: true }).click();
+
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD008);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await page.getByRole("button", { name: "Use security key or passkey" }).click();
+    await page.waitForURL("**/programs");
+  } finally {
+    await context.close();
+    forwarder.close();
+  }
+}
+
+/** The coach signed in afresh, second step included, on Security. */
+async function securityOf(page: Page) {
+  await page.request.post("/api/auth/login", { data: { email: COACH008, password: PASSWORD008 } });
+  await passSecondStep(page.request);
+  await open(page, "/account/security", "Sign-in methods");
+}
+
+const dialogOfSecurity = (name: string, then?: (page: Page) => Promise<void>) => async (page: Page) => {
+  await securityOf(page);
+  await page.getByRole("button", { name }).first().click();
+  await page.getByRole("dialog").waitFor();
+  await then?.(page);
+  await settle(page);
+};
+
 /** Surfaces the design does not draw (spec, Design Reference): screenshots for review by eye. */
 export const undrawn008: { name: string; who: Scene008["who"]; act: Step["act"] }[] = [
   { name: "login", who: "anonymous", act: (p) => open(p, "/login", "Forgot password?") },
   { name: "signup", who: "anonymous", act: (p) => open(p, "/signup", "Continue with Google") },
+  {
+    name: "second-step",
+    who: "anonymous",
+    act: async (p) => {
+      await p.request.post("/api/auth/login", { data: { email: COACH008, password: PASSWORD008 } });
+      await open(p, "/second-step", "Lost all your methods?");
+    },
+  },
+  {
+    name: "set-up-app",
+    who: "anonymous",
+    act: async (p) => {
+      // A second app, so that the coach's own method is left as it is.
+      await dialogOfSecurity("Manage")(p);
+      await p.getByRole("button", { name: "Add another" }).click();
+      await p.getByLabel("Current password").fill(PASSWORD008);
+      await p.getByRole("button", { name: "Continue" }).click();
+      await p.getByRole("img", { name: /QR code/ }).waitFor();
+      await settle(p);
+    },
+  },
+  { name: "manage-method", who: "anonymous", act: dialogOfSecurity("Manage") },
+  { name: "recovery-codes", who: "anonymous", act: dialogOfSecurity("View codes") },
+  {
+    name: "save-codes",
+    who: "anonymous",
+    // Last of the coach's: new codes replace the old ones.
+    act: dialogOfSecurity("View codes", async (p) => {
+      await p.getByLabel("Current password").fill(PASSWORD008);
+      await p.getByRole("button", { name: "Create new codes" }).click();
+      await p.getByRole("button", { name: "I saved them" }).waitFor();
+    }),
+  },
+  { name: "two-factor-removal", who: "anonymous", act: (p) => open(p, "/two-factor-removal?token=used", "This link has expired") },
   { name: "forgot-password", who: "anonymous", act: (p) => open(p, "/forgot-password", "Reset your password") },
   {
     name: "check-email",

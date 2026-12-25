@@ -45,6 +45,29 @@ export function emailCode(code: string): Message {
   ]);
 }
 
+export function removalConfirmEmail(token: string): Message {
+  return layout(
+    "Confirm removing two-factor",
+    [
+      "Someone who passed the first step of signing in asked to remove two-factor authentication.",
+      "Confirm to start a 7-day wait. The link works once and expires after 1 hour.",
+      `If it was not you, ignore this email and reset your password at ${appUrl()}/forgot-password.`,
+    ],
+    { url: `${appUrl()}/two-factor-removal?token=${encodeURIComponent(token)}`, label: "Confirm removal" },
+  );
+}
+
+export function removalStartedEmail(removeAt: Date, cancelToken: string): Message {
+  return layout(
+    "Two-factor will be removed",
+    [
+      `Two-factor authentication will be removed from your account on ${when(removeAt)}.`,
+      "If you did not ask for this, cancel it now and reset your password.",
+    ],
+    { url: `${appUrl()}/two-factor-removal/cancel?token=${encodeURIComponent(cancelToken)}`, label: "Cancel the removal" },
+  );
+}
+
 const when = (date: Date) => `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
 const resetAdvice = () =>

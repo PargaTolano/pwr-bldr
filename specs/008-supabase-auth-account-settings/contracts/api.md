@@ -52,7 +52,7 @@ SecondStep  = { methods: { id, type: "totp" | "sms" | "webauthn" }[], recoveryCo
 
 | Route | Body → answer |
 |---|---|
-| `GET /auth/second-step` | → `SecondStep` |
+| `GET /auth/second-step` | → `SecondStep`, with no methods when the session owes none. A valid `pb_recovery` comes before the session cookies; logging in clears it |
 | `POST /auth/second-step/challenge` | `{ methodId }` → `{ challengeId, resendAt?, webauthn? }` |
 | `POST /auth/second-step/verify` | `{ methodId, challengeId, code? , credential? }` or `{ recoveryCode }` → `{ user }` |
 | `POST /auth/second-step/removal` | → 202; emails the confirmation link (FR-079) |

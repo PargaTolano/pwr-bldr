@@ -17,8 +17,8 @@ import { compareContent } from "./texts";
 import { COACH, TRAINEE, seed, session, shareUlUfb } from "./seed";
 import { seed007 } from "./seed007";
 import { scenes007, undrawn007 } from "./scenes007";
-import { seed008, COACH008, PASSWORD008 } from "./seed008";
-import { scenes008, undrawn008 } from "./scenes008";
+import { seed008, passSecondStep, COACH008, PASSWORD008 } from "./seed008";
+import { passkeyCheck, scenes008, undrawn008 } from "./scenes008";
 import { CLOCK, PEOPLE, seedHub, seedPrograms, type Seeded009, type Who } from "./seed009";
 import { type Scene009, scenes009, undrawn009 } from "./scenes009";
 
@@ -415,6 +415,7 @@ async function frames008(browser: Browser) {
   const coach = await browser.newContext({ baseURL: BASE, deviceScaleFactor: 2, timezoneId: "UTC" });
   await coach.clock.setFixedTime(new Date(FIXED_CLOCK + "Z"));
   await coach.request.post(`${BASE}/api/auth/login`, { data: { email: COACH008, password: PASSWORD008 } }).catch(() => null);
+  await passSecondStep(coach.request).catch(() => null);
   const contextFor = async (who: "coach" | "anonymous") =>
     who === "coach" ? coach : anonymous();
   /** A context with no cookies, its clock fixed like the signed-in one. */
@@ -455,6 +456,14 @@ async function frames008(browser: Browser) {
     }
     await page.close({ runBeforeUnload: false });
   }
+
+  // Not a frame: a real passkey in the browser, which no other test reaches (008 T086).
+  const passkeyFailed = await passkeyCheck(browser, BASE).then(
+    () => null,
+    (e: Error) => e.message.split("\n")[0]!,
+  );
+  sections.push({ name: "passkey", diffs: [], ...(passkeyFailed ? { error: passkeyFailed } : {}) });
+  console.log(passkeyFailed ? `passkey: ${passkeyFailed}` : "passkey: set up, log out and log in worked");
 
   const dir = join(OUT, "undrawn");
   mkdirSync(dir, { recursive: true });
