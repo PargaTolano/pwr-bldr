@@ -9,6 +9,7 @@ import type {
   TwoFactorType,
 } from "@pwr-bldr/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { signOut } from "./auth";
 import { api } from "./client";
 
 type ProfileResponse = { profile: Profile };
@@ -109,3 +110,11 @@ export const useNewRecoveryCodes = () =>
 
 export const useCancelRemoval = () =>
   useSecurityChange((_: void) => api<void>("DELETE", "/account/two-factor-removal"));
+
+export function useDeleteAccount() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (currentPassword?: string) => api<void>("DELETE", "/account", { currentPassword }),
+    onSuccess: () => signOut(client),
+  });
+}

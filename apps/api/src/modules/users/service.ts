@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { verify } from "@node-rs/argon2";
 import { maskPhone } from "@pwr-bldr/shared";
-import { Prisma, prisma, type User } from "../../db";
+import { Prisma, prisma, type Tx, type User } from "../../db";
 import { badRequest, coded, conflict, HttpError, notFound, unauthorized, wait } from "../../middleware/errorHandler";
 import { type Confirmation, confirmIdentity, newConfirmation } from "../../lib/security/confirm";
 import { sendAlert, sendMail } from "../../lib/mail/mailer";
@@ -33,6 +33,7 @@ import {
   removeProfilePicture,
   saveProfilePicture,
 } from "../../lib/uploads/images";
+import { endCoachingForDeletedAccount } from "../coaching/service";
 import {
   type AuthConfig,
   type ChangePasswordData,
@@ -1039,11 +1040,45 @@ export async function cancelRemovalByToken(token: string) {
   if (!count) throw LINK_EXPIRED();
 }
 
-export async function cancelRemovals(userId: string) {
-  await prisma.twoFactorRemoval.updateMany({
+export async function cancelRemovals(userId: string, db: Pick<Tx, "twoFactorRemoval"> = prisma) {
+  await db.twoFactorRemoval.updateMany({
     where: { userId, cancelledAt: null, completedAt: null },
     data: { cancelledAt: new Date() },
   });
+}
+
+// ---- Deleting the account (US8, R15) ----
+
+const BLOCKED = "876000h";
+
+/**
+ * Closes the account and settles its coaching, together or not at all (FR-072). Nothing is erased
+ * (R-10). From then on `requireAuth` refuses every session, whether or not Auth can be told.
+ */
+export async function deleteAccount(asker: Asker, proof: Proof) {
+  const user = await activeUser(asker.userId);
+  await confirmAsker(user, asker, "delete-account", proof);
+  await prisma.$transaction(
+    async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: user.id, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      if (!count) throw unauthorized();
+      await endCoachingForDeletedAccount(tx, user.id);
+      await cancelRemovals(user.id, tx);
+    },
+    // One copy to read and record for each trainee.
+    { timeout: 60_000 },
+  );
+  try {
+    await auth.updateUser(user.id, { ban_duration: BLOCKED });
+  } catch (error) {
+    // The next start of the API blocks it (R13).
+    console.error(`Could not block the deleted user ${user.id} in Auth: ${(error as Error).message}`);
+  }
+  const advice = "If it was not you, contact the person who runs this server.";
+  await sendAlert(user.email, alert("Your account was deleted", new Date(), advice));
 }
 
 // ---- Google (R7) ----
@@ -1187,8 +1222,6 @@ export async function finishGoogle(
 }
 
 // ---- Moving existing users (R13) ----
-
-const BLOCKED = "876000h";
 
 export interface MoveResult {
   moved: number;

@@ -32,8 +32,8 @@
     "reason": "The description is the text of FR-073, not the drawn one.",
     "status": "accepted",
     "section": "{security,security-mobile,loading-security,loading-security-mobile}",
-    "slot": "card-danger",
-    "prop": "text"
+    "slot": "card-danger › \"Permanently delete*",
+    "prop": "wording"
   },
   {
     "id": 5,

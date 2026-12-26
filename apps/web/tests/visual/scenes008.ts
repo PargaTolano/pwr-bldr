@@ -244,6 +244,7 @@ export const undrawn008: { name: string; who: Scene008["who"]; act: Step["act"] 
     },
   },
   { name: "manage-method", who: "anonymous", act: dialogOfSecurity("Manage") },
+  { name: "delete-account", who: "anonymous", act: dialogOfSecurity("Delete account") },
   { name: "recovery-codes", who: "anonymous", act: dialogOfSecurity("View codes") },
   {
     name: "save-codes",

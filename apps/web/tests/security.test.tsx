@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockApi, openEditor, PID, program, renderAt } from "./helpers";
 
@@ -271,6 +272,85 @@ describe("contact details (US6)", () => {
     expect(await screen.findByRole("button", { name: "Change phone" })).toHaveAccessibleDescription(
       "Text messages are not available on this server.",
     );
+  });
+});
+
+describe("deleting the account (US8)", () => {
+  const dialogOf = async () => within(await screen.findByRole("dialog", { name: "Delete account" }));
+  const openDialog = async (user: ReturnType<typeof open>["user"]) => {
+    await user.click(await screen.findByRole("button", { name: "Delete account" }));
+    return dialogOf();
+  };
+
+  it("explains the result, asks for the password and goes to login", async () => {
+    const shown = vi.spyOn(toast, "success");
+    let sent: object | undefined;
+    const { user, router } = open(emailUser, {
+      "DELETE /account": (body) => {
+        sent = body;
+        return body.currentPassword === "right"
+          ? { status: 204 }
+          : { status: 400, body: { fieldErrors: { currentPassword: ["That password is not right."] } } };
+      },
+    });
+    const dialog = await openDialog(user);
+    expect(dialog.getByText(/signed out on every device/)).toBeInTheDocument();
+    const confirm = dialog.getByRole("button", { name: "Delete account" });
+    expect(confirm).toBeDisabled();
+    await user.type(await dialog.findByLabelText("Current password"), "wrong");
+    await user.click(confirm);
+    expect(await dialog.findByText("That password is not right.")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/account/security");
+    await user.clear(dialog.getByLabelText("Current password"));
+    await user.type(dialog.getByLabelText("Current password"), "right");
+    await user.click(confirm);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    expect(sent).toEqual({ currentPassword: "right" });
+    expect(shown).toHaveBeenCalledWith("Your account was deleted.");
+  });
+
+  it("changes nothing on cancel", async () => {
+    const { user, calls } = open();
+    const dialog = await openDialog(user);
+    await user.click(dialog.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(calls).not.toContain("DELETE /account");
+  });
+
+  it("asks a user without a password for Google, again when that ran out", async () => {
+    const opened = popup();
+    const { user } = open(googleUser, {
+      "DELETE /account": () => ({ status: 403, body: { code: "confirm_identity", message: "x" } }),
+    });
+    const dialog = await openDialog(user);
+    await user.click(await dialog.findByRole("button", { name: "Confirm with Google" }));
+    expect(opened.mock.calls[0]![0]).toContain("action=delete-account");
+    popupDone();
+    expect(await dialog.findByText("Confirmed with Google")).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Delete account" }));
+    expect(await dialog.findByRole("button", { name: "Confirm with Google" })).toBeInTheDocument();
+    expect(dialog.getByRole("alert")).toHaveTextContent("Confirm it is you to continue.");
+  });
+
+  it("is drawn before the settings arrive, and the open dialog then goes on", async () => {
+    let answer!: (response: Response) => void;
+    const { user } = open();
+    const mocked = fetch;
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) =>
+      url === "/api/account/security" ? new Promise<Response>((resolve) => (answer = resolve)) : mocked(url, init),
+    );
+    const dialog = await openDialog(user);
+    expect(screen.queryByRole("region", { name: "Sign-in methods", hidden: true })).not.toBeInTheDocument();
+    expect(dialog.queryByLabelText("Current password")).not.toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Delete account" })).toBeDisabled();
+    answer(new Response(JSON.stringify(emailUser)));
+    expect(await dialog.findByLabelText("Current password")).toBeInTheDocument();
+  });
+
+  it("stays available when the settings cannot be loaded", async () => {
+    open(emailUser, { "GET /account/security": () => ({ status: 400, body: { message: "Broken." } }) });
+    expect(await screen.findByText("Broken.")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Danger zone" })).toBeInTheDocument();
   });
 });
 

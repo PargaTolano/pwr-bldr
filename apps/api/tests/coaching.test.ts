@@ -8,6 +8,7 @@ import {
   close,
   feedback,
   getProgram,
+  PASSWORD,
   prisma,
   reset,
   save,
@@ -233,8 +234,8 @@ describe("ending coaching because an account is deleted (009 research R8)", () =
   });
 
   it("keeps the coach's access, read only, when the trainee is deleted (R-13)", async () => {
-    const { owner, copyId, shareId } = await coached();
-    await forDeletedAccount("ana@example.com");
+    const { owner, ana, copyId, shareId } = await coached();
+    await ana.delete("/api/account").send({ currentPassword: PASSWORD }).expect(204);
 
     expect((await linkOf(shareId)).endReason).toBe("TRAINEE_DELETED");
     const program = await prisma.program.findUniqueOrThrow({ where: { id: copyId } });
@@ -254,6 +255,23 @@ describe("ending coaching because an account is deleted (009 research R8)", () =
     await shareProgram(owner, copyId, "ben@example.com", "FULL").expect(403);
     await owner.delete(`/api/programs/${copyId}`).set(JSON_TYPE).expect(403);
     await owner.get(`/api/exercises/${SQUAT}`).expect(200);
+  });
+
+  it("refuses a coach's save made during the deletion", async () => {
+    const { owner, ana, copyId } = await coached();
+    const copy = await getProgram(owner, copyId);
+    const history = await import("../src/modules/history/service");
+    const real = history.appendHistory;
+    let saving: Promise<number> | undefined;
+    const spy = vi.spyOn(history, "appendHistory").mockImplementation(async (...args) => {
+      saving ??= save(owner, { ...copy, name: "Too late" }).then((res) => res.status);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return real(...args);
+    });
+    await ana.delete("/api/account").send({ currentPassword: PASSWORD }).expect(204);
+    expect(await saving).toBe(403);
+    spy.mockRestore();
+    expect((await getProgram(owner, copyId)).name).toBe(copy.name);
   });
 
   it("changes nothing when one step fails", async () => {

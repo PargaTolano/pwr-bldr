@@ -62,6 +62,10 @@ listed as failed, the app opened and their hashes were kept.
 | Coach deletes account | each trainee owns their copy |
 | Trainee deletes account | the coach opens the copy read only, with the notice |
 
+**Deleted accounts and the Hub** (FR-074): deleting an account changes nothing in its public programs,
+and the Hub (009) goes on listing them; `deleteAccount.test.ts` checks it. The public profile page and
+reviews do not exist yet: when 009 builds them, it must hide those of a deleted account (FR-073).
+
 ## 5. Optional services
 
 Set these in `docker/.env` before `up`. Without the Google or text message ones, their buttons are
@@ -80,7 +84,8 @@ sign in again from the editing dialog.
 
 **Partly done** (T070): on 2026-12-24, with real credentials, linking and then logging in with the
 linked account worked. Still to try: unlinking an identity that Auth itself created, the refusal,
-registering with a new account, setting a password and signing in again from the editing dialog.
+and setting a password. On 2026-12-26 signing in again from the editing dialog passed, with the
+unsaved change kept, and the owner reports that registering with a new account passed.
 
 ### From another device
 
@@ -101,7 +106,7 @@ One address works at a time ([research R19](research.md#r19-public-address)). Wi
 | Four wrong passwords on one device, then the right one on another | the second logs in with no wait |
 | Remove the three variables, `up` again | localhost works as before |
 
-**Not done yet** (T111).
+**Done** by the project owner (T111).
 
 ## 6. Visual check
 

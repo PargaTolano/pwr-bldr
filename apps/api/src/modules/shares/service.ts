@@ -1,6 +1,6 @@
 import { prisma } from "../../db";
 import { getProgramAccess, OWNER_ONLY, requireRole } from "../../lib/access/programAccess";
-import { badRequest, conflict, notFound } from "../../middleware/errorHandler";
+import { badRequest, conflict, notFound, unauthorized } from "../../middleware/errorHandler";
 import { coachingEnded, endCoaching } from "../coaching/service";
 import { copyProgram } from "../programs/service";
 import type { ShareInput, ShareSummary } from "./schema";
@@ -45,6 +45,10 @@ export function share(
 ): Promise<{ share: ShareSummary; coachedCopyId: string | null }> {
   return prisma.$transaction(
     async (tx) => {
+      // Waits for an account being deleted, and makes a deletion wait: coaching that started in
+      // between would never be settled (R-09).
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid OR email = ${input.email} FOR SHARE`;
+      if (!(await tx.user.count({ where: { id: userId, deletedAt: null } }))) throw unauthorized();
       requireRole(await getProgramAccess(tx, userId, programId), OWNER_ONLY);
       const recipient = await tx.user.findFirst({
         where: { email: input.email, deletedAt: null },

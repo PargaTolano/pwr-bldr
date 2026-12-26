@@ -1,14 +1,14 @@
 # Visual check report
 
-Generated 2026-12-24T22:41:07.615Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
+Generated 2026-12-26T07:15:38.149Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
 Targets: `apps/web/tests/visual/targets.008.json`. Accepted differences: `apps/web/tests/visual/accepted.008.json`.
 
 | Section | Differences | Accepted | Proposed | Status |
 |---|---|---|---|---|
 | profile | 0 | 3 | 0 | ✓ |
 | profile-mobile | 0 | 3 | 0 | ✓ |
-| security | 3 | 2 | 0 | ✗ |
-| security-mobile | 5 | 2 | 0 | ✗ |
+| security | 0 | 4 | 0 | ✓ |
+| security-mobile | 0 | 4 | 0 | ✓ |
 | reset-email | 0 | 6 | 0 | ✓ |
 | reset-email-mobile | 0 | 4 | 0 | ✓ |
 | reset-sms | 0 | 4 | 0 | ✓ |
@@ -24,8 +24,8 @@ Targets: `apps/web/tests/visual/targets.008.json`. Accepted differences: `apps/w
 | loading-trainee-list-mobile | 1 | 0 | 0 | ✗ |
 | loading-profile | 0 | 2 | 0 | ✓ |
 | loading-profile-mobile | 0 | 0 | 0 | ✓ |
-| loading-security | 5 | 2 | 0 | ✗ |
-| loading-security-mobile | 8 | 0 | 0 | ✗ |
+| loading-security | 0 | 2 | 0 | ✓ |
+| loading-security-mobile | 0 | 0 | 0 | ✓ |
 | loading-dialog-choose | 1 | 0 | 0 | ✗ |
 | loading-dialog-details | 1 | 0 | 0 | ✗ |
 | reset-success | 0 | 1 | 0 | ✓ |
@@ -60,9 +60,8 @@ Screenshot: `security.app.png`
 |---|---|---|---|---|
 | sidenav | height | 1293 | 900 | #10 |
 | session-bar | y | 1168 | 775 | #11 |
-| card-two-factor › "Not set up" | x | 233–292 | 231–290.40999999999997 |  |
-| card-danger › "Permanently delete your profile, programs, logs and reviews. Trainees lose access to programs you shared." | wording | Permanently delete your profile, programs, logs and reviews. Trainees lose access to programs you shared. | Close your account and hide your profile and reviews. Trainees keep their programs, and your public programs stay on the Hub. |  |
-| card-danger › "Delete account" | wording | Delete account | missing |  |
+| card-two-factor › "Not set up" | x | 233–292 | 231–290.40999999999997 | #13 |
+| card-danger › "Permanently delete your profile, programs, logs and reviews. Trainees lose access to programs you shared." | wording | Permanently delete your profile, programs, logs and reviews. Trainees lose access to programs you shared. | Close your account and hide your profile and reviews. Trainees keep their programs, and your public programs stay on the Hub. | #4 |
 
 ## security-mobile
 
@@ -70,13 +69,10 @@ Screenshot: `security-mobile.app.png`
 
 | Slot | Property | Design | App | Accepted |
 |---|---|---|---|---|
-| main | height | 1837 | 1793 |  |
 | account-tabs › "Profile" | x | 41.83–82.83 | 71.5–111.5 | #1 |
 | account-tabs › "Security" | x | 153–205 | 241–292 | #1 |
-| card-two-factor › "Not set up" | x | 221–280 | 219–278.40999999999997 |  |
-| card-danger | height | 227 | 183 |  |
-| card-danger › "Permanently delete your profile, programs, logs and reviews. Trainees lose access to programs you shared." | wording | Permanently delete your profile, programs, logs and reviews. Trainees lose access to programs you shared. | Close your account and hide your profile and reviews. Trainees keep their programs, and your public programs stay on the Hub. |  |
-| card-danger › "Delete account" | wording | Delete account | missing |  |
+| card-two-factor › "Not set up" | x | 221–280 | 219–278.40999999999997 | #13 |
+| card-danger › "Permanently delete your profile, programs, logs and reviews. Trainees lose access to programs you shared." | wording | Permanently delete your profile, programs, logs and reviews. Trainees lose access to programs you shared. | Close your account and hide your profile and reviews. Trainees keep their programs, and your public programs stay on the Hub. | #4 |
 
 ## reset-email
 
@@ -183,26 +179,12 @@ Screenshot: `loading-security.app.png`
 |---|---|---|---|---|
 | sidenav | height | 1293 | 900 | #10 |
 | session-bar | y | 1168 | 775 | #11 |
-| main | height | 1293 | 1088 |  |
-| main | icon | {"size":16,"color":"#e0505e"} | none |  |
-| skeleton-1 | height | 250 | 248 |  |
-| skeleton-2 | y | 650 | 648 |  |
-| card-danger | present | yes | missing |  |
 
 ## loading-security-mobile
 
 Screenshot: `loading-security-mobile.app.png`
 
-| Slot | Property | Design | App | Accepted |
-|---|---|---|---|---|
-| main | height | 1837 | 1128 |  |
-| main | icon | {"size":16,"color":"#e0505e"} | none |  |
-| skeleton-0 | height | 360 | 236 |  |
-| skeleton-1 | y | 616 | 492 |  |
-| skeleton-1 | height | 358 | 248 |  |
-| skeleton-2 | y | 994 | 760 |  |
-| skeleton-2 | height | 604 | 376 |  |
-| card-danger | present | yes | missing |  |
+No differences.
 
 ## loading-dialog-choose
 

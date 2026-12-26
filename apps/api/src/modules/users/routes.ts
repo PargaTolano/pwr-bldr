@@ -284,6 +284,15 @@ authRouter.delete("/account/two-factor-removal", requireAuth, async (req, res) =
   res.status(204).end();
 });
 
+authRouter.delete("/account", requireAuth, async (req, res) => {
+  const { currentPassword } = confirmInput.parse(req.body ?? {});
+  await service.deleteAccount(req.auth!, proof(req, currentPassword));
+  clearSessionCookies(res);
+  clearCookie(res, "pb_confirm");
+  clearCookie(res, "pb_recovery");
+  res.status(204).end();
+});
+
 authRouter.get("/account/profile", requireAuth, async (req, res) => {
   res.json({ profile: await service.getProfile(userId(req)) });
 });

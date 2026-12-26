@@ -8,6 +8,7 @@ import { ApiError } from "../api/client";
 import { ChangeEmailDialog } from "../components/account/ChangeEmailDialog";
 import { ChangePasswordDialog } from "../components/account/ChangePasswordDialog";
 import { ChangePhoneDialog } from "../components/account/ChangePhoneDialog";
+import { DeleteAccountDialog } from "../components/account/DeleteAccountDialog";
 import { LinkGoogleDialog } from "../components/account/LinkGoogleDialog";
 import { PageHeader } from "../components/account/PageHeader";
 import { RecoveryCodesDialog, SaveCodesDialog } from "../components/account/RecoveryCodesDialog";
@@ -36,9 +37,7 @@ function ago(iso: string): string {
   return format.format(-Math.floor(days / 365), "year");
 }
 
-/**
- * Account settings, Security (008 US5 to US7). The danger zone gets its button with US8.
- */
+/** Account settings, Security (008 US5 to US8). The danger zone needs no data, so it is always there. */
 export function SecuritySettings() {
   const query = useSecurity();
   const [params] = useSearchParams();
@@ -58,9 +57,9 @@ export function SecuritySettings() {
       )}
       {query.isPending && (
         <SkeletonRegion className="flex flex-col gap-5 md:gap-6">
-          <Skeleton className="h-59" />
-          <Skeleton className="h-62" />
-          <Skeleton className="h-94" />
+          <Skeleton className="h-90 md:h-59" />
+          <Skeleton className="h-89.5 md:h-62.5" />
+          <Skeleton className="h-151 md:h-94" />
         </SkeletonRegion>
       )}
       {query.isError && (
@@ -73,9 +72,9 @@ export function SecuritySettings() {
           <SignInMethods {...query.data.methods} />
           <ContactDetails {...query.data} />
           <TwoFactor {...query.data} />
-          <DangerZone />
         </div>
       )}
+      <DangerZone />
     </>
   );
 }
@@ -340,6 +339,7 @@ function TwoFactor({ phone, methods, twoFactor }: Security) {
 }
 
 function DangerZone() {
+  const [deleting, setDeleting] = useState(false);
   return (
     <SettingsCard slot="card-danger" title="Danger zone" description="These actions can't be undone." className={`${CARD} border-danger`}>
       <SecurityRow
@@ -347,7 +347,12 @@ function DangerZone() {
         icon={<Icon.Trash />}
         title="Delete account"
         description="Close your account and hide your profile and reviews. Trainees keep their programs, and your public programs stay on the Hub."
-      />
+      >
+        <Button variant="danger" onClick={() => setDeleting(true)}>
+          Delete account
+        </Button>
+      </SecurityRow>
+      {deleting && <DeleteAccountDialog onClose={() => setDeleting(false)} />}
     </SettingsCard>
   );
 }

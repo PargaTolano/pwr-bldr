@@ -137,14 +137,17 @@ export function useRecoverByCode() {
   });
 }
 
+/** The session ended here: nothing of the account stays in memory, and the app goes to login. */
+export function signOut(client: QueryClient) {
+  removeUserData(client);
+  client.setQueryData(["me"], null);
+}
+
 export function useLogout() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => api<void>("POST", "/auth/logout"),
-    onSuccess: () => {
-      removeUserData(client);
-      client.setQueryData(["me"], null);
-    },
+    onSuccess: () => signOut(client),
   });
 }
 

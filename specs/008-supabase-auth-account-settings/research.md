@@ -200,6 +200,9 @@ confirming that number. The API cannot tell this from a wrong code and answers t
   and as trainee. A former coach keeps read access through the end reason of the share, so this
   feature stores no former coach of its own. R-06 stays at three levels because this is not a share.
 - The trainee list, the coach's dashboard and `getProgramAccess` already handle this (009).
+- Found while implementing US8 (tested): sharing a program while one of the two accounts was being
+  deleted could start coaching that nobody would settle. Sharing now locks both user rows, so one waits
+  for the other. When coach and trainee delete at the same moment, the second skips what the first ended.
 
 ## R16. Limits on attempts
 
