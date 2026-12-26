@@ -12,7 +12,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary: "bg-primary text-on-primary hover:bg-primary-hover",
-        secondary: "border border-border-color bg-surface-raised text-text hover:bg-accent",
+        // The hit area is measured inside the 1 px border, so it grows by 1 px more.
+        secondary: "border border-border-color bg-surface-raised text-text hover:bg-accent [@media(pointer:coarse)]:after:-inset-y-[7px]",
         ghost: "bg-transparent text-primary hover:bg-surface-raised",
         danger: "bg-danger-subtle text-danger hover:bg-danger/25",
       },

@@ -102,7 +102,7 @@ function NewPassword({ email, expiresAt }: { email: string; expiresAt: string })
             {friendlyMessage(save.error, "update your password")}
           </p>
         )}
-        <div data-slot="auth-actions" className="flex flex-col gap-2">
+        <div data-slot="auth-actions" className="flex flex-col gap-2 [@media(pointer:coarse)]:gap-3">
           <Button type="submit" className="w-full" disabled={save.isPending}>
             Update password
           </Button>
@@ -125,7 +125,7 @@ function Expired() {
       <Field label="Email or phone number" error={request.error}>
         {(props) => <Input {...props} autoComplete="username" value={to} onChange={(e) => setTo(e.target.value)} />}
       </Field>
-      <div data-slot="auth-actions" className="flex flex-col gap-2">
+      <div data-slot="auth-actions" className="flex flex-col gap-2 [@media(pointer:coarse)]:gap-3">
         <Button className="w-full" disabled={request.isPending} onClick={() => request.send(to, "email")}>
           <Icon.Mail />
           Email me a new link

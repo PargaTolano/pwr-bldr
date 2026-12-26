@@ -62,6 +62,16 @@ listed as failed, the app opened and their hashes were kept.
 | Coach deletes account | each trainee owns their copy |
 | Trainee deletes account | the coach opens the copy read only, with the notice |
 
+**Result, 2026-12-26** (T106), on clean Compose projects with no `docker/.env`: every row passed in a
+scripted browser, waiting a minute between the two sign-ups of one address. The script waited past
+the same minute before the second removal email. Section 3 also passed again from `e3186e9`, with
+the two emails differing only in case listed as failed; program, share, history and user counts and
+the history hashes were unchanged. The app answered in 0.8 s for password recovery (SC-004) and 1.7 s
+for authenticator setup (SC-005); neither has been timed with a person.
+
+One failure outside this feature: sharing a program that was never saved, at trainee level, answers
+500, because the copy's history hash collides with the original's. `e3186e9` does the same.
+
 **Deleted accounts and the Hub** (FR-074): deleting an account changes nothing in its public programs,
 and the Hub (009) goes on listing them; `deleteAccount.test.ts` checks it. The public profile page and
 reviews do not exist yet: when 009 builds them, it must hide those of a deleted account (FR-073).

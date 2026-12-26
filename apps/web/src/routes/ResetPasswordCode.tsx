@@ -130,7 +130,7 @@ function CodeForm({ to, until: first }: CodeRequest) {
             {friendlyMessage(failure, "update your password")}
           </p>
         )}
-        <div data-slot="auth-actions" className="flex flex-col gap-2">
+        <div data-slot="auth-actions" className="flex flex-col gap-2 [@media(pointer:coarse)]:gap-3">
           <Button type="submit" className="w-full" disabled={save.isPending}>
             Verify &amp; update password
           </Button>

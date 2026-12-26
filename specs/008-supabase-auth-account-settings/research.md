@@ -54,6 +54,8 @@ confirming that number. The API cannot tell this from a wrong code and answers t
 - Sessions last 7 days since the last use (`SESSIONS_INACTIVITY_TIMEOUT=168h`, cookies renewed).
 - If the email or phone in the answer differs from ours, ours is updated. This repairs a change
   interrupted between the two systems.
+- **Measured** (2026-12-26, T106, median of 50 on Compose): `GET /api/auth/me` took 23.8 ms and
+  `GET /api/auth/config`, which has no session check, 0.8 ms.
 - **Alternative**: caching the answer for some seconds. Rejected until a real slowness is measured.
 
 ## R4. Database for Auth

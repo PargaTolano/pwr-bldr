@@ -1,6 +1,6 @@
 # Visual check report
 
-Generated 2026-12-26T16:24:34.877Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
+Generated 2026-12-26T17:13:37.086Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
 Targets: `apps/web/tests/visual/targets.008.json`. Accepted differences: `apps/web/tests/visual/accepted.008.json`.
 
 | Section | Differences | Accepted | Proposed | Status |
@@ -30,7 +30,9 @@ Targets: `apps/web/tests/visual/targets.008.json`. Accepted differences: `apps/w
 | loading-dialog-details | 0 | 0 | 0 | ✓ |
 | reset-success | 0 | 1 | 0 | ✓ |
 | passkey | 0 | 0 | 0 | ✓ |
-| undrawn/check-email.390 | 1 | 0 | 0 | ✗ |
+| Widths 390 to 1920 | 0 | 0 | 0 | ✓ |
+| Keyboard | 0 | 0 | 0 | ✓ |
+| Touch targets | 0 | 0 | 0 | ✓ |
 
 ## profile
 
@@ -244,6 +246,14 @@ Screenshot: `reset-success.app.png`
 
 No differences.
 
-## undrawn/check-email.390
+## Widths 390 to 1920
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+No differences.
+
+## Keyboard
+
+No differences.
+
+## Touch targets
+
+No differences.

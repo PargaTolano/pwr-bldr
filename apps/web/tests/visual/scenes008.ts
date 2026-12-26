@@ -224,6 +224,14 @@ const dialogOfSecurity = (name: string, then?: (page: Page) => Promise<void>) =>
   await settle(page);
 };
 
+/** Dialogs with neither a frame nor a capture, opened for the audit of widths, keyboard and touch. */
+export const audited008: { name: string; act: Step["act"] }[] = [
+  { name: "change-password", act: dialogOfSecurity("Change password") },
+  { name: "change-email", act: dialogOfSecurity("Change email") },
+  { name: "change-phone", act: dialogOfSecurity("Change phone") },
+  { name: "link-google", act: dialogOfSecurity("Link Google") },
+];
+
 /** Surfaces the design does not draw (spec, Design Reference): screenshots for review by eye. */
 export const undrawn008: { name: string; who: Scene008["who"]; act: Step["act"] }[] = [
   { name: "login", who: "anonymous", act: (p) => open(p, "/login", "Forgot password?") },
@@ -269,7 +277,8 @@ export const undrawn008: { name: string; who: Scene008["who"]; act: Step["act"] 
     who: "anonymous",
     act: async (p) => {
       await open(p, "/signup", "Continue with Google");
-      await p.getByLabel("Email").fill("new-person@example.com");
+      // An address for each width: a second signup of one within a minute is told to wait.
+      await p.getByLabel("Email").fill(`new-person-${p.viewportSize()!.width}@example.com`);
       await p.getByLabel("Password", { exact: true }).fill(PASSWORD008);
       await p.getByRole("button", { name: /sign up|create/i }).click();
       await p.getByText("Check your email").waitFor();
