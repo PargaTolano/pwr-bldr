@@ -242,8 +242,8 @@ confirming that number. The API cannot tell this from a wrong code and answers t
   cannot take the host out of a URL, so it is a second variable.
 - `PROXY_HOPS`, by default 1, is how many proxies the API trusts. `tailscale serve` is one more, so it
   needs 2: with 1, every device behind it would share one caller address, and wrong passwords on one
-  would delay the others (FR-086). Not tested yet: that `tailscale serve` sends `X-Forwarded-For` and
-  Vite adds to it. T110 tests the count with made-up headers, and T111 with the real proxy.
+  would delay the others (FR-086). Tried with made-up headers: Vite adds to `X-Forwarded-For`, and
+  2 hops tell devices apart. The owner did the pass through the real `tailscale serve` (T111).
 - The API checks `APP_URL` when it starts: an address with no path, HTTPS unless the host is localhost.
   With any other it stops and says why.
 - Cookies are Secure when `APP_URL` is HTTPS, and always in production.

@@ -12,8 +12,14 @@ services:
   auth-setup:
     environment:
       TEXT_HOOK_IN_DEV: "true"
+  # Always localhost, whatever docker/.env says (008 research R19).
   auth:
     environment:
+      API_EXTERNAL_URL: http://localhost:5173/auth
+      GOTRUE_SITE_URL: http://localhost:5173
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: http://localhost:5173/api/auth/google/callback
+      GOTRUE_WEBAUTHN_RP_ORIGINS: http://localhost:5173
+      GOTRUE_WEBAUTHN_RP_ID: localhost
       GOTRUE_EXTERNAL_GOOGLE_ENABLED: "true"
       GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: visual-client
       GOTRUE_EXTERNAL_GOOGLE_SECRET: visual-secret
@@ -32,6 +38,8 @@ services:
     image: ${COMPOSE_PROJECT_NAME}-app
     ports: !reset []
     environment:
+      APP_URL: http://localhost:5173
+      PROXY_HOPS: "1"
       GOOGLE_ENABLED: "true"
       GOOGLE_CLIENT_ID: visual-client
       GOOGLE_CLIENT_SECRET: visual-secret
@@ -41,6 +49,8 @@ services:
   web:
     image: ${COMPOSE_PROJECT_NAME}-app
     ports: !reset []
+    environment:
+      APP_HOST: localhost
     # Chromium forces https for the bare host name "web" (HSTS preload), so the browser
     # reaches the dev server through this alias instead.
     networks:

@@ -1,6 +1,7 @@
 // The five cookies of feature 008 (data-model.md). All are httpOnly and signed with SESSION_SECRET.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { CookieOptions, Request, Response } from "express";
+import { appUrl } from "../appUrl";
 
 const DAY = 24 * 60 * 60;
 /** Seconds each cookie lives at most. */
@@ -16,7 +17,7 @@ export type CookieName = keyof typeof COOKIES;
 const options = (): CookieOptions => ({
   httpOnly: true,
   sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
+  secure: process.env.NODE_ENV === "production" || appUrl().startsWith("https:"),
   path: "/api",
 });
 

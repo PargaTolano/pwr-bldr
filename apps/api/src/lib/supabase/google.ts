@@ -2,6 +2,7 @@
 // Auth sees it (008 research R7). Nothing here logs: codes and tokens pass through.
 import { createHash, randomBytes } from "node:crypto";
 import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
+import { appUrl } from "../appUrl";
 
 /** What one trip to Google must remember, kept in the `pb_google` cookie. */
 export interface GoogleSecrets {
@@ -15,7 +16,7 @@ const sha256 = (value: string) => createHash("sha256").update(value);
 
 export const newSecrets = (): GoogleSecrets => ({ state: random(), nonce: random(), verifier: random() });
 
-export const redirectUri = () => `${process.env.APP_URL ?? "http://localhost:5173"}/api/auth/google/callback`;
+export const redirectUri = () => `${appUrl()}/api/auth/google/callback`;
 
 /** Google gets the hash of the nonce; Auth later gets the nonce itself and hashes it to compare. */
 export function googleUrl({ state, nonce, verifier }: GoogleSecrets): string {

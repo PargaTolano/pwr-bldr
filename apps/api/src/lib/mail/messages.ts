@@ -1,6 +1,8 @@
 // Every email has one plain layout. Alerts say what changed, when, and what to do if it was not the
 // reader, and never carry passwords, codes or a full phone number (FR-083).
 
+import { appUrl } from "../appUrl";
+
 export interface Message {
   subject: string;
   text: string;
@@ -9,8 +11,6 @@ export interface Message {
 
 const escape = (value: string) =>
   value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-const appUrl = () => process.env.APP_URL ?? "http://localhost:5173";
 
 function layout(subject: string, lines: string[], link?: { url: string; label: string }): Message {
   const text = [...lines, ...(link ? [`${link.label}: ${link.url}`] : []), "pwr-bldr"].join("\n\n");

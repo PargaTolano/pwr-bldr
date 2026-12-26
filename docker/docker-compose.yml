@@ -7,8 +7,8 @@ x-auth-env: &auth-env
   DATABASE_URL: postgres://pwr:pwr@db:5432/pwr_bldr?search_path=auth
   GOTRUE_API_HOST: 0.0.0.0
   PORT: "9999"
-  API_EXTERNAL_URL: http://localhost:5173/auth
-  GOTRUE_SITE_URL: http://localhost:5173
+  API_EXTERNAL_URL: ${APP_URL:-http://localhost:5173}/auth
+  GOTRUE_SITE_URL: ${APP_URL:-http://localhost:5173}
   GOTRUE_JWT_SECRET: development-only-jwt-secret-0123456789abcdef
   GOTRUE_JWT_EXP: "3600"
   GOTRUE_JWT_AUD: authenticated
@@ -26,7 +26,7 @@ x-auth-env: &auth-env
   GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${GOOGLE_ENABLED:-false}
   GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
   GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-  GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: http://localhost:5173/api/auth/google/callback
+  GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${APP_URL:-http://localhost:5173}/api/auth/google/callback
   GOTRUE_EXTERNAL_PHONE_ENABLED: ${SMS_ENABLED:-false}
   GOTRUE_SMS_PROVIDER: twilio
   GOTRUE_SMS_TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
@@ -38,9 +38,9 @@ x-auth-env: &auth-env
   GOTRUE_MFA_WEB_AUTHN_VERIFY_ENABLED: "true"
   GOTRUE_MFA_RECOVERY_CODES_ENROLL_ENABLED: "true"
   GOTRUE_MFA_RECOVERY_CODES_VERIFY_ENABLED: "true"
-  GOTRUE_WEBAUTHN_RP_ID: localhost
+  GOTRUE_WEBAUTHN_RP_ID: ${APP_HOST:-localhost}
   GOTRUE_WEBAUTHN_RP_DISPLAY_NAME: pwr-bldr
-  GOTRUE_WEBAUTHN_RP_ORIGINS: http://localhost:5173
+  GOTRUE_WEBAUTHN_RP_ORIGINS: ${APP_URL:-http://localhost:5173}
 
 x-auth: &auth
   image: supabase/gotrue:v2.200.0
@@ -60,7 +60,8 @@ x-api-env: &api-env
   SESSION_SECRET: development-only-secret
   EXERCISE_DATA_DIR: /opt/exercise-data
   UPLOADS_DIR: /uploads
-  APP_URL: http://localhost:5173
+  APP_URL: ${APP_URL:-http://localhost:5173}
+  PROXY_HOPS: ${PROXY_HOPS:-1}
   SUPABASE_AUTH_URL: ${SUPABASE_AUTH_URL:-http://auth:9999}
   SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiYXVkIjoiYXV0aGVudGljYXRlZCIsImlzcyI6InB3ci1ibGRyLWRldiIsImlhdCI6MTc5ODA3MDQwMCwiZXhwIjo0MTAyNDQ0ODAwfQ.GbkAq_q-2L5mlG18AVMt6P7l_6425iSGDqdTsITtEaE}
   SMTP_HOST: ${SMTP_HOST:-mail}
@@ -148,6 +149,7 @@ services:
     pull_policy: never
     environment:
       API_URL: http://api:3000
+      APP_HOST: ${APP_HOST:-localhost}
     command: ["pnpm", "--filter", "@pwr-bldr/web", "dev", "--host"]
     ports:
       - "5173:5173"
@@ -162,6 +164,12 @@ services:
     environment:
       <<: *auth-env
       DATABASE_URL: postgres://pwr:pwr@db:5432/pwr_bldr_test?search_path=auth
+      # Always localhost, whatever docker/.env says (research R19).
+      API_EXTERNAL_URL: http://localhost:5173/auth
+      GOTRUE_SITE_URL: http://localhost:5173
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: http://localhost:5173/api/auth/google/callback
+      GOTRUE_WEBAUTHN_RP_ORIGINS: http://localhost:5173
+      GOTRUE_WEBAUTHN_RP_ID: localhost
       GOTRUE_EXTERNAL_GOOGLE_ENABLED: "true"
       GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: test-client
       GOTRUE_EXTERNAL_GOOGLE_SECRET: test-secret
@@ -181,6 +189,8 @@ services:
     image: pwr-bldr-app
     environment:
       <<: *api-env
+      APP_URL: http://localhost:5173
+      PROXY_HOPS: "1"
       SUPABASE_AUTH_URL: http://auth-test:9999
       MAIL_URL: http://mail:8025
       GOOGLE_ENABLED: "true"
