@@ -82,10 +82,10 @@ Manual pass with Google (cannot be automated, [research R7](research.md#r7-googl
 unlink, sign in with an email that has an account (refused), register with a new one, set a password,
 sign in again from the editing dialog.
 
-**Partly done** (T070): on 2026-12-24, with real credentials, linking and then logging in with the
-linked account worked. Still to try: unlinking an identity that Auth itself created, the refusal,
-and setting a password. On 2026-12-26 signing in again from the editing dialog passed, with the
-unsaved change kept, and the owner reports that registering with a new account passed.
+**Done** by the project owner (T070), with real credentials. On 2026-12-24 linking and then logging in
+with the linked account passed. On 2026-12-26 so did signing in again from the editing dialog (the
+unsaved change was kept), registering with a new account, setting a password, unlinking the identity
+Auth had created, and the refusal for an email that has an account.
 
 ### From another device
 
