@@ -13,7 +13,8 @@ import {
 interface Props {
   open: boolean;
   onClose: () => void;
-  title: string;
+  /** Text, or blocks while it is loading (with words for screen readers). */
+  title: ReactNode;
   /** Body small subtitle under the title. */
   description?: string;
   children: ReactNode;

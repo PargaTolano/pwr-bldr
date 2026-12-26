@@ -1,6 +1,6 @@
 # Visual check report
 
-Generated 2026-12-26T07:15:38.149Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
+Generated 2026-12-26T16:24:34.877Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
 Targets: `apps/web/tests/visual/targets.008.json`. Accepted differences: `apps/web/tests/visual/accepted.008.json`.
 
 | Section | Differences | Accepted | Proposed | Status |
@@ -14,20 +14,20 @@ Targets: `apps/web/tests/visual/targets.008.json`. Accepted differences: `apps/w
 | reset-sms | 0 | 4 | 0 | ✓ |
 | reset-sms-mobile | 0 | 2 | 0 | ✓ |
 | reset-expired | 0 | 0 | 0 | ✓ |
-| loading-session | 1 | 0 | 0 | ✗ |
-| loading-session-mobile | 1 | 0 | 0 | ✗ |
-| loading-program-list | 1 | 0 | 0 | ✗ |
-| loading-program-list-mobile | 1 | 0 | 0 | ✗ |
-| loading-program | 1 | 0 | 0 | ✗ |
-| loading-program-mobile | 1 | 0 | 0 | ✗ |
-| loading-trainee-list | 1 | 0 | 0 | ✗ |
-| loading-trainee-list-mobile | 1 | 0 | 0 | ✗ |
+| loading-session | 0 | 2 | 0 | ✓ |
+| loading-session-mobile | 0 | 1 | 0 | ✓ |
+| loading-program-list | 0 | 1 | 0 | ✓ |
+| loading-program-list-mobile | 0 | 1 | 0 | ✓ |
+| loading-program | 0 | 1 | 0 | ✓ |
+| loading-program-mobile | 0 | 1 | 0 | ✓ |
+| loading-trainee-list | 0 | 2 | 0 | ✓ |
+| loading-trainee-list-mobile | 0 | 1 | 0 | ✓ |
 | loading-profile | 0 | 2 | 0 | ✓ |
 | loading-profile-mobile | 0 | 0 | 0 | ✓ |
 | loading-security | 0 | 2 | 0 | ✓ |
 | loading-security-mobile | 0 | 0 | 0 | ✓ |
-| loading-dialog-choose | 1 | 0 | 0 | ✗ |
-| loading-dialog-details | 1 | 0 | 0 | ✗ |
+| loading-dialog-choose | 0 | 0 | 0 | ✓ |
+| loading-dialog-details | 0 | 0 | 0 | ✓ |
 | reset-success | 0 | 1 | 0 | ✓ |
 | passkey | 0 | 0 | 0 | ✓ |
 | undrawn/check-email.390 | 1 | 0 | 0 | ✗ |
@@ -126,35 +126,69 @@ No differences.
 
 ## loading-session
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-session.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| sidenav | icon-color | #f4f5f7 | #e0505e | #2 |
+| main | height | 736 | 900 | #14 |
 
 ## loading-session-mobile
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-session-mobile.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| main | height | 696 | 788 | #14 |
 
 ## loading-program-list
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-program-list.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| main | height | 500 | 900 | #14 |
 
 ## loading-program-list-mobile
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-program-list-mobile.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| main | height | 494 | 788 | #14 |
 
 ## loading-program
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-program.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| main | height | 724 | 900 | #14 |
 
 ## loading-program-mobile
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-program-mobile.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| main | height | 752 | 788 | #14 |
 
 ## loading-trainee-list
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-trainee-list.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| sidenav | icon-color | #f4f5f7 | #b4bbc4 | #2 |
+| main | height | 500 | 900 | #14 |
 
 ## loading-trainee-list-mobile
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-trainee-list-mobile.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| main | height | 494 | 788 | #14 |
 
 ## loading-profile
 
@@ -188,11 +222,15 @@ No differences.
 
 ## loading-dialog-choose
 
-**Could not reach the drawn state:** locator.click: Timeout 8000ms exceeded.
+Screenshot: `loading-dialog-choose.app.png`
+
+No differences.
 
 ## loading-dialog-details
 
-**Could not reach the drawn state:** locator.click: Timeout 8000ms exceeded.
+Screenshot: `loading-dialog-details.app.png`
+
+No differences.
 
 ## reset-success
 

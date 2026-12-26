@@ -117,5 +117,14 @@
     "section": "{security,security-mobile}",
     "slot": "card-two-factor › \"Not set up\"",
     "prop": "x"
+  },
+  {
+    "id": 14,
+    "where": "Loading frames",
+    "reason": "The drawn content column ends where the blocks end; the app's fills the window, as on every screen. It has no background or border, so nothing shows.",
+    "status": "accepted",
+    "section": "loading-{session,program-list,program,trainee-list}*",
+    "slot": "main",
+    "prop": "height"
   }
 ]

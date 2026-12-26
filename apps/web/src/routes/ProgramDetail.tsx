@@ -33,6 +33,7 @@ import { changedFeedback } from "../lib/feedback";
 import { RoundedRpeContext } from "../lib/roundedRpe";
 import { stableStringify } from "../lib/utils";
 import { draftErrors, serverErrors, type Errors } from "../lib/validation";
+import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
 
 const mayEdit = (role: ProgramRole) => role === "OWNER" || role === "FULL";
 
@@ -46,7 +47,15 @@ export function ProgramDetail() {
 
 function ProgramPage({ id }: { id: string }) {
   const query = useProgram(id);
-  if (query.isPending) return <p className="text-body text-text-muted">Loading…</p>;
+  if (query.isPending) {
+    return (
+      <SkeletonRegion className="flex flex-col gap-4 md:gap-6">
+        <Skeleton className="h-59 md:h-38" />
+        <Skeleton className="h-43" />
+        <Skeleton className="h-64" />
+      </SkeletonRegion>
+    );
+  }
   if (query.data) return <Editor saved={query.data} reload={async () => (await query.refetch()).data} />;
   const notFound = query.error instanceof ApiError && query.error.status === 404;
   return (

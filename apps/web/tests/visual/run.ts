@@ -229,6 +229,8 @@ async function components(browser: Browser) {
 
 const SLOT_SELECTORS: Record<string, string> = {
   dialog: '[data-slot="dialog-content"]',
+  // The picker's scrolling body (008 "List").
+  "dialog-list": '[data-slot="dialog-body"]',
   "nav-item-selected": '[data-slot="nav-item"][aria-current="page"]',
 };
 const slotSelector = (slot: string) =>
@@ -442,7 +444,13 @@ async function frames008(browser: Browser) {
           await page.screenshot({ path: join(OUT, section.shot), fullPage: true });
         }
         const slots = Object.keys(target.slots);
-        const probes: Probe[] = slots.map((slot) => ({ key: slot, selector: slotSelector(slot), nth: slotNth(slot) }));
+        const probes: Probe[] = slots.map((slot) => ({
+          key: slot,
+          selector: slotSelector(slot),
+          nth: slotNth(slot),
+          within: scene.dialog,
+          origin: scene.dialog,
+        }));
         const got = await measure(page, probes);
         for (const slot of slots) {
           section.diffs.push(...compare(slot, target.slots[slot] as Spec, got[slot] ?? null, { box: true }));

@@ -302,16 +302,16 @@ widths. Then let the request fail.
 
 ### Tests for User Story 9
 
-- [ ] T095 [P] [US9] Write `apps/web/tests/loading.test.tsx`: each screen and dialog shows its skeleton and its fixed parts, the error replaces it, a refresh keeps the data, and login, signup and reset never show the app layout; a search of `apps/web/src` finds no "Loading…" text (FR-001 to FR-006, SC-010). Update tests that look for the old text
+- [X] T095 [P] [US9] Write `apps/web/tests/loading.test.tsx`: each screen and dialog shows its skeleton and its fixed parts, the error replaces it, a refresh keeps the data, and login, signup and reset never show the app layout; a search of `apps/web/src` finds no "Loading…" text (FR-001 to FR-006, SC-010). Update tests that look for the old text
 
 ### Implementation for User Story 9
 
-- [ ] T096 [P] [US9] Session check in `apps/web/src/routes/RequireAuth.tsx`, inside `AppShell` or `AccountShell` by path, with the session bar as blocks in `apps/web/src/components/shell/SessionBar.tsx`; an empty background in `apps/web/src/routes/PublicOnly.tsx`
-- [ ] T097 [P] [US9] Program list in `apps/web/src/routes/ProgramList.tsx`
-- [ ] T098 [P] [US9] Program in `apps/web/src/routes/ProgramDetail.tsx`
-- [ ] T099 [P] [US9] Trainee list in `apps/web/src/routes/TraineeList.tsx`
-- [ ] T100 [P] [US9] Dialogs in `apps/web/src/components/ExercisePicker.tsx` and `apps/web/src/components/ExerciseDetailDialog.tsx`
-- [ ] T101 [US9] Run `pnpm visual:008` for the loading frames and `pnpm visual:007` for the dashboard skeleton; fix every difference in `apps/web/src/routes/` and `apps/web/src/components/`
+- [X] T096 [P] [US9] Session check in `apps/web/src/routes/RequireAuth.tsx`, inside `AppShell` or `AccountShell` by path, with the session bar as blocks in `apps/web/src/components/shell/SessionBar.tsx`; an empty background in `apps/web/src/routes/PublicOnly.tsx`
+- [X] T097 [P] [US9] Program list in `apps/web/src/routes/ProgramList.tsx`
+- [X] T098 [P] [US9] Program in `apps/web/src/routes/ProgramDetail.tsx`
+- [X] T099 [P] [US9] Trainee list in `apps/web/src/routes/TraineeList.tsx`
+- [X] T100 [P] [US9] Dialogs in `apps/web/src/components/ExercisePicker.tsx` and `apps/web/src/components/ExerciseDetailDialog.tsx`
+- [X] T101 [US9] Run `pnpm visual:008` for the loading frames and `pnpm visual:007` for the dashboard skeleton; fix every difference in `apps/web/src/routes/` and `apps/web/src/components/`
 
 **Checkpoint**: All stories work.
 

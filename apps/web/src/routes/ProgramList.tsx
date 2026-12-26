@@ -12,6 +12,7 @@ import { Button } from "../components/ui/button";
 import { IconButton } from "../components/ui/icon-button";
 import { SearchField } from "../components/ui/search-field";
 import { Segmented } from "../components/ui/segmented";
+import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
 import {
   DataTable,
   DataTableBody,
@@ -127,6 +128,7 @@ export function ProgramList() {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="text-h1 text-text">Programs</h1>
           {programs.data && <p className="text-body text-text-muted">{listSummary(all)}</p>}
+          {programs.isPending && <Skeleton className="h-5 w-41.75" />}
         </div>
         <Button onClick={() => setCreating(true)}>
           <Icon.Plus />
@@ -134,7 +136,16 @@ export function ProgramList() {
         </Button>
       </div>
 
-      {programs.isPending && <p className="text-body text-text-muted">Loading…</p>}
+      {programs.isPending && (
+        <SkeletonRegion className="flex flex-col gap-4 md:gap-6">
+          <div data-slot="toolbar" className="flex flex-col gap-3 md:h-10 md:flex-row md:items-center">
+            <Skeleton className="h-9.5 md:w-80.5" />
+            <span className="hidden flex-1 md:block" />
+            <Skeleton className="h-10 md:w-70" />
+          </div>
+          <Skeleton className="h-64" />
+        </SkeletonRegion>
+      )}
       {programs.isError && (
         <p role="alert" className="text-body text-danger">
           {friendlyMessage(programs.error, "load your programs")}

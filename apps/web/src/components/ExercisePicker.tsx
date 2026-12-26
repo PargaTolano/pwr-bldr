@@ -8,6 +8,7 @@ import { Modal } from "./Modal";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { SearchField } from "./ui/search-field";
+import { Skeleton, SkeletonRegion } from "./ui/skeleton";
 
 interface Props {
   /** Exercises already in the block: each may appear only once. */
@@ -34,7 +35,7 @@ export function ExercisePicker({ taken, takenNote = "already in this block", onC
       open
       onClose={onClose}
       title="Choose exercise"
-      classNames={{ header: "pb-3", body: "max-h-[388px] gap-0 px-4 pb-2", footer: "gap-3 rounded-none" }}
+      classNames={{ header: "pb-3", body: `max-h-[388px] ${results.isPending ? "gap-1" : "gap-0"} px-4 pb-2`, footer: "gap-3 rounded-none" }}
       subheader={
         <div className="shrink-0 px-6 pb-3">
           <SearchField
@@ -60,6 +61,13 @@ export function ExercisePicker({ taken, takenNote = "already in this block", onC
         <p role="alert" className="px-2 text-body text-danger">
           {friendlyMessage(results.error, "search exercises")}
         </p>
+      )}
+      {results.isPending && (
+        <SkeletonRegion className="flex flex-col gap-1">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-11 shrink-0" />
+          ))}
+        </SkeletonRegion>
       )}
       {results.data?.length === 0 && <p className="px-2 text-body text-text-muted">No exercises found</p>}
       <ul className="flex flex-col gap-1">

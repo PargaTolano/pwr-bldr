@@ -11,6 +11,8 @@ export interface Scene008 {
   /** "coach" is signed in; "anonymous" is a new context without cookies. */
   who: "coach" | "anonymous";
   steps: Step[];
+  /** A dialog frame is drawn as the dialog alone: its slots are found in, and measured from, this. */
+  dialog?: string;
 }
 
 const settle = (page: Page) => page.waitForTimeout(500);
@@ -30,7 +32,8 @@ async function open(page: Page, path: string, ready: string) {
 async function loading(page: Page, path: string, held: RegExp) {
   await hold(page, held);
   await page.goto(path);
-  await page.locator('[data-slot="skeleton"]').first().waitFor();
+  // Below 768 px the first blocks in the page are in the hidden rail.
+  await page.locator('[data-slot="skeleton"]').filter({ visible: true }).first().waitFor();
   await fonts(page);
   await settle(page);
 }
@@ -104,13 +107,15 @@ const dialogOfProgram = (ready: (page: Page) => Promise<void>) => async (page: P
 
 const chooseExercise = dialogOfProgram(async (page) => {
   await hold(page, /\/api\/exercises\?/);
-  await page.getByRole("button", { name: /add exercise/i }).first().click();
+  // The seeded program has no blocks yet: "Add lift" opens the same picker.
+  await page.getByRole("button", { name: "Add lift" }).click();
   await page.locator('[data-slot="dialog-content"] [data-slot="skeleton"]').first().waitFor();
   await settle(page);
 });
 
 const exerciseDetails = dialogOfProgram(async (page) => {
-  await page.getByRole("button", { name: /add exercise/i }).first().click();
+  // The seeded program has no blocks yet: "Add lift" opens the same picker.
+  await page.getByRole("button", { name: "Add lift" }).click();
   const info = page.getByRole("button", { name: /^Details of/ }).first();
   await info.waitFor();
   await hold(page, /\/api\/exercises\/[^?]+$/);
@@ -142,8 +147,9 @@ export function scenes008(): Scene008[] {
     ...both("loading-trainee-list", "coach", (p) => loading(p, "/trainees", /\/api\/coaching\/trainees/)),
     ...both("loading-profile", "coach", (p) => loading(p, "/account/profile", /\/api\/account\/profile$/)),
     ...both("loading-security", "coach", (p) => loading(p, "/account/security", /\/api\/account\/security$/)),
-    one("loading-dialog-choose", "coach", chooseExercise),
-    one("loading-dialog-details", "coach", exerciseDetails),
+    { ...one("loading-dialog-choose", "coach", chooseExercise), dialog: '[data-slot="dialog-content"]' },
+    // Over the picker, so told apart by what it holds.
+    { ...one("loading-dialog-details", "coach", exerciseDetails), dialog: '[data-slot="dialog-content"]:has([data-slot="images"])' },
     // Last: setting the password signs the coach's other browser out.
     one("reset-success", "anonymous", resetDone),
   ];
