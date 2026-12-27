@@ -34,15 +34,6 @@
     "prop": "wording"
   },
   {
-    "id": 4,
-    "where": "Program header of the coached trainee",
-    "reason": "The eyebrow \"Coached by Coach Rivera\" shows the coach's email until display names exist (contracts/ui.md).",
-    "status": "accepted",
-    "section": "state-trainee-coached",
-    "slot": "program-header › *",
-    "prop": "wording"
-  },
-  {
     "id": 6,
     "where": "Editor header height",
     "reason": "The description field is specified but not drawn: it makes the editing header 84 px taller.",
@@ -157,15 +148,6 @@
     "slot": "program-header › {\"Share\",\"Copy to my programs\",\"Edit\"}",
     "prop": "y",
     "delta": -36
-  },
-  {
-    "id": 18,
-    "where": "Coaching ended notice",
-    "reason": "The design names \"Coach Rivera\"; the app shows the coach's handle until display names exist.",
-    "status": "accepted",
-    "section": "state-coaching-ended",
-    "slot": "notice › \"You own this copy*",
-    "prop": "wording"
   },
   {
     "id": 19,

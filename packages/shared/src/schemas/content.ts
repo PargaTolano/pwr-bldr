@@ -303,6 +303,7 @@ export function feedbackFields(set: ExerciseSet): Record<string, unknown> {
 
 export interface ProgramAccess {
   role: ProgramRole;
+  /** The coach's display name, or their handle without one; never an email (009 FR-035a). */
   coach: string | null;
   trainee: string | null;
   /** Set for the coach when the trainee's account is logically deleted (R-13). */

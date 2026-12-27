@@ -313,7 +313,7 @@ const toAccess = (access: ProgramAccessInfo) => {
     coach: visitor ? null : coach,
     trainee: visitor ? null : trainee,
     ...(traineeDeleted && { traineeDeleted }),
-    ...(endedCoach && { coachingEnded: { coach: `@${endedCoach}` } }),
+    ...(endedCoach && { coachingEnded: { coach: endedCoach } }),
     canCopy: canCopy(access),
   };
 };

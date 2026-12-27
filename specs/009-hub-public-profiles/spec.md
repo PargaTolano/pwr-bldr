@@ -58,6 +58,8 @@ user, the profile of a user who does not coach, the Hub loading state and all er
   → A: The program's id is part of what the hash is computed from.
 - Q: What happens to history entries saved with the old hash, without the program's id? → A: The
   upgrade recalculates all of them with the id, so only one way of computing the hash remains.
+- Q: How is the coach named on a trainee's program, now that display names exist? → A: By display
+  name, or by handle without one, instead of by email.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -459,6 +461,9 @@ profiles and trainee sharing.
   the copy MUST stay private, all in one step that either happens completely or not at all.
 - **FR-035**: The new owner MUST see "Coaching ended. This program is yours now." on the program until
   they dismiss it. The dismissal MUST follow their account, not the device.
+- **FR-035a**: The program screen MUST name the coach by display name, or by handle when they have
+  none: in "Coached by …", in the trainee's "End coaching" dialog and in the notice of FR-035. The
+  coach's email MUST NOT be sent for these. The program list keeps showing emails, as today.
 - **FR-036**: When coaching ends for any reason other than the deletion of the trainee's account, the
   coach MUST lose access to the copy.
 - **FR-037**: When it ends because the trainee's account was deleted, that coach MUST keep read only

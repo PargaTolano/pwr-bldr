@@ -343,6 +343,21 @@ T063 check before it merges. T062 to T064 then verify the result here.
 
 ---
 
+## Phase 15: The coach's name instead of their email (FR-035a)
+
+**Independent Test**: As a trainee, open a coached program, end coaching and read the notice, with and
+without a display name for the coach. No email of the coach is shown or sent.
+
+- [X] T099 [P] In `apps/api/tests/coaching.test.ts`, expect the coach's display name, or handle without one, in `access.coach` and `coachingEnded` for the coach, trainee, former coach and new owner, and no coach email in the trainee's response
+- [X] T100 [P] Remove the accepted differences #4 and #18 from `apps/web/tests/visual/accepted.009.json`. Use names instead of emails for the coach in `apps/web/tests/{programHeader,endCoaching,sharing,copying}.test.tsx`
+- [X] T101 Run T099 and `pnpm visual:009`, confirm that they fail for the expected reason, and record it in `specs/009-hub-public-profiles/first-failure-coach-name.md`
+- [X] T102 Return the name from `apps/api/src/lib/access/programAccess.ts`, and let long names wrap in the header, dialog and notice
+- [X] T103 Run typecheck, all tests and `pnpm visual:009`, update `review/`, and record the result in `specs/009-hub-public-profiles/quickstart.md`
+
+**Checkpoint**: The trainee's program screens match the frames without exceptions for the coach's name.
+
+---
+
 ## Dependencies & Execution Order
 
 - **Phase 1 → Phase 2 → stories.** Phase 2 blocks every story.
@@ -356,6 +371,7 @@ T063 check before it merges. T062 to T064 then verify the result here.
   coaching module.
 - **Phase 14** needs every story, because it changes the history they all write. T091 to T094 come
   first. T097 needs T095 and T096.
+- **Phase 15** needs US6 and the display names of the account feature.
 
 Within a story: tests, then API, then web. Tasks that share `ProgramHeader.tsx`, `ProgramDetail.tsx`,
 `draftReducer.ts` or `programs/service.ts` are never [P].

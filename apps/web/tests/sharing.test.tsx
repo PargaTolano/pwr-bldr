@@ -44,11 +44,11 @@ describe("sharing", () => {
   });
 
   it("hides Edit and Copy from trainees and names the coach", async () => {
-    open(as("TRAINEE", "coach@example.com", "ana@example.com"));
+    open(as("TRAINEE", "Coach Rivera", "ana@example.com"));
     await screen.findByRole("heading", { name: "Strength" });
     expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copy to my programs" })).not.toBeInTheDocument();
-    expect(screen.getByText(/Coached by coach@example.com/)).toBeInTheDocument();
+    expect(screen.getByText(/Coached by Coach Rivera/)).toBeInTheDocument();
   });
 
   it("shows server errors under the email field and lists current shares", async () => {

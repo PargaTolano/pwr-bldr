@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { mockApi, PID, program, renderAt, session } from "./helpers";
 
 async function open(role: ProgramRole, canCopy: boolean, visibility: "PUBLIC" | "PRIVATE" = "PRIVATE") {
-  const coach = role === "TRAINEE" ? "coach@example.com" : null;
+  const coach = role === "TRAINEE" ? "Coach Rivera" : null;
   mockApi({
     ...session,
     [`GET /programs/${PID}`]: () => ({

@@ -23,7 +23,9 @@ Adds to the response:
 
 - `role` may also be `VISITOR` or `FORMER_COACH`.
 - `stats` is `null` for anyone but the owner while the program is private.
-- `coachingEnded`: `{ "coach": "@rivera" }` for the new owner until dismissed.
+- `access.coach` and `coachingEnded.coach`: the coach's display name, or `@handle` without one
+  (FR-035a). In the program list, `coach` is still an email.
+- `coachingEnded`: `{ "coach": "Coach Rivera" }` for the new owner until dismissed.
 - `oneRepMaxes[].value` may be `null`.
 - For `VISITOR` the content is the plan only (research R2).
 

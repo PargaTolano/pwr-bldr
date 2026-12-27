@@ -58,7 +58,7 @@ empty public program twice: all succeed.
 
 ## Results (2026-12-27)
 
-The first results predate the history hash change; the last one covers it.
+The first results predate the history hash change; the "History hashes" result covers it.
 
 - **Typecheck and tests**: all pass (510 API, 435 web and 1 todo, 89 shared). With seven test jobs at
   once, `packages/shared/tests/units.test.ts` can reach its 5 s limit; it passes on its own.
@@ -78,3 +78,6 @@ The first results predate the history hash change; the last one covers it.
   next start. With one altered snapshot the API stopped, named the program and entry, and changed no
   hash; `01403ba` then started again. Identical empty programs could be created, and one copied, twice
   by each of 3 users. The visual check was not repeated, because no screen changed.
+- **Coach's name** (T103): typecheck and all tests pass (521 API, 435 web and 1 todo, 89 shared). The visual
+  check has no open differences, now without the exceptions #4 and #18: the trainee reads "Coached by
+  Coach Rivera" and "Coach Rivera no longer has access.", as drawn.

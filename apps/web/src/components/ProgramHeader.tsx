@@ -87,7 +87,7 @@ export function ProgramHeader(props: Props) {
       className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-x-0"
     >
       <div className="flex max-w-full min-w-0 flex-col gap-2">
-        <span className="text-caption text-text-muted">
+        <span className="text-caption wrap-anywhere text-text-muted">
           Program{mode === "trainee" && coach ? ` · Coached by ${coach}` : ""}
         </span>
         <div className="flex max-w-full min-w-0 items-center gap-3">

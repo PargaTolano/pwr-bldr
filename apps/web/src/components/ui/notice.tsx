@@ -16,7 +16,7 @@ export function Notice(props: {
       <span className="flex h-5 shrink-0 items-center text-text">{icon}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="text-body font-semibold text-text">{title}</p>
-        <p className="text-body-sm text-text-muted">{children}</p>
+        <p className="text-body-sm wrap-anywhere text-text-muted">{children}</p>
       </div>
       {onDismiss && (
         <IconButton aria-label="Dismiss" className="shrink-0 text-text" onClick={onDismiss}>
