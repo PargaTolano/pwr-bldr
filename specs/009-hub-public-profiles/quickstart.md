@@ -81,3 +81,5 @@ The first results predate the history hash change; the "History hashes" result c
 - **Coach's name** (T103): typecheck and all tests pass (521 API, 435 web and 1 todo, 89 shared). The visual
   check has no open differences, now without the exceptions #4 and #18: the trainee reads "Coached by
   Coach Rivera" and "Coach Rivera no longer has access.", as drawn.
+- **Second review** (2026-12-27, `review/index.html`): the design owner accepted the 3 screens that name the
+  coach and the 14 screens without a design. The decisions are in `review/decisions.json`.
