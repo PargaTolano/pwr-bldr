@@ -67,7 +67,8 @@ scripted browser, waiting a minute between the two sign-ups of one address. The 
 the same minute before the second removal email. Section 3 also passed again from `e3186e9`, with
 the two emails differing only in case listed as failed; program, share, history and user counts and
 the history hashes were unchanged. The app answered in 0.8 s for password recovery (SC-004) and 1.7 s
-for authenticator setup (SC-005); neither has been timed with a person.
+for authenticator setup (SC-005). The project owner then did both on the rebuilt app, each in under
+3 minutes.
 
 One failure outside this feature: sharing a program that was never saved, at trainee level, answers
 500, because the copy's history hash collides with the original's. `e3186e9` does the same.
