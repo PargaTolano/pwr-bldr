@@ -327,17 +327,17 @@ T063 check before it merges. T062 to T064 then verify the result here.
 
 ### Tests: write first, must fail
 
-- [ ] T091 [P] In `apps/api/tests/hash.test.ts`, expect a different `historyHash` for a different program id
-- [ ] T092 [P] In `apps/api/tests/programs.test.ts`, `copy.test.ts` and `shares.test.ts`: the same empty program created twice, copied twice by a visitor and by its owner, and assigned to two trainees. All succeed and each history verifies. Publishing two identical programs is still refused
-- [ ] T093 [P] Write `apps/api/tests/rehashHistory.test.ts` with entries hashed by the old formula: several entries, a changed owner, a deleted program. Only `hash` and `prevHash` change and every history verifies; a second run changes nothing; one altered history stops it with nothing changed and the program named; an empty database is marked as done
-- [ ] T094 Run T091 to T093, confirm that they fail for the expected reason, and record the output in `specs/009-hub-public-profiles/first-failure-hashes.md`
+- [X] T091 [P] In `apps/api/tests/hash.test.ts`, expect a different `historyHash` for a different program id
+- [X] T092 [P] In `apps/api/tests/programs.test.ts`, `copy.test.ts` and `shares.test.ts`: the same empty program created twice, copied twice by a visitor and by its owner, and assigned to two trainees. All succeed and each history verifies. Publishing two identical programs is still refused
+- [X] T093 [P] Write `apps/api/tests/rehashHistory.test.ts` with entries hashed by the old formula: several entries, a changed owner, a deleted program. Only `hash` and `prevHash` change and every history verifies; a second run changes nothing; one altered history stops it with nothing changed and the program named; an empty database is marked as done
+- [X] T094 Run T091 to T093, confirm that they fail for the expected reason, and record the output in `specs/009-hub-public-profiles/first-failure-hashes.md`
 
 ### Implementation
 
-- [ ] T095 Add `UpgradeStep` to `prisma/schema.prisma` and create `prisma/migrations/0009_history_program_id/migration.sql`
-- [ ] T096 Add `programId` to `apps/api/src/lib/hash/historyHash.ts` and to its two uses in `apps/api/src/modules/history/service.ts`
-- [ ] T097 Add `rehashHistory()` to `apps/api/src/modules/history/service.ts` and create `prisma/rehashHistory.ts`. Run it in `docker/docker-compose.yml` after `migrate deploy` and before `convertHistory.ts`. Describe the upgrade in `README.md`: back up first, and what to do if it stops (R18)
-- [ ] T098 Run typecheck, all tests and the "History hashes" steps of `specs/009-hub-public-profiles/quickstart.md`, upgrading a database made by commit `01403ba`, and record the result there
+- [X] T095 Add `UpgradeStep` to `prisma/schema.prisma` and create `prisma/migrations/0009_history_program_id/migration.sql`
+- [X] T096 Add `programId` to `apps/api/src/lib/hash/historyHash.ts` and to its two uses in `apps/api/src/modules/history/service.ts`
+- [X] T097 Add `rehashHistory()` to `apps/api/src/modules/history/service.ts` and create `prisma/rehashHistory.ts`. Run it in `docker/docker-compose.yml` after `migrate deploy` and before `convertHistory.ts`. Describe the upgrade in `README.md`: back up first, and what to do if it stops (R18)
+- [X] T098 Run typecheck, all tests and the "History hashes" steps of `specs/009-hub-public-profiles/quickstart.md`, upgrading a database made by commit `01403ba`, and record the result there
 
 **Checkpoint**: No two programs share a history hash, and every old history verifies.
 

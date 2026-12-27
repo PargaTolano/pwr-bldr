@@ -190,9 +190,9 @@ Decisions behind [plan.md](plan.md). "Account feature" is the parallel auth bran
 - **Rationale**: Programs without weeks contain no ids of their own, so two with the same name and
   owner had the same first hash and the second one failed with a 500 (FR-013a).
 - **Existing entries**: `rehashHistory()` in `history/service.ts`, run by `prisma/rehashHistory.ts`. In
-  one transaction it locks `ProgramHistory`, checks every history with the old formula, then writes
-  `hash` and `prevHash` in order of `sequence`, deleted programs included. If one history fails the
-  check, it changes nothing and exits with an error that names the program and entry (FR-013b).
+  one transaction it locks `ProgramHistory` and, program by program, checks the history with the old
+  formula and writes `hash` and `prevHash` in order of `sequence`, deleted programs included. If one
+  history fails the check, everything is rolled back and it exits with an error that names the program and entry (FR-013b).
 - **Once only**: the same transaction records the step in the new table `UpgradeStep`, and later
   starts skip it. Otherwise every start would check all histories, and could not tell an altered new
   entry from an old one.

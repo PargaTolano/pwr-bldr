@@ -111,6 +111,11 @@ export async function getProgram(agent: Agent, id: string) {
   return (await agent.get(`/api/programs/${id}`).expect(200)).body as ProgramContent;
 }
 
+/** Whether the program's history passes its check (R-08). */
+export async function historyIsValid(agent: Agent, id: string): Promise<boolean> {
+  return (await agent.get(`/api/programs/${id}/history/verify`).expect(200)).body.valid;
+}
+
 /** Makes a program public as its owner. */
 export async function publish(agent: Agent, id: string) {
   const program = await getProgram(agent, id);

@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
-  type Agent, JSON_TYPE, close, feedback, getProgram, prisma, publish, reset, save, savedProgram, seedExercises,
+  type Agent, JSON_TYPE, close, createProgram, feedback, getProgram, historyIsValid, prisma, publish, reset, save, savedProgram, seedExercises,
   setIds, shareProgram, SQUAT, users,
 } from "./helpers";
 
@@ -30,6 +30,16 @@ describe("copy to my programs (FR-006)", () => {
     const benId = (await prisma.user.findUniqueOrThrow({ where: { email: "ben@example.com" } })).id;
     const history = await prisma.programHistory.findMany({ where: { programId: res.body.id } });
     expect(history.map((h) => h.ownerId)).toEqual([benId]);
+  });
+
+  it("copies a program without weeks more than once (009 FR-013a)", async () => {
+    const { owner, ana } = await users();
+    const { id } = await createProgram(owner, "Empty");
+    await publish(owner, id);
+    for (const agent of [ana, ana, owner, owner]) {
+      const copy = (await copyOf(agent, id).expect(201)).body.id;
+      expect(await historyIsValid(agent, copy)).toBe(true);
+    }
   });
 
   it("names a copy of a 100-character program within the limit", async () => {

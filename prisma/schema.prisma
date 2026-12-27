@@ -295,6 +295,12 @@ model ProgramHistory {
   @@unique([programId, sequence])
 }
 
+/// A data step of an upgrade that must run only once (009 research R18).
+model UpgradeStep {
+  name        String   @id
+  completedAt DateTime @default(now()) @db.Timestamptz(3)
+}
+
 /// A request to remove two-factor by email after 7 days. The migration adds the partial unique
 /// index "TwoFactorRemoval_pending_key": one pending removal per user.
 model TwoFactorRemoval {

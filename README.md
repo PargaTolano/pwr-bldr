@@ -147,6 +147,12 @@ Upgrading to the Hub and profiles (migration `0008`) makes every existing progra
 copies already made and shows no notice for coaching that ended before. It adds no history entries.
 Back up first.
 
+Upgrading to history hashes with the program's id (migration `0009`) recalculates the hash of every
+history entry once and changes nothing else in it. Back up first. If a history was altered outside the
+app, the API does not start and its log names the program and entry; no hash has changed. Restore an
+intact backup from before the alteration, or start the previous version again. Once the upgrade has
+succeeded, going back to an earlier version needs the backup: it cannot check the new hashes.
+
 ### Moving to accounts in Supabase Auth
 
 Upgrading from a version with its own login (migrations `0007` and later) moves users one way, so

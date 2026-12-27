@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
  JSON_TYPE,
- close, prisma, reset, savedProgram, seedExercises, shareProgram, users, publish, getProgram } from "./helpers";
+ close, createProgram, historyIsValid, prisma, reset, savedProgram, seedExercises, shareProgram, users, publish, getProgram } from "./helpers";
 
 beforeEach(async () => {
   await reset();
@@ -53,6 +53,15 @@ describe("sharing", () => {
     ]);
     const list = await owner.get(`/api/programs/${program.id}/shares`).expect(200);
     expect(list.body).toMatchObject([{ recipientEmail: "ana@example.com", level: "VIEW_COPY" }]);
+  });
+
+  it("assigns a program without weeks to two trainees (009 FR-013a)", async () => {
+    const { owner } = await users();
+    const { id } = await createProgram(owner, "Empty");
+    for (const email of ["ana@example.com", "ben@example.com"]) {
+      const { coachedCopyId } = (await shareProgram(owner, id, email, "TRAINEE").expect(201)).body;
+      expect(await historyIsValid(owner, coachedCopyId)).toBe(true);
+    }
   });
 
   it("turns a share into coaching and never replaces a coached copy (FR-004)", async () => {

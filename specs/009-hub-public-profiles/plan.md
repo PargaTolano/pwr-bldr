@@ -150,7 +150,7 @@ apps/web/tests/visual/                    # 009 suite
 - **Drawn numbers** (214 programs, 1,284 copies) need seeding by SQL; gaps become recorded differences.
 
 - **The recalculation makes an altered history look valid, or stops halfway.** Every history is checked
-  first, and everything happens in one transaction. A failure stops the start of the app and names
+  before it is changed, and everything happens in one transaction. A failure stops the start of the app and names
   the program and entry.
 
 ## Complexity Tracking

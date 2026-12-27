@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { close, createProgram, getProgram, loggedIn, prisma, reset, savedProgram, seedExercises, shareProgram, users } from "./helpers";
+import { close, createProgram, getProgram, historyIsValid, loggedIn, prisma, publish, reset, savedProgram, seedExercises, shareProgram, users } from "./helpers";
 
 beforeEach(reset);
 afterAll(close);
@@ -27,6 +27,19 @@ describe("programs", () => {
     const history = await prisma.programHistory.findMany();
     expect(history).toHaveLength(1);
     expect(history[0]).toMatchObject({ sequence: 1, prevHash: null });
+  });
+
+  it("creates identical programs, each with its own history, but publishes only one (009 FR-013a, FR-011)", async () => {
+    const agent = await loggedIn();
+    const first = await createProgram(agent, "Same");
+    const second = await createProgram(agent, "Same");
+    for (const { id } of [first, second]) expect(await historyIsValid(agent, id)).toBe(true);
+    await publish(agent, first.id);
+    const { body } = await agent
+      .put(`/api/programs/${second.id}/content`)
+      .send({ baseVersion: second.editVersion, program: second, visibility: "PUBLIC" })
+      .expect(409);
+    expect(body.code).toBe("ALREADY_PUBLISHED");
   });
 
   it("lists only the owner's programs, newest first", async () => {
