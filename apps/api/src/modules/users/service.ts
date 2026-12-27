@@ -1027,7 +1027,16 @@ export async function confirmRemoval(token: string): Promise<{ removeAt: string 
     data: { confirmedAt: new Date(), removeAt, cancelTokenHash: tokenHash(cancelToken) },
   });
   if (!count) throw LINK_EXPIRED();
-  await sendMail(row.user.email, removalStartedEmail(removeAt, cancelToken));
+  try {
+    await sendMail(row.user.email, removalStartedEmail(removeAt, cancelToken));
+  } catch (error) {
+    // No wait may run that its owner was not told about (FR-081). The link can be used again.
+    await prisma.twoFactorRemoval.updateMany({
+      where: { id: row.id, cancelledAt: null, completedAt: null },
+      data: { confirmedAt: null, removeAt: null, cancelTokenHash: null },
+    });
+    throw error;
+  }
   return { removeAt: removeAt.toISOString() };
 }
 

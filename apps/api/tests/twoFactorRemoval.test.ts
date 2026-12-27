@@ -1,5 +1,6 @@
 import request from "supertest";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as mailer from "../src/lib/mail/mailer";
 import { limits } from "../src/lib/security/limits";
 import { recoverySettled } from "../src/modules/users/service";
 import { fakeGoogle, google, googleAccount } from "./google";
@@ -88,6 +89,19 @@ describe("asking to remove two-factor (FR-079)", () => {
     const fresh = await ask(agent);
     await prisma.user.update({ where: { email: EMAIL }, data: { deletedAt: new Date() } });
     await confirm(fresh).expect(400);
+  });
+
+  it("does not start the wait when its email cannot be sent, and the link still works", async () => {
+    await protectedAccount();
+    const { agent } = await half();
+    const token = await ask(agent);
+    const send = vi.spyOn(mailer, "sendMail").mockRejectedValueOnce(new Error("SMTP is down"));
+    await confirm(token).expect(500);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(await prisma.twoFactorRemoval.count({ where: { confirmedAt: { not: null } } })).toBe(0);
+    await clearInbox();
+    await confirm(token).expect(200);
+    await cancel(await mailedToken(EMAIL, CANCEL)).expect(204);
   });
 
   it("keeps the date when asked again", async () => {
