@@ -1,0 +1,388 @@
+{
+  "title": "Hub and public profiles (009)",
+  "items": [
+    {
+      "id": "state-trainee-coached",
+      "title": "Trainee's program while coached",
+      "check": "The top line now names the coach instead of showing their email. The End coaching button is not drawn; you accepted it before.",
+      "views": [
+        {
+          "label": "Desktop",
+          "reference": {
+            "src": "design/state-trainee-coached.png",
+            "crop": [
+              0,
+              28,
+              1176,
+              174
+            ]
+          },
+          "app": {
+            "src": "app/state-trainee-coached.app.png",
+            "scale": 2,
+            "crop": [
+              240,
+              32,
+              1176,
+              174
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "state-coaching-ended",
+      "title": "Notice after coaching ends",
+      "check": "The notice now shows the coach's name instead of their handle. The design's Visibility select is a tag in the app; you accepted that before.",
+      "views": [
+        {
+          "label": "Desktop",
+          "reference": {
+            "src": "design/state-coaching-ended.png",
+            "crop": [
+              0,
+              28,
+              1176,
+              198
+            ]
+          },
+          "app": {
+            "src": "app/state-coaching-ended.app.png",
+            "scale": 2,
+            "crop": [
+              240,
+              32,
+              1176,
+              198
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "end-coaching-trainee",
+      "title": "End coaching, as the trainee",
+      "check": "The dialog and the line above the program name now name the coach instead of showing their email.",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/end-coaching-trainee.1440.app.png",
+            "scale": 2
+          },
+          "reference": {
+            "src": "before/end-coaching-trainee.1440.png",
+            "scale": 2,
+            "label": "Before"
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/end-coaching-trainee.390.app.png",
+            "scale": 2
+          },
+          "reference": {
+            "src": "before/end-coaching-trainee.390.png",
+            "scale": 2,
+            "label": "Before"
+          }
+        }
+      ]
+    },
+    {
+      "id": "coaching-requests",
+      "title": "Coaching requests, for a coach with trainees",
+      "check": "Not drawn. Is it clear who is asking and how to answer?",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/coaching-requests.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/coaching-requests.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "coaching-requests-only",
+      "title": "Coaching requests, without any trainees yet",
+      "check": "Not drawn. Does the screen still make sense with requests and no trainees?",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/coaching-requests-only.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/coaching-requests-only.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "accept-request",
+      "title": "Accepting a coaching request",
+      "check": "Not drawn. Is it clear that a program must be chosen, and what happens next?",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/accept-request.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/accept-request.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "profile-request-sent",
+      "title": "A coach's profile after asking for coaching",
+      "check": "Not drawn. Is it clear that the request was sent and can be cancelled?",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/profile-request-sent.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/profile-request-sent.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "review-edit",
+      "title": "Editing a review of a coach",
+      "check": "Not drawn. Check the stars, the text field and the buttons.",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/review-edit.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/review-edit.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "profile-all-reviews",
+      "title": "A profile with all reviews open",
+      "check": "Not drawn. Is the longer list easy to read?",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/profile-all-reviews.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/profile-all-reviews.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "profile-own",
+      "title": "Your own profile",
+      "check": "Not drawn. Does it fit as the page you see about yourself?",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/profile-own.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/profile-own.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "profile-not-a-coach",
+      "title": "Profile of someone who does not coach",
+      "check": "Not drawn. Does the page look complete without the coaching parts?",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/profile-not-a-coach.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/profile-not-a-coach.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "profile-not-found",
+      "title": "Profile that does not exist",
+      "check": "Not drawn. Is the message clear, and is there a way onward?",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/profile-not-found.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/profile-not-found.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "hub-by-user",
+      "title": "Hub showing one person's programs",
+      "check": "Not drawn. Is it clear whose programs these are and how to see all again?",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/hub-by-user.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/hub-by-user.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "hub-loading",
+      "title": "Hub while loading",
+      "check": "Not drawn. Do the placeholders fit the rest of the app?",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/hub-loading.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/hub-loading.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "hub-error",
+      "title": "Hub when loading fails",
+      "check": "Not drawn. Is the message clear, and can the user try again?",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/hub-error.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/hub-error.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "description-field",
+      "title": "Description field in the program editor",
+      "check": "Not drawn. Check its place, size and label.",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/description-field.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/description-field.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "visitor-program",
+      "title": "Someone else's public program",
+      "check": "Not drawn at these sizes. Check that the plan reads well without the owner's results.",
+      "views": [
+        {
+          "label": "Desktop",
+          "app": {
+            "src": "undrawn/visitor-program.1440.app.png",
+            "scale": 2
+          }
+        },
+        {
+          "label": "Mobile",
+          "app": {
+            "src": "undrawn/visitor-program.390.app.png",
+            "scale": 2
+          }
+        }
+      ]
+    }
+  ]
+}

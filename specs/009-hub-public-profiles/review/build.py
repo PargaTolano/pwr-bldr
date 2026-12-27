@@ -1,6 +1,7 @@
-"""Builds review/index.html: each frame, design beside app, with its differences from
+"""Builds review/all.html: each frame, design beside app, with its differences from
 frames/report.md. Run after `pnpm visual:009` and after exporting the design PNGs into design/.
-  python3 review/build.py"""
+  python3 review/build.py
+review/index.html is the one by one review of what is still open (skill user-visual-comp)."""
 import html, json, os, re, shutil, datetime
 here = os.path.dirname(os.path.abspath(__file__))
 report = open(os.path.join(here, "..", "frames", "report.md")).read()
@@ -51,5 +52,5 @@ img{{width:100%;border:1px solid #0f405e}}figcaption{{color:#b4bbc4;margin-botto
 <h1>Hub and public profiles (009): design beside app</h1><p>Check run {html.escape(re.search(r"Generated (\S+)", report).group(1))}; built {datetime.datetime.now():%Y-%m-%d %H:%M}. Click an image for full size.</p>
 <h2>Accepted differences</h2><table><tr><th>No.</th><th>Where</th><th>Why the app differs</th></tr>{decisions}</table>
 {"".join(out)}<h2>Not drawn in the design (app only)</h2>{u}'''
-open(os.path.join(here, "index.html"), "w").write(page)
-print("wrote review/index.html")
+open(os.path.join(here, "all.html"), "w").write(page)
+print("wrote review/all.html")
