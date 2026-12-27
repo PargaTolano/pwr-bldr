@@ -50,7 +50,15 @@ Start the previous version with data, then this one. Expect every program privat
 entries, no old "Coaching ended" notices, and existing copies counted. After merging the account
 feature, start it on a database that already has `0008`: `0007` must apply.
 
+**History hashes** (FR-013a, FR-013b): on a database from before `0009`, expect every
+`GET /programs/:id/history/verify` to be valid, the same number of entries with unchanged snapshots,
+and nothing recalculated on the next start. Alter one old snapshot before upgrading: the start stops,
+names the program, and no hash has changed. Then create two empty programs with one name, and copy an
+empty public program twice: all succeed.
+
 ## Results (2026-12-27)
+
+These results predate the history hash change (T091 to T098).
 
 - **Typecheck and tests**: all pass (510 API, 435 web and 1 todo, 89 shared). With seven test jobs at
   once, `packages/shared/tests/units.test.ts` can reach its 5 s limit; it passes on its own.

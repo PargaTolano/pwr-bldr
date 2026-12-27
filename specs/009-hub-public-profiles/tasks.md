@@ -319,6 +319,30 @@ T063 check before it merges. T062 to T064 then verify the result here.
 
 ---
 
+## Phase 14: History hashes include the program's id (FR-013a, FR-013b)
+
+**Goal**: Identical programs can be created, copied and assigned. Existing histories stay verifiable.
+
+**Independent Test**: The "History hashes" paragraph of quickstart.md.
+
+### Tests: write first, must fail
+
+- [ ] T091 [P] In `apps/api/tests/hash.test.ts`, expect a different `historyHash` for a different program id
+- [ ] T092 [P] In `apps/api/tests/programs.test.ts`, `copy.test.ts` and `shares.test.ts`: the same empty program created twice, copied twice by a visitor and by its owner, and assigned to two trainees. All succeed and each history verifies. Publishing two identical programs is still refused
+- [ ] T093 [P] Write `apps/api/tests/rehashHistory.test.ts` with entries hashed by the old formula: several entries, a changed owner, a deleted program. Only `hash` and `prevHash` change and every history verifies; a second run changes nothing; one altered history stops it with nothing changed and the program named; an empty database is marked as done
+- [ ] T094 Run T091 to T093, confirm that they fail for the expected reason, and record the output in `specs/009-hub-public-profiles/first-failure-hashes.md`
+
+### Implementation
+
+- [ ] T095 Add `UpgradeStep` to `prisma/schema.prisma` and create `prisma/migrations/0009_history_program_id/migration.sql`
+- [ ] T096 Add `programId` to `apps/api/src/lib/hash/historyHash.ts` and to its two uses in `apps/api/src/modules/history/service.ts`
+- [ ] T097 Add `rehashHistory()` to `apps/api/src/modules/history/service.ts` and create `prisma/rehashHistory.ts`. Run it in `docker/docker-compose.yml` after `migrate deploy` and before `convertHistory.ts`. Describe the upgrade in `README.md`: back up first, and what to do if it stops (R18)
+- [ ] T098 Run typecheck, all tests and the "History hashes" steps of `specs/009-hub-public-profiles/quickstart.md`, upgrading a database made by commit `01403ba`, and record the result there
+
+**Checkpoint**: No two programs share a history hash, and every old history verifies.
+
+---
+
 ## Dependencies & Execution Order
 
 - **Phase 1 → Phase 2 → stories.** Phase 2 blocks every story.
@@ -330,6 +354,8 @@ T063 check before it merges. T062 to T064 then verify the result here.
 - **Part A** merges into `main` first. **Phase 9** needs the account feature in `main` too.
 - **US7 → US8 and US9**, which are independent of each other apart from `ProfileHeader.tsx` and the
   coaching module.
+- **Phase 14** needs every story, because it changes the history they all write. T091 to T094 come
+  first. T097 needs T095 and T096.
 
 Within a story: tests, then API, then web. Tasks that share `ProgramHeader.tsx`, `ProgramDetail.tsx`,
 `draftReducer.ts` or `programs/service.ts` are never [P].
