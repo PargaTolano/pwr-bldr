@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { mockApi, renderAt, session } from "./helpers";
+import { mockApi, renderAt, session, uid } from "./helpers";
 
 const trainee = (n: number, over: Record<string, unknown> = {}) => ({
   userId: `00000000-0000-4000-8000-00000000000${n}`,
@@ -16,7 +16,8 @@ const trainee = (n: number, over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const list = (trainees: ReturnType<typeof trainee>[], isCoach = true) => ({
+const list = (trainees: ReturnType<typeof trainee>[], isCoach = true, requests: { id: string; handle: string; createdAt: string }[] = []) => ({
+  requests,
   isCoach,
   counts: {
     all: trainees.length,
@@ -114,5 +115,81 @@ describe("trainee list", () => {
   it("sends a non-coach back to the programs", async () => {
     const { router } = open(list([], false));
     await waitFor(() => expect(router.state.location.pathname).toBe("/programs"));
+  });
+});
+
+describe("coaching requests (009 US9)", () => {
+  const asked = [
+    { id: uid(1), handle: "ana", createdAt: "2026-12-18T12:00:00.000Z" },
+    { id: uid(2), handle: "ben", createdAt: "2026-12-16T12:00:00.000Z" },
+  ];
+  const program = (n: number, relation: string) => ({
+    id: uid(100 + n), name: `Program ${n}`, unitSystem: "METRIC", visibility: "PRIVATE", relation, level: null,
+    trainee: null, coach: null, updatedAt: "2026-12-01T10:00:00.000Z",
+  });
+  const requested = (handlers: Parameters<typeof mockApi>[0] = {}, trainees = three) => {
+    let open = asked;
+    const calls = mockApi({
+      ...session,
+      "GET /programs": () => ({ body: [program(1, "OWNED"), program(2, "COACHED"), program(3, "SHARED")] }),
+      "GET /coaching/trainees": () => ({ body: list(trainees, trainees.length > 0, open) }),
+      ...Object.fromEntries(
+        Object.entries(handlers).map(([key, handler]) => [key, (body: unknown) => ((open = open.slice(1)), handler(body))]),
+      ),
+    });
+    return { calls, ...renderAt("/trainees") };
+  };
+
+  it("are listed above the trainees, with a link to each person", async () => {
+    requested();
+    const section = await screen.findByRole("region", { name: "Coaching requests" });
+    expect(within(section).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(section).getByRole("link", { name: "@ana" })).toHaveAttribute("href", "/@ana");
+    expect(section.compareDocumentPosition(screen.getByRole("table", { name: "Trainees" }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("are shown alone to someone without trainees, with the Trainees link", async () => {
+    const { router } = requested({}, []);
+    await screen.findByRole("region", { name: "Coaching requests" });
+    expect(router.state.location.pathname).toBe("/trainees");
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect((await screen.findAllByRole("link", { name: "Trainees" })).length).toBeGreaterThan(0);
+  });
+
+  it("are declined", async () => {
+    const { user, calls } = requested({ [`POST /coaching/requests/${uid(1)}/decline`]: () => ({ status: 204 }) });
+    await user.click(await screen.findByRole("button", { name: "Decline @ana" }));
+    await waitFor(() => expect(screen.queryByRole("link", { name: "@ana" })).toBeNull());
+    expect(calls).toContain(`POST /coaching/requests/${uid(1)}/decline`);
+  });
+
+  it("are accepted with one of the coach's own programs", async () => {
+    let sent: unknown;
+    const { user } = requested({
+      [`POST /coaching/requests/${uid(1)}/accept`]: (body) => ((sent = body), { body: { coachedCopyId: uid(300) } }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Accept @ana" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Coach @ana" }));
+    const select = await dialog.findByRole("combobox", { name: "Program" });
+    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a program", "Program 1"]);
+    await user.click(dialog.getByRole("button", { name: "Accept" }));
+    expect(dialog.getByText("Choose a program.")).toBeInTheDocument();
+    expect(sent).toBeUndefined();
+    await user.selectOptions(select, "Program 1");
+    await user.click(dialog.getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(sent).toEqual({ programId: uid(101) });
+  });
+
+  it("say what is missing to a coach without programs", async () => {
+    const calls = mockApi({ ...session, "GET /coaching/trainees": () => ({ body: list([], false, asked) }) });
+    const { user } = renderAt("/trainees");
+    await user.click(await screen.findByRole("button", { name: "Accept @ana" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(await dialog.findByText(/You have no program to share yet/)).toBeInTheDocument();
+    expect(dialog.getByRole("link", { name: "Create one" })).toHaveAttribute("href", "/programs");
+    expect(dialog.getByRole("button", { name: "Accept" })).toBeDisabled();
+    expect(calls).not.toContain(`POST /coaching/requests/${uid(1)}/accept`);
   });
 });

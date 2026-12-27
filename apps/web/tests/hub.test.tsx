@@ -51,7 +51,7 @@ describe("the Hub (009 US3)", () => {
     expect(within(nav).getByRole("link", { name: "Hub" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("shows the total and each card's values, with the author as text", async () => {
+  it("shows the total and each card's values, with a link to the author", async () => {
     serve([card(1)]);
     renderAt("/hub");
     expect(await screen.findByText("1 public program")).toBeInTheDocument();
@@ -61,8 +61,41 @@ describe("the Hub (009 US3)", () => {
     }
     expect(first).not.toHaveTextContent("Intermediate");
     const links = within(first!).getAllByRole("link");
-    expect(links).toHaveLength(1);
-    expect(links[0]).toHaveAttribute("href", `/programs/${uid(501)}`);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([`/programs/${uid(501)}`, "/@coach"]);
+  });
+
+  it("does not link a deleted author, who has no profile", async () => {
+    serve([card(1, { author: { handle: "@gone", deleted: true } })]);
+    renderAt("/hub");
+    await screen.findByText("Program 1");
+    expect(cards()[0]).toHaveTextContent("by @gone");
+    expect(within(cards()[0]!).getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("shows one block per card while loading, announced as busy (FR-068)", async () => {
+    mockApi(session);
+    const mocked = globalThis.fetch;
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) =>
+      url.startsWith("/api/hub/programs") ? new Promise(() => {}) : mocked(url, init),
+    );
+    renderAt("/hub");
+    await screen.findByRole("heading", { name: "Hub" });
+    const region = document.querySelector('main [aria-busy="true"]')!;
+    const blocks = region.querySelectorAll('[data-slot="skeleton"]');
+    expect(blocks).toHaveLength(8);
+    for (const block of blocks) expect(block).toHaveClass("motion-reduce:animate-none");
+  });
+
+  it("keeps one author's programs until the filter is removed", async () => {
+    const queries = serve([card(1)]);
+    const { user, router } = renderAt("/hub?by=coach&sort=name");
+    expect(await screen.findByText("1 of 1 public programs")).toBeInTheDocument();
+    expect(queries.at(-1)!.get("by")).toBe("coach");
+    expect(screen.getByText("Programs by @coach")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Remove filter: programs by @coach" }));
+    expect(await screen.findByText("1 public program")).toBeInTheDocument();
+    expect(queries.at(-1)!.get("by")).toBeNull();
+    expect(router.state.location.search).toBe("?sort=name");
   });
 
   it("writes single counts and unrated programs in words", async () => {

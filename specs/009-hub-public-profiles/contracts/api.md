@@ -88,11 +88,11 @@ Both return the new `stats`. 403 for the owner and for private programs the call
 | `POST /programs/:id/coaching/end` | coach or trainee | 200 `{ newOwnerEmail }`; 409 `COACHING_ENDED` if already ended |
 | `POST /programs/:id/coaching/dismiss-notice` | new owner | 204, also when already dismissed |
 | `GET /coaching/trainees` (changed) | coach | adds `requests: [{ id, handle, createdAt }]`; `isCoach` unchanged |
-| `GET /coaching/reviews/:handle?all=true` | anyone | the remaining reviews |
+| `GET /coaching/reviews/:handle` | anyone | `{ reviews }`, those after the first 4; empty when switched off |
 | `PUT /coaching/reviews/:handle` `{ stars, text }` | eligible trainee | 200; 403 below 28 days |
 | `DELETE /coaching/reviews/:handle` | author | 204 |
 | `POST /coaching/requests` `{ handle }` | user | 201 `{ id }`; 403 not allowed; 409 `REQUEST_PENDING` |
-| `DELETE /coaching/requests/:id` | requester | 204 |
+| `DELETE /coaching/requests/:id` | requester | 204, also when already cancelled; 409 `REQUEST_RESOLVED` once answered |
 | `POST /coaching/requests/:id/accept` `{ programId }` | coach | 200 `{ coachedCopyId }`; 409 `REQUEST_RESOLVED` |
 | `POST /coaching/requests/:id/decline` | coach | 204; 409 `REQUEST_RESOLVED` |
 
@@ -110,17 +110,19 @@ Not a route: `endCoachingForDeletedAccount(tx, userId)`, exported for the accoun
 404 "Profile not found." for unknown and deleted alike.
 
 ```json
-{ "handle": "@coach", "displayName": "Coach Rivera", "picture": null, "bio": "…",
+{ "handle": "@coach", "displayName": "Coach Rivera", "pictureUrl": null, "bio": "…",
   "joinedAt": "2025-03-04T10:00:00.000Z", "publicPrograms": 6,
   "coach": { "activeTrainees": 12 },
   "featured": [],
   "reviews": { "average": 4.8, "count": 23, "breakdown": [18, 3, 1, 1, 0], "first": [] },
   "viewer": { "own": false, "canRequest": true, "requestId": null,
-              "canReview": false, "review": null } }
+              "canReview": false, "reviewProgram": null, "review": null } }
 ```
 
 - `coach` is null without active trainees. `featured` is null when switched off. `reviews` is null when
   switched off, or for someone with neither trainees nor reviews.
+- `viewer.reviewProgram` is the program a review would name, so that the trainee sees it before sending.
+  Null when `canReview` is false. `viewer.canRequest` is false while a request is pending.
 - With reviews off, `viewer.canReview` is false and `viewer.review` null.
 - Email, phone number and private programs are never present, nor their counts.
 - `featured` items are Hub cards without `author`.

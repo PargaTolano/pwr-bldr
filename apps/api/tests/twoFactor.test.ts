@@ -220,6 +220,9 @@ describe("the second step (FR-055)", () => {
     expect(res.headers.location).toBe("/second-step");
     expect((await again.get("/api/auth/me").expect(401)).body.code).toBe("second_step_required");
     expect((await again.get("/api/auth/second-step").expect(200)).body.methods).toHaveLength(1);
+    // The page first asked for goes along (009 research R13).
+    const later = await google(request.agent(app), account, { returnTo: "/login?next=%2F%40coach" });
+    expect(later.headers.location).toBe("/second-step?next=%2F%40coach");
   });
 
   it("needs a session", async () => {

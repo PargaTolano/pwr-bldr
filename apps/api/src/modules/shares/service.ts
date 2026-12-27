@@ -1,8 +1,7 @@
 import { prisma } from "../../db";
 import { getProgramAccess, OWNER_ONLY, requireRole } from "../../lib/access/programAccess";
 import { badRequest, conflict, notFound, unauthorized } from "../../middleware/errorHandler";
-import { coachingEnded, endCoaching } from "../coaching/service";
-import { copyProgram } from "../programs/service";
+import { coachingEnded, endCoaching, startCoaching } from "../coaching/service";
 import type { ShareInput, ShareSummary } from "./schema";
 
 const SHARE_NOT_FOUND = "Share not found.";
@@ -71,28 +70,19 @@ export function share(
         });
         if (coached > 0) throw conflict("End coaching before changing their access.", "COACHING_ACTIVE");
       }
+      if (input.level === "TRAINEE") {
+        const coaching = await startCoaching(tx, userId, programId, recipient.id);
+        return { share: summary(coaching), coachedCopyId: coaching.programId };
+      }
       await tx.programShare.updateMany({
-        where: {
-          programId,
-          recipientId: recipient.id,
-          revokedAt: null,
-          // A trainee share goes to a new copy, so coaching on this one goes on (009 FR-037a).
-          ...(input.level === "TRAINEE" && { level: { not: "TRAINEE" as const } }),
-        },
+        where: { programId, recipientId: recipient.id, revokedAt: null },
         data: { revokedAt: new Date() },
       });
-      const coachedCopyId =
-        input.level === "TRAINEE" ? await copyProgram(tx, programId, userId, "coaching") : null;
       const created = await tx.programShare.create({
-        data: {
-          programId: coachedCopyId ?? programId,
-          recipientId: recipient.id,
-          sharedById: userId,
-          level: input.level,
-        },
+        data: { programId, recipientId: recipient.id, sharedById: userId, level: input.level },
         include: withRecipient,
       });
-      return { share: summary(created), coachedCopyId };
+      return { share: summary(created), coachedCopyId: null };
     },
     { timeout: 20_000 },
   );

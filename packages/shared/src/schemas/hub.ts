@@ -26,6 +26,8 @@ export const hubQuery = z.object({
   tag: tagFilter,
   q: z.string().trim().max(100).default(""),
   sort: hubSort.default("popularity"),
+  /** An author's handle, without "@" and in any letter case. */
+  by: z.string().max(320).optional(),
   offset: z.coerce.number().int().min(0).default(0),
 });
 
@@ -36,7 +38,8 @@ export interface HubTags {
   tags: string[];
 }
 
-export interface HubProgram {
+/** What a program card shows. */
+export interface ProgramCardData {
   id: string;
   name: string;
   description: string;
@@ -45,6 +48,9 @@ export interface HubProgram {
   copies: number;
   weeks: number;
   daysPerWeek: number;
+}
+
+export interface HubProgram extends ProgramCardData {
   author: { handle: string; deleted: boolean };
 }
 

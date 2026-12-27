@@ -8,7 +8,7 @@ const coach = (isCoach: boolean) => ({
   }),
   "GET /programs": () => ({ body: [] }),
   "GET /coaching/trainees": () => ({
-    body: { isCoach, counts: { all: 0, thisWeek: 0, inactive: 0 }, trainees: [] },
+    body: { isCoach, counts: { all: 0, thisWeek: 0, inactive: 0 }, requests: [], trainees: [] },
   }),
   "GET /progress/exercises": () => ({ body: { exercises: [] } }),
   "POST /auth/logout": () => ({ status: 204 }),
@@ -27,6 +27,17 @@ describe("sidenav links", () => {
 
   it("shows Trainees for a coach", async () => {
     mockApi(coach(true));
+    renderAt("/programs");
+    expect(await within(await rail()).findByRole("link", { name: "Trainees" })).toBeInTheDocument();
+  });
+
+  it("shows Trainees for coaching requests without trainees (009 FR-066)", async () => {
+    mockApi({
+      ...coach(false),
+      "GET /coaching/trainees": () => ({
+        body: { ...(coach(false)["GET /coaching/trainees"]().body as object), requests: [{ id: "r", handle: "ana", createdAt: "2026-12-18T12:00:00.000Z" }] },
+      }),
+    });
     renderAt("/programs");
     expect(await within(await rail()).findByRole("link", { name: "Trainees" })).toBeInTheDocument();
   });

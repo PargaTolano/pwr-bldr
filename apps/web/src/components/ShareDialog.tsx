@@ -19,7 +19,7 @@ export const LEVEL_LABELS: Record<ShareLevel, string> = {
   TRAINEE: "Trainee (coach this person)",
 };
 
-const LEVEL_HINTS: Record<ShareLevel, string> = {
+export const LEVEL_HINTS: Record<ShareLevel, string> = {
   FULL: "They can view and edit this program, but not share or delete it.",
   VIEW_COPY: "They can view this program. They can copy it only while it is public.",
   TRAINEE: "A separate copy is made for them. You coach it; they record their results.",

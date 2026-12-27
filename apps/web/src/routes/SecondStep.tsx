@@ -7,6 +7,7 @@ import { AuthCard } from "../components/auth/AuthCard";
 import { SecondStep as SecondStepForm } from "../components/auth/SecondStep";
 import { Button } from "../components/ui/button";
 import { friendlyMessage } from "../lib/errorMessages";
+import { useNext, withNext } from "../lib/next";
 
 /** The second step on its own screen, after a password or a Google sign-in. */
 export function SecondStep() {
@@ -15,7 +16,8 @@ export function SecondStep() {
   const logout = useLogout();
   const client = useQueryClient();
   const navigate = useNavigate();
-  const from = (useLocation().state as { from?: string } | null)?.from ?? "/programs";
+  const next = useNext();
+  const from = (useLocation().state as { from?: string } | null)?.from ?? next ?? "/programs";
 
   const { mutate } = again;
   const finish = useCallback(
@@ -35,7 +37,7 @@ export function SecondStep() {
     if (done) finish();
   }, [done, finish]);
 
-  if (step.error instanceof ApiError && step.error.status === 401) return <Navigate to="/login" replace />;
+  if (step.error instanceof ApiError && step.error.status === 401) return <Navigate to={withNext("/login", next)} replace />;
   return (
     <AuthCard title="Finish signing in" summary="Your account has a second step.">
       {step.data && !done && <SecondStepForm step={step.data} onDone={finish} />}
@@ -52,7 +54,7 @@ export function SecondStep() {
       <Button
         variant="ghost"
         className="w-full"
-        onClick={() => logout.mutate(undefined, { onSettled: () => void navigate("/login") })}
+        onClick={() => logout.mutate(undefined, { onSettled: () => void navigate(withNext("/login", next)) })}
       >
         Back to sign in
       </Button>

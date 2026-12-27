@@ -17,7 +17,17 @@ const SECTIONS: [string, string][] = [
   ["/trainees", "Trainees"],
   ["/programs", "Programs"],
 ];
-const sectionOf = (pathname: string) => SECTIONS.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? "Programs";
+/** A profile is named by its handle (design "Profile · Public view · Mobile"). */
+const profileOf = (pathname: string) => (pathname.startsWith("/@") ? safeDecode(pathname.slice(1)) : null);
+const safeDecode = (text: string) => {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+};
+const sectionOf = (pathname: string) =>
+  profileOf(pathname) ?? SECTIONS.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? "Programs";
 
 interface FrameProps {
   user?: SessionUser;
@@ -43,7 +53,8 @@ export function AppShell({ user, children }: { user?: SessionUser; children: Rea
       user={user}
       section={sectionOf(pathname)}
       rail={(props) => <Sidenav {...props} />}
-      mainClassName={sectionMain}
+      topBarClassName={profileOf(pathname) ? "pl-2" : undefined}
+      mainClassName={cn(sectionMain, profileOf(pathname) && "gap-7 max-md:pt-5 max-md:pb-12 md:gap-8")}
     >
       {children}
     </ShellFrame>

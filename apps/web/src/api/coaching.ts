@@ -47,3 +47,23 @@ export function useDismissNotice(programId: string) {
     },
   });
 }
+
+/** An answer to a coaching request. The lists are read again, also after "already answered". */
+function useAnswer<Input>(send: (input: Input) => Promise<unknown>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: send,
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ["trainees"] }),
+        client.invalidateQueries({ queryKey: ["programs"] }),
+      ]),
+  });
+}
+
+export const useAcceptRequest = () =>
+  useAnswer(({ id, programId }: { id: string; programId: string }) =>
+    api<{ coachedCopyId: string }>("POST", `/coaching/requests/${id}/accept`, { programId }),
+  );
+
+export const useDeclineRequest = () => useAnswer((id: string) => api<void>("POST", `/coaching/requests/${id}/decline`));

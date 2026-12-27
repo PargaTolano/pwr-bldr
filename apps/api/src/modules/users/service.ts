@@ -33,7 +33,9 @@ import {
   removeProfilePicture,
   saveProfilePicture,
 } from "../../lib/uploads/images";
-import { endCoachingForDeletedAccount } from "../coaching/service";
+import { publicHandle, userByHandle } from "../../lib/publicHandle";
+import { endCoachingForDeletedAccount, profileCoaching } from "../coaching/service";
+import { featuredPrograms } from "../hub/service";
 import {
   type AuthConfig,
   type ChangePasswordData,
@@ -45,6 +47,7 @@ import {
   NEW_HANDLE,
   type Profile,
   type ProfileInput,
+  type PublicProfile,
   type Recovery,
   type RegisterInput,
   type SecondStep,
@@ -1297,7 +1300,24 @@ export async function moveUsers(): Promise<MoveResult> {
   return result;
 }
 
-/** How a user is shown to others (009 research R12). */
-export function publicHandle(user: { handle: string }): string {
-  return `@${user.handle}`;
+// ---- Public profile (009 US7) ----
+
+/** What any signed-in user sees at `/@handle`. */
+export async function publicProfile(viewerId: string, handle: string): Promise<PublicProfile> {
+  const user = await userByHandle(prisma, handle);
+  const [publicPrograms, featured, coaching] = await Promise.all([
+    prisma.program.count({ where: { ownerId: user.id, visibility: "PUBLIC", deletedAt: null } }),
+    user.featurePrograms ? featuredPrograms(user.id) : null,
+    profileCoaching(user, viewerId),
+  ]);
+  return {
+    handle: publicHandle(user),
+    displayName: user.displayName,
+    pictureUrl: pictureUrl(user),
+    bio: user.bio,
+    joinedAt: user.createdAt.toISOString(),
+    publicPrograms,
+    featured,
+    ...coaching,
+  };
 }

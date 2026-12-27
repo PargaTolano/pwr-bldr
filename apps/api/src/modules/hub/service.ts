@@ -1,8 +1,19 @@
 import { Prisma, prisma, type Tx } from "../../db";
 import { getProgramAccess, requireRole, type ProgramAccessInfo } from "../../lib/access/programAccess";
 import { forbidden } from "../../middleware/errorHandler";
-import { publicHandle } from "../users/service";
-import { HUB_PAGE, HUB_TAGS, tagKey, type HubProgramList, type HubQuery, type HubTags, type ProgramStats } from "./schema";
+import { publicHandle } from "../../lib/publicHandle";
+import {
+  FEATURED_PROGRAMS,
+  HUB_PAGE,
+  HUB_TAGS,
+  type HubProgram,
+  type HubProgramList,
+  type HubQuery,
+  type HubTags,
+  type ProgramCardData,
+  type ProgramStats,
+  tagKey,
+} from "./schema";
 
 /** Every order ends with the id, so that groups do not overlap (009 research R9). */
 const ORDER = {
@@ -34,12 +45,8 @@ interface Row {
   average: number | null;
 }
 
-/** The public programs of all users. Only the card values are read: no content, no 1RMs. */
-export async function listPrograms({ q, tag, sort, offset }: HubQuery): Promise<HubProgramList> {
-  const matches = Prisma.sql`p.name ILIKE ${containing(q)} AND ${withTags(tag)}`;
-  const [counts] = await prisma.$queryRaw<{ total: number; matching: number }[]>`
-    SELECT count(*)::int AS total, count(*) FILTER (WHERE ${matches})::int AS matching
-    FROM "Program" p WHERE ${PUBLIC}`;
+/** A page of public programs. Only the card values are read: no content, no 1RMs. */
+async function cards(where: Prisma.Sql, order: Prisma.Sql, limit: number, offset = 0): Promise<HubProgram[]> {
   const rows = await prisma.$queryRaw<Row[]>`
     SELECT p.id, p.name, p.description, u.handle, u."deletedAt" IS NOT NULL AS "authorDeleted",
       coalesce(c.copies, 0) AS copies, r.average
@@ -52,9 +59,9 @@ export async function listPrograms({ q, tag, sort, offset }: HubQuery): Promise<
     LEFT JOIN (
       SELECT "programId", avg(stars)::float8 AS average FROM "ProgramRating" GROUP BY "programId"
     ) r ON r."programId" = p.id
-    WHERE ${PUBLIC} AND ${matches}
-    ORDER BY ${ORDER[sort]}
-    LIMIT ${HUB_PAGE} OFFSET ${offset}`;
+    WHERE ${PUBLIC} AND ${where}
+    ORDER BY ${order}
+    LIMIT ${limit} OFFSET ${offset}`;
 
   const ids = rows.map((row) => row.id);
   const [tags, weeks] = await Promise.all([
@@ -65,24 +72,46 @@ export async function listPrograms({ q, tag, sort, offset }: HubQuery): Promise<
     }),
   ]);
 
+  return rows.map((row) => {
+    const own = weeks.filter((week) => week.programId === row.id);
+    return {
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      tags: tags.filter((tag) => tag.programId === row.id).map((tag) => tag.name),
+      average: row.average === null ? null : Math.round(row.average * 10) / 10,
+      copies: row.copies,
+      weeks: own.length,
+      daysPerWeek: Math.max(0, ...own.map((week) => week._count.days)),
+      author: { handle: publicHandle(row), deleted: row.authorDeleted },
+    };
+  });
+}
+
+/** The author's programs. A deleted account has no profile, so its handle matches none. */
+const byAuthor = (handle: string | undefined) =>
+  handle === undefined
+    ? Prisma.sql`TRUE`
+    : Prisma.sql`p."ownerId" IN (
+        SELECT id FROM "User" WHERE lower(handle) = lower(${handle}) AND "deletedAt" IS NULL)`;
+
+/** The public programs of all users. */
+export async function listPrograms({ q, tag, sort, by, offset }: HubQuery): Promise<HubProgramList> {
+  const matches = Prisma.sql`p.name ILIKE ${containing(q)} AND ${withTags(tag)} AND ${byAuthor(by)}`;
+  const [counts] = await prisma.$queryRaw<{ total: number; matching: number }[]>`
+    SELECT count(*)::int AS total, count(*) FILTER (WHERE ${matches})::int AS matching
+    FROM "Program" p WHERE ${PUBLIC}`;
   return {
     total: counts!.total,
     matching: counts!.matching,
-    programs: rows.map((row) => {
-      const own = weeks.filter((week) => week.programId === row.id);
-      return {
-        id: row.id,
-        name: row.name,
-        description: row.description,
-        tags: tags.filter((tag) => tag.programId === row.id).map((tag) => tag.name),
-        average: row.average === null ? null : Math.round(row.average * 10) / 10,
-        copies: row.copies,
-        weeks: own.length,
-        daysPerWeek: Math.max(0, ...own.map((week) => week._count.days)),
-        author: { handle: publicHandle(row), deleted: row.authorDeleted },
-      };
-    }),
+    programs: await cards(matches, ORDER[sort], HUB_PAGE, offset),
   };
+}
+
+/** A user's most copied public programs, for their profile (009 FR-055). */
+export async function featuredPrograms(ownerId: string): Promise<ProgramCardData[]> {
+  const found = await cards(Prisma.sql`p."ownerId" = ${ownerId}::uuid`, ORDER.popularity, FEATURED_PROGRAMS);
+  return found.map(({ author: _author, ...card }) => card);
 }
 
 /**

@@ -57,6 +57,11 @@ describe("going to Google", () => {
 });
 
 describe("signing in (R7)", () => {
+  it("goes back to the login page with the page first asked for (009 R13)", async () => {
+    const res = await google(browser(), googleAccount("new@gmail.com"), { returnTo: "/login?next=%2F%40coach" });
+    expect(res.headers.location).toBe("/login?next=%2F%40coach");
+  });
+
   it("creates an account for a new email, with Google as primary and no password", async () => {
     const agent = browser();
     const res = await google(agent, googleAccount("New@gmail.com"));
