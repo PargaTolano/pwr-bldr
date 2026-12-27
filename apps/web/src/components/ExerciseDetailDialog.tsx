@@ -4,6 +4,7 @@ import { friendlyMessage } from "../lib/errorMessages";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { Badge } from "./ui/badge";
+import { Skeleton, SkeletonRegion } from "./ui/skeleton";
 
 const FRAME = "aspect-[27/20] w-full rounded-md border border-border-color bg-surface-sunken";
 
@@ -23,6 +24,7 @@ const TAG = "h-6 rounded-sm px-2 py-1";
 
 export function ExerciseDetailDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const { data, error } = useExercise(id);
+  const loading = !data && !error;
   const equipment = !data?.equipment || data.equipment === "body only" ? "No equipment required" : data.equipment;
   const muscles = [...new Set(data?.primaryMuscles ?? [])];
 
@@ -30,10 +32,26 @@ export function ExerciseDetailDialog({ id, onClose }: { id: string; onClose: () 
     <Modal
       open
       onClose={onClose}
-      title={data?.name ?? "Exercise"}
+      title={
+        loading ? (
+          <>
+            <span className="sr-only">Exercise</span>
+            <Skeleton className="h-6" />
+          </>
+        ) : (
+          (data?.name ?? "Exercise")
+        )
+      }
       classNames={{ header: "gap-2 pb-1", body: "gap-5" }}
       subheader={
-        data && (
+        loading ? (
+          <div className="flex shrink-0 gap-2 px-6 pb-4">
+            <Skeleton className="h-6 w-13.75" />
+            <Skeleton className="h-6 w-11.75" />
+            <Skeleton className="h-6 w-18.75" />
+          </div>
+        ) : (
+          data && (
           <ul aria-label="Equipment, muscles and mechanic" className="flex shrink-0 flex-wrap gap-2 px-6 pb-4">
             <li>
               <Badge className={TAG}>{equipment}</Badge>
@@ -51,6 +69,7 @@ export function ExerciseDetailDialog({ id, onClose }: { id: string; onClose: () 
               </li>
             )}
           </ul>
+          )
         )
       }
     >
@@ -59,7 +78,19 @@ export function ExerciseDetailDialog({ id, onClose }: { id: string; onClose: () 
           {friendlyMessage(error, "load the exercise")}
         </p>
       )}
-      {!data && !error && <p className="text-body text-text-muted">Loading…</p>}
+      {loading && (
+        <SkeletonRegion className="flex flex-col gap-5">
+          <div data-slot="images" className="grid grid-cols-3 gap-3">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-30" />
+            ))}
+          </div>
+          <section className="flex flex-col gap-3">
+            <h3 className="text-caption text-text-muted uppercase">Instructions</h3>
+            <Skeleton className="h-24" />
+          </section>
+        </SkeletonRegion>
+      )}
       {data && (
         <>
           {data.images.length > 0 && (

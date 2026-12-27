@@ -20,7 +20,7 @@ const SECTIONS: [string, string][] = [
 const sectionOf = (pathname: string) => SECTIONS.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? "Programs";
 
 interface FrameProps {
-  user: SessionUser;
+  user?: SessionUser;
   /** Named in the mobile top bar. */
   section: string;
   rail: (props: RailProps) => ReactNode;
@@ -34,7 +34,7 @@ const sectionMain =
   "md:gap-6 md:px-6 md:pt-8 md:pb-16 pb-8 gap-4 [&>*]:mx-auto [&>*]:w-full [&>*]:max-w-[1176px]";
 
 /** The frame of the app's screens. */
-export function AppShell({ user, children }: { user: SessionUser; children: ReactNode }) {
+export function AppShell({ user, children }: { user?: SessionUser; children: ReactNode }) {
   const { pathname } = useLocation();
   return (
     // Design "Main": 24/16/32 and gap 16 below 768 px; from 768 px 32 px top, 64 px bottom, gap 24,

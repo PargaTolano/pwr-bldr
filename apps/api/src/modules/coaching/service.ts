@@ -4,7 +4,7 @@ import { coachLinks, coachScopeProgramIds, findTrainee, isCoach } from "../../li
 import { addDays, localDate, periodStart } from "../../lib/calc/progress";
 import { getProgramAccess, OWNER_ONLY, requireRole } from "../../lib/access/programAccess";
 import { pictureUrl } from "../../lib/uploads/images";
-import { conflict, notFound } from "../../middleware/errorHandler";
+import { conflict, HttpError, notFound } from "../../middleware/errorHandler";
 import { appendHistory } from "../history/service";
 import {
   getProgress,
@@ -85,7 +85,12 @@ export async function endCoachingForDeletedAccount(tx: Tx, userId: string): Prom
     orderBy: { programId: "asc" },
   });
   for (const link of links) {
-    await endCoaching(tx, link, link.recipientId === userId ? "TRAINEE_DELETED" : "COACH_DELETED");
+    try {
+      await endCoaching(tx, link, link.recipientId === userId ? "TRAINEE_DELETED" : "COACH_DELETED");
+    } catch (error) {
+      // The other person ended it a moment ago: it is settled already.
+      if (!(error instanceof HttpError && error.code === "COACHING_ENDED")) throw error;
+    }
   }
 }
 

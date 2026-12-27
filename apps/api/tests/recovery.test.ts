@@ -4,7 +4,7 @@ import { limits } from "../src/lib/security/limits";
 import { auth } from "../src/lib/supabase/client";
 import { recoverySettled } from "../src/modules/users/service";
 import { app, close, createAccount, inbox, logIn, mailedToken, PASSWORD, prisma, reset } from "./helpers";
-import { totp } from "./totp";
+import { addApp, answer, passApp } from "./twoFactorSetup";
 
 const EMAIL = "a@example.com";
 const PHONE = "+15550001234";
@@ -158,18 +158,33 @@ describe("recovery by email", () => {
     await post("/login", { email: EMAIL, password: NEW }).expect(200);
   });
 
-  it("asks for the second step before storing the password (FR-067)", async () => {
+  /** An authenticator app on the account, set up through the API. */
+  async function withApp() {
     await createAccount();
-    const session = await auth.passwordGrant(EMAIL, PASSWORD);
-    const factor = await auth.enrollFactor(session.access_token, { factor_type: "totp", friendly_name: "app" });
-    const { secret } = factor.totp as { secret: string };
-    const challenge = await auth.challengeFactor(session.access_token, factor.id);
-    await auth.verifyFactor(session.access_token, factor.id, { challenge_id: challenge.id, code: totp(secret) });
+    return addApp(await logIn());
+  }
+
+  it("asks for the second step before storing the password (FR-067)", async () => {
+    const method = await withApp();
     const { agent, body } = await opened();
     expect(body.secondStep).toBeDefined();
     const res = await post("/recovery/password", { password: NEW }, agent).expect(401);
     expect(res.body.code).toBe("second_step_required");
     await post("/login", { email: EMAIL, password: PASSWORD }).expect(200);
+
+    await passApp(agent, method);
+    // Passing it signs nobody in yet.
+    await agent.get("/api/auth/me").expect(401);
+    expect((await agent.get("/api/auth/recovery").expect(200)).body.secondStep).toBeUndefined();
+    await post("/recovery/password", { password: NEW }, agent).expect(200);
+    await agent.get("/api/auth/me").expect(200);
+  });
+
+  it("passes the second step with a recovery code", async () => {
+    const method = await withApp();
+    const { agent } = await opened();
+    await answer(agent, { recoveryCode: method.recoveryCodes![0] }).expect(200);
+    await post("/recovery/password", { password: NEW }, agent).expect(200);
   });
 });
 
@@ -207,6 +222,19 @@ describe("recovery by text", () => {
     for (let i = 0; i < 5; i++) await verify(PHONE, wrong(code)).expect(400);
     // The same account by email: nothing tells that it is over.
     await verify(EMAIL, code).expect(400);
+  });
+
+  it("asks for the second step, then takes the password without the code (FR-067)", async () => {
+    await withPhone();
+    const method = await addApp(await logIn());
+    await ask(PHONE, "sms");
+    const agent = request.agent(app);
+    const res = await verify(PHONE, await lastCode(), NEW, agent).expect(401);
+    expect(res.body.code).toBe("second_step_required");
+    await post("/login", { email: EMAIL, password: PASSWORD }).expect(200);
+    await passApp(agent, method);
+    await post("/recovery/password", { password: NEW }, agent).expect(200);
+    await agent.get("/api/auth/me").expect(200);
   });
 
   it("never creates a user and sends nothing to a deleted account", async () => {

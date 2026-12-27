@@ -244,6 +244,8 @@ email.
    primary method, and they enter the app without a confirmation email.
 7. **Given** an account with no password, **When** the user sets one from Security, **Then** they can
    sign in with their email and that password as well.
+8. **Given** the app configured with an HTTPS address, **When** a user on another device opens that
+   address and signs in with Google, **Then** they return to the same address, signed in.
 
 ---
 
@@ -402,6 +404,9 @@ widths. Then let the request fail.
 - A security alert cannot be sent: the change it reports still stands, and the failure is logged.
 - Sending an email or text fails: the user sees a friendly message and can try again. On the recovery
   screen the message does not reveal whether the account exists.
+- Someone asks to add a phone number and never confirms it: until they do, another account may be
+  unable to confirm that number, and sees the same message as for a wrong or expired code. This is an
+  accepted limit of Supabase Auth v2.200.0 (research R1).
 
 **Second step**
 
@@ -496,6 +501,10 @@ widths. Then let the request fail.
   Compose setup (R-01). Using a hosted Supabase project MUST only require configuration.
 - **FR-026**: When Google or text message credentials are not configured, every button that needs
   them MUST be disabled with a short explanation, and the rest of the app MUST keep working.
+- **FR-089**: The public address of the app MUST be configurable, and MUST be `http://localhost:5173`
+  when nothing is configured. Google sign-in, links in emails and passkeys MUST use that one address,
+  so that the app can be used from another device. An address other than localhost MUST be HTTPS;
+  with any other, the app MUST refuse to start and say why.
 - **FR-027**: Supabase MUST only be used for authentication. Programs, permissions, profiles and files
   MUST stay in the current API, database and `/uploads`.
 - **FR-028**: Every request for protected data MUST have its session verified, and MUST be refused if
@@ -642,8 +651,9 @@ widths. Then let the request fail.
 
 **Design and visual check**
 
-- **FR-075**: The screens in Design Reference MUST match their frames, with only the accepted
-  differences listed there.
+- **FR-075**: The screens in Design Reference MUST match their frames, with only the differences the
+  design owner accepted. `apps/web/tests/visual/accepted.008.json` is the complete list; Design
+  Reference names those that change the scope.
 - **FR-076**: The visual check MUST follow the procedure of feature 007 (its FR-047 to FR-053): built
   first and failing, run inside Docker Compose, targets taken from the design file, drawn data as
   seed, and a final side by side review by the design owner.
@@ -704,6 +714,9 @@ widths. Then let the request fail.
 **Decisions taken where the description was silent**
 
 - A handle that is given up can be taken by someone else at once.
+- The first handle shows the part of the email before the @ to other users. This is accepted and is
+  not a contact detail under FR-054, because the domain is never shown. Users can change it at once,
+  since the first handle does not count as a change (FR-016).
 - New passwords can have up to 72 bytes, the limit of Supabase. Longer existing ones keep working.
 - Display name is optional, up to 50 characters. When empty, the handle is shown in its place.
 - The three profile options start on, except "Accept new trainees", which starts off so nobody is

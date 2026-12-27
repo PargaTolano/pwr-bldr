@@ -3,11 +3,12 @@ import { maskPhone } from "@pwr-bldr/shared";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Navigate, useLocation, useNavigate } from "react-router";
-import { useRecoverByCode, useRequestRecovery } from "../api/auth";
+import { useRecoverByCode, useRecoverPassword, useRequestRecovery, useSecondStep } from "../api/auth";
 import { ApiError } from "../api/client";
 import { AuthCard } from "../components/auth/AuthCard";
 import { CodeInput } from "../components/auth/CodeInput";
 import { PasswordFields } from "../components/auth/PasswordFields";
+import { SecondStep } from "../components/auth/SecondStep";
 import { BackToSignIn, FOOTNOTE, SIGNED_OUT_LINE } from "../components/auth/recovery";
 import { RESEND_MS, ResendCountdown } from "../components/auth/ResendCountdown";
 import { Field } from "../components/Field";
@@ -26,6 +27,10 @@ function CodeForm({ to, until: first }: CodeRequest) {
   const navigate = useNavigate();
   const save = useRecoverByCode();
   const again = useRequestRecovery();
+  const recover = useRecoverPassword();
+  /** The code was right, and the account asks for a second step before the password is stored. */
+  const [held, setHeld] = useState(false);
+  const step = useSecondStep(held);
   const [until, setUntil] = useState(first);
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string>();
@@ -43,6 +48,7 @@ function CodeForm({ to, until: first }: CodeRequest) {
       {
         onSuccess: () => void navigate("/reset-password/done", { replace: true }),
         onError: (error) => {
+          if ((error as ApiError).code === "second_step_required") return setHeld(true);
           const fields = (error as ApiError).fieldErrors;
           if (fields?.code) setCodeError(fields.code.join(" "));
           if (fields?.password) form.setError("password", { message: fields.password.join(" ") });
@@ -60,6 +66,26 @@ function CodeForm({ to, until: first }: CodeRequest) {
     );
   const failure = again.error ?? (save.error && !codeError && !errors.password ? save.error : null);
 
+  // The code is used up: the password goes again on its own, over the recovery that stays open.
+  const store = () =>
+    recover.mutate(form.getValues("password"), {
+      onSuccess: () => void navigate("/reset-password/done", { replace: true }),
+    });
+
+  if (held) {
+    const problem = step.error ?? recover.error;
+    return (
+      <AuthCard title="Finish signing in" summary="Your account has a second step." footnote={FOOTNOTE}>
+        {step.data && !recover.isPending && !recover.isError && <SecondStep step={step.data} onDone={store} />}
+        {problem && (
+          <p role="alert" className="text-body text-danger">
+            {friendlyMessage(problem, "update your password")}
+          </p>
+        )}
+        <BackToSignIn />
+      </AuthCard>
+    );
+  }
   return (
     <AuthCard
       title="Reset your password"
@@ -104,7 +130,7 @@ function CodeForm({ to, until: first }: CodeRequest) {
             {friendlyMessage(failure, "update your password")}
           </p>
         )}
-        <div data-slot="auth-actions" className="flex flex-col gap-2">
+        <div data-slot="auth-actions" className="flex flex-col gap-2 [@media(pointer:coarse)]:gap-3">
           <Button type="submit" className="w-full" disabled={save.isPending}>
             Verify &amp; update password
           </Button>

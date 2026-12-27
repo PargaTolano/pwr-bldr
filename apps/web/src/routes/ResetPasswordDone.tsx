@@ -14,7 +14,7 @@ export function ResetPasswordDone() {
       title="Password updated"
       summary={`You're signed in. We signed you out of your other devices and emailed a confirmation to ${me.data.email}.`}
     >
-      <div data-slot="auth-actions" className="flex w-full flex-col gap-2">
+      <div data-slot="auth-actions" className="flex w-full flex-col gap-2 [@media(pointer:coarse)]:gap-3">
         <Button asChild className="w-full">
           <Link to="/programs">Continue to pwr-bldr</Link>
         </Button>

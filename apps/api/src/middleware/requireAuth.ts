@@ -8,7 +8,7 @@ import { coded, unauthorized } from "./errorHandler";
 declare global {
   namespace Express {
     interface Request {
-      auth?: { userId: string; accessToken: string; authUser: AuthUser };
+      auth?: { userId: string; accessToken: string; refreshToken: string; authUser: AuthUser };
     }
   }
 }
@@ -42,7 +42,8 @@ async function currentSession(tokens: Tokens): Promise<{ authUser: AuthUser; tok
   }
 }
 
-async function authenticate(req: Request, res: Response) {
+/** The session, complete or not. Behind it `req.auth` is set. */
+export async function authenticate(req: Request, res: Response) {
   const cookies = readSessionCookies(req);
   if (!cookies) throw unauthorized();
   const { authUser, tokens } = await currentSession(cookies);
@@ -52,7 +53,7 @@ async function authenticate(req: Request, res: Response) {
   if (!user || user.deletedAt) throw unauthorized();
   // Seven days since the last use.
   setSessionCookies(res, tokens);
-  req.auth = { userId: user.id, accessToken: tokens.access, authUser };
+  req.auth = { userId: user.id, accessToken: tokens.access, refreshToken: tokens.refresh, authUser };
   return { user, authUser, tokens };
 }
 

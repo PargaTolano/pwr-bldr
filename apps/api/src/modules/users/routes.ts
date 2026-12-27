@@ -2,7 +2,7 @@ import { type Request, type Response, Router } from "express";
 import { clearCookie, clearSessionCookies, COOKIES, readCookie, setCookie, setSessionCookies } from "../../lib/supabase/cookies";
 import type { Confirmation } from "../../lib/security/confirm";
 import { badRequest, coded, notFound } from "../../middleware/errorHandler";
-import { authenticateFully, requireAuth, requireSession, userId } from "../../middleware/requireAuth";
+import { authenticate, authenticateFully, requireAuth, requireSession, userId } from "../../middleware/requireAuth";
 import { profileUpload } from "../../middleware/upload";
 import {
   changeEmailInput,
@@ -17,9 +17,13 @@ import {
   recoveryCodeInput,
   recoveryInput,
   registerInput,
+  secondStepChallengeInput,
+  secondStepVerifyInput,
+  startTwoFactorInput,
   tokenInput,
   verifyEmailInput,
   verifyPhoneInput,
+  verifyTwoFactorInput,
 } from "./schema";
 import * as service from "./service";
 
@@ -47,12 +51,15 @@ authRouter.post("/auth/confirm", async (req, res) => {
 authRouter.post("/auth/login", async (req, res) => {
   const { tokens, body } = await service.login(loginInput.parse(req.body), req.ip ?? "");
   setSessionCookies(res, tokens);
+  // An earlier recovery in this browser must not stand in for this login's second step.
+  clearCookie(res, "pb_recovery");
   res.json(body);
 });
 
 authRouter.post("/auth/logout", requireSession, async (req, res) => {
   await service.logout(req.auth!.accessToken);
   clearSessionCookies(res);
+  clearCookie(res, "pb_recovery");
   res.status(204).end();
 });
 
@@ -98,6 +105,45 @@ authRouter.post("/auth/recovery/sms", async (req, res) => {
   signInRecovered(res, await service.recoverByCode(input, (session) => holdRecovery(res, session)));
 });
 
+/** A recovery in progress comes first; else the session of this browser. */
+async function stepper(req: Request, res: Response): Promise<service.Stepper> {
+  const recovering = await service.recoveryStepper(recoveryCookie(req));
+  if (recovering) return recovering;
+  return authenticate(req, res);
+}
+
+authRouter.get("/auth/second-step", async (req, res) => {
+  res.json(await service.describeSecondStep(await stepper(req, res)));
+});
+
+authRouter.post("/auth/second-step/challenge", async (req, res) => {
+  const { methodId } = secondStepChallengeInput.parse(req.body);
+  res.json(await service.challengeSecondStep(await stepper(req, res), methodId));
+});
+
+authRouter.post("/auth/second-step/verify", async (req, res) => {
+  const proof = secondStepVerifyInput.parse(req.body);
+  const session = await stepper(req, res);
+  const { tokens, user } = await service.verifySecondStep(session, proof);
+  if (session.recovery) holdRecovery(res, { ...tokens, end: session.recovery.end });
+  else setSessionCookies(res, tokens);
+  res.json({ user });
+});
+
+authRouter.post("/auth/second-step/removal", async (req, res) => {
+  await service.requestRemoval(await stepper(req, res));
+  res.status(202).json({});
+});
+
+authRouter.post("/auth/two-factor-removal/confirm", async (req, res) => {
+  res.json(await service.confirmRemoval(tokenInput.parse(req.body).token));
+});
+
+authRouter.post("/auth/two-factor-removal/cancel", async (req, res) => {
+  await service.cancelRemovalByToken(tokenInput.parse(req.body).token);
+  res.status(204).end();
+});
+
 function assertGoogle() {
   if (!service.authConfig().google) {
     throw coded(409, "not_configured", "Google sign-in is not available on this server.");
@@ -131,7 +177,10 @@ authRouter.get("/auth/google/callback", async (req, res) => {
     if (typeof code !== "string") throw new service.GoogleRefused("failed");
     if (trip.purpose !== "login") await authenticateFully(req, res);
     const done = await service.finishGoogle(trip, code, trip.purpose === "login" ? null : req.auth!);
-    if (done.tokens) setSessionCookies(res, done.tokens);
+    if (done.tokens) {
+      setSessionCookies(res, done.tokens);
+      clearCookie(res, "pb_recovery");
+    }
     if (done.confirmation) setCookie(res, "pb_confirm", done.confirmation);
     res.redirect(done.secondStep && !trip.popup ? "/second-step" : back(trip));
   } catch (failure) {
@@ -197,6 +246,50 @@ authRouter.delete("/account/google", requireAuth, async (req, res) => {
   const { currentPassword } = confirmInput.parse(req.body ?? {});
   await service.unlinkGoogle(req.auth!, proof(req, currentPassword));
   clearCookie(res, "pb_confirm");
+  res.status(204).end();
+});
+
+authRouter.post("/account/two-factor", requireAuth, async (req, res) => {
+  const { type, currentPassword } = startTwoFactorInput.parse(req.body);
+  const setup = await service.startTwoFactor(req.auth!, type, proof(req, currentPassword));
+  clearCookie(res, "pb_confirm");
+  res.json(setup);
+});
+
+authRouter.post("/account/two-factor/:id/verify", requireAuth, async (req, res) => {
+  const input = verifyTwoFactorInput.parse(req.body);
+  const { tokens, recoveryCodes } = await service.verifyTwoFactor(req.auth!, String(req.params.id), input);
+  setSessionCookies(res, tokens);
+  res.json({ recoveryCodes });
+});
+
+authRouter.delete("/account/two-factor/:id", requireAuth, async (req, res) => {
+  const { currentPassword } = confirmInput.parse(req.body ?? {});
+  const tokens = await service.removeTwoFactor(req.auth!, String(req.params.id), proof(req, currentPassword));
+  setSessionCookies(res, tokens);
+  clearCookie(res, "pb_confirm");
+  res.status(204).end();
+});
+
+authRouter.post("/account/recovery-codes", requireAuth, async (req, res) => {
+  const { currentPassword } = confirmInput.parse(req.body ?? {});
+  const { tokens, recoveryCodes } = await service.newRecoveryCodes(req.auth!, proof(req, currentPassword));
+  setSessionCookies(res, tokens);
+  clearCookie(res, "pb_confirm");
+  res.json({ recoveryCodes });
+});
+
+authRouter.delete("/account/two-factor-removal", requireAuth, async (req, res) => {
+  await service.cancelRemovals(userId(req));
+  res.status(204).end();
+});
+
+authRouter.delete("/account", requireAuth, async (req, res) => {
+  const { currentPassword } = confirmInput.parse(req.body ?? {});
+  await service.deleteAccount(req.auth!, proof(req, currentPassword));
+  clearSessionCookies(res);
+  clearCookie(res, "pb_confirm");
+  clearCookie(res, "pb_recovery");
   res.status(204).end();
 });
 

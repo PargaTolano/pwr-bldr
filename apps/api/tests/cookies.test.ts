@@ -37,6 +37,11 @@ describe("cookies", () => {
     for (const cookie of await set()) expect(cookie).toContain("Secure");
   });
 
+  it("are Secure when the public address is HTTPS", async () => {
+    vi.stubEnv("APP_URL", "https://app.example");
+    for (const cookie of await set()) expect(cookie).toContain("Secure");
+  });
+
   it("can be read back, but not edited, renamed or used after their end", async () => {
     const cookies = (await set()).map((c) => c.split(";")[0]!);
     const access = cookies[0]!;

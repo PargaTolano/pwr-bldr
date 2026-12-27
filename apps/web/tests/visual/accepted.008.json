@@ -32,8 +32,8 @@
     "reason": "The description is the text of FR-073, not the drawn one.",
     "status": "accepted",
     "section": "{security,security-mobile,loading-security,loading-security-mobile}",
-    "slot": "card-danger",
-    "prop": "text"
+    "slot": "card-danger › \"Permanently delete*",
+    "prop": "wording"
   },
   {
     "id": 5,
@@ -108,5 +108,23 @@
     "section": "{profile,profile-mobile}",
     "slot": "card-profile › \"Your public URL*",
     "prop": "wording"
+  },
+  {
+    "id": 13,
+    "where": "Security, text message row",
+    "reason": "The badge follows the row's title. The design draws \"Text message (SMS)\" about 2 px wider than the browser sets it, so its badge starts 2 px further left; the badges of the other rows match.",
+    "status": "accepted",
+    "section": "{security,security-mobile}",
+    "slot": "card-two-factor › \"Not set up\"",
+    "prop": "x"
+  },
+  {
+    "id": 14,
+    "where": "Loading frames",
+    "reason": "The drawn content column ends where the blocks end; the app's fills the window, as on every screen. It has no background or border, so nothing shows.",
+    "status": "accepted",
+    "section": "loading-{session,program-list,program,trainee-list}*",
+    "slot": "main",
+    "prop": "height"
   }
 ]

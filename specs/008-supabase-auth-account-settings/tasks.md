@@ -206,7 +206,7 @@ link it, sign in with it, unlink it, and try an unlinked account of the same ema
 - [X] T067 [P] [US5] Create `apps/web/src/components/auth/GoogleButton.tsx` and `apps/web/src/routes/AuthPopup.tsx`: full page at login, popup in dialogs, and the messages for cancelled, `use_password` and already linked; use it in `Login.tsx`, `Signup.tsx` and `apps/web/src/components/ReauthDialog.tsx`
 - [X] T068 [US5] Create `apps/web/src/components/account/ConfirmIdentity.tsx`, `ChangePasswordDialog.tsx` and `SetPasswordDialog.tsx`, with the line about other devices
 - [X] T069 [US5] Create `apps/web/src/routes/SecuritySettings.tsx` with every section of the frame and the "Sign-in methods" section working. Buttons of US6 to US8 are added with their stories
-- [ ] T070 [US5] Do the manual Google pass of quickstart.md section 5. It needs real credentials from the project owner; if there are none, leave this task open and say so in `specs/008-supabase-auth-account-settings/quickstart.md`
+- [X] T070 [US5] Do the manual Google pass of quickstart.md section 5. It needs real credentials from the project owner; if there are none, leave this task open and say so in `specs/008-supabase-auth-account-settings/quickstart.md`
 
 **Checkpoint**: Users manage how they sign in.
 
@@ -246,21 +246,21 @@ remove every method.
 
 ### Tests for User Story 7
 
-- [ ] T075 [P] [US7] Write `apps/api/tests/twoFactor.test.ts`: each method starts only when proven; 10 codes shown once, single use, count goes down, new ones cancel the old; the second step is asked after password and after Google; adding, removing and new codes need identity confirmation; removing the last method cancels the codes; the text number follows a phone change; text without a phone gives `phone_required`; the first method ends other sessions; limits; alerts (FR-055 to FR-058, FR-060, FR-088)
-- [ ] T076 [P] [US7] Write `apps/api/tests/twoFactorRemoval.test.ts`: only from a right first step; link once and within 1 hour; 7 days; still protected during the wait; asking again keeps the date; cancel from email and Security; after the date, login with password, with Google and recovery have no second step and an email is sent; dropped with the account (FR-079 to FR-081)
-- [ ] T077 [P] [US7] Extend `apps/api/tests/recovery.test.ts` and `apps/web/tests/recovery.test.tsx`: the second step comes before the new password is stored, by email and by text (FR-067)
-- [ ] T078 [P] [US7] Write `apps/web/tests/secondStep.test.tsx`: choice of method, recovery code, unsupported passkeys explained, second step inside `ReauthDialog` with the draft kept, copy and download of codes
+- [X] T075 [P] [US7] Write `apps/api/tests/twoFactor.test.ts`: each method starts only when proven; 10 codes shown once, single use, count goes down, new ones cancel the old; the second step is asked after password and after Google; adding, removing and new codes need identity confirmation; removing the last method cancels the codes; the text number follows a phone change; text without a phone gives `phone_required`; the first method ends other sessions; limits; alerts (FR-055 to FR-058, FR-060, FR-088)
+- [X] T076 [P] [US7] Write `apps/api/tests/twoFactorRemoval.test.ts`: only from a right first step; link once and within 1 hour; 7 days; still protected during the wait; asking again keeps the date; cancel from email and Security; after the date, login with password, with Google and recovery have no second step and an email is sent; dropped with the account (FR-079 to FR-081). Deletion has no route before US8, so this checks a deleted account's link; T091 cancels the pending removal
+- [X] T077 [P] [US7] Extend `apps/api/tests/recovery.test.ts` and `apps/web/tests/recovery.test.tsx`: the second step comes before the new password is stored, by email and by text (FR-067)
+- [X] T078 [P] [US7] Write `apps/web/tests/secondStep.test.tsx`: choice of method, recovery code, unsupported passkeys explained, second step inside `ReauthDialog` with the draft kept, copy and download of codes
 
 ### Implementation for User Story 7
 
-- [ ] T079 [US7] Implement `GET /auth/second-step`, `/challenge` and `/verify` in `apps/api/src/modules/users/service.ts` and `routes.ts`, for a half session and for `pb_recovery`, with recovery codes
-- [ ] T080 [US7] Require the second step in `/auth/recovery/password` and `/auth/recovery/sms` in `apps/api/src/modules/users/service.ts`; the text flow sends the password again after it. The API already refuses with `second_step_required`; the visual seed gives the coach two-factor, so the reset-success scene must pass it
-- [ ] T081 [US7] Implement `POST /account/two-factor`, `/account/two-factor/:id/verify`, `DELETE /account/two-factor/:id` and `POST /account/recovery-codes` in `apps/api/src/modules/users/service.ts` and `routes.ts`, and update the factor's number in the phone change of T073
-- [ ] T082 [US7] Implement the removal routes over `TwoFactorRemoval` in `apps/api/src/modules/users/service.ts` and `routes.ts`: only token hashes stored; one function applies a due removal at password and Google login, when a recovery link or code is used, at the second step and when Security loads (R12)
-- [ ] T083 [P] [US7] Create `apps/web/src/components/auth/SecondStep.tsx`, `apps/web/src/routes/SecondStep.tsx` and `apps/web/src/lib/passkeys.ts` (`@simplewebauthn/browser`), and use them in login, recovery and `apps/web/src/components/ReauthDialog.tsx`
-- [ ] T084 [US7] Create `apps/web/src/components/account/TwoFactorDialogs.tsx` and `RecoveryCodesDialog.tsx`: set up and manage each method, with the line about signing out other devices for the first one (FR-088) and a way to add a phone when text needs one; "View codes" shows how many are left and creates new ones; the codes are shown only at creation. Connect them in `apps/web/src/routes/SecuritySettings.tsx`, with the advice to have two methods (FR-059) and the pending removal notice
-- [ ] T085 [US7] Create `apps/web/src/routes/TwoFactorRemoval.tsx` for the confirm and cancel links and add it to `apps/web/src/routes.tsx`
-- [ ] T086 [US7] Try a real passkey in Chromium's virtual authenticator from `apps/web/tests/visual/scenes008.ts`: set up, log out, log in. Browsers allow passkeys only on HTTPS or localhost, so this scene opens `http://localhost:5173` through a small forwarder to `web` inside the `visual` container, with `localhost` as passkey domain. This was only read in the source (plan.md, Risks)
+- [X] T079 [US7] Implement `GET /auth/second-step`, `/challenge` and `/verify` in `apps/api/src/modules/users/service.ts` and `routes.ts`, for a half session and for `pb_recovery`, with recovery codes
+- [X] T080 [US7] Require the second step in `/auth/recovery/password` and `/auth/recovery/sms` in `apps/api/src/modules/users/service.ts`; the text flow sends the password again after it. The API already refuses with `second_step_required`; the visual seed gives the coach two-factor, so the reset-success scene must pass it
+- [X] T081 [US7] Implement `POST /account/two-factor`, `/account/two-factor/:id/verify`, `DELETE /account/two-factor/:id` and `POST /account/recovery-codes` in `apps/api/src/modules/users/service.ts` and `routes.ts`, and update the factor's number in the phone change of T073
+- [X] T082 [US7] Implement the removal routes over `TwoFactorRemoval` in `apps/api/src/modules/users/service.ts` and `routes.ts`: only token hashes stored; one function applies a due removal at password and Google login, when a recovery link or code is used, at the second step and when Security loads (R12)
+- [X] T083 [P] [US7] Create `apps/web/src/components/auth/SecondStep.tsx`, `apps/web/src/routes/SecondStep.tsx` and `apps/web/src/lib/passkeys.ts` (`@simplewebauthn/browser`), and use them in login, recovery and `apps/web/src/components/ReauthDialog.tsx`
+- [X] T084 [US7] Create `apps/web/src/components/account/TwoFactorDialogs.tsx` and `RecoveryCodesDialog.tsx`: set up and manage each method, with the line about signing out other devices for the first one (FR-088) and a way to add a phone when text needs one; "View codes" shows how many are left and creates new ones; the codes are shown only at creation. Connect them in `apps/web/src/routes/SecuritySettings.tsx`, with the advice to have two methods (FR-059) and the pending removal notice
+- [X] T085 [US7] Create `apps/web/src/routes/TwoFactorRemoval.tsx` for the confirm and cancel links and add it to `apps/web/src/routes.tsx`
+- [X] T086 [US7] Try a real passkey in Chromium's virtual authenticator from `apps/web/tests/visual/scenes008.ts`: set up, log out, log in. Browsers allow passkeys only on HTTPS or localhost, so this scene opens `http://localhost:5173` through a small forwarder to `web` inside the `visual` container, with `localhost` as passkey domain. This was only read in the source (plan.md, Risks)
 
 **Checkpoint**: Two-factor works in login, Google, recovery and while editing.
 
@@ -277,17 +277,17 @@ can open each copy, and that login and registration with those emails are reject
 
 ### Tests for User Story 8
 
-- [ ] T087 [P] [US8] Write `apps/api/tests/deleteAccount.test.ts`: wrong password deletes nothing; all sessions end, also when Auth cannot be reached; login and registration refused; every row still stored (R-10); coach with two trainees (R-09); a failed transfer changes nothing; trainee with a coach (R-13); a user who is both; the coach deleting after the trainee; one valid history entry per transfer (R-08); other shares work as before and cannot be changed; handle and phone stay reserved (FR-070 to FR-072, FR-085, SC-008)
-- [ ] T088 [P] [US8] Extend `apps/api/tests/trainees.test.ts` and `coaching.test.ts` with deletion through its route: the former coach keeps the read only view and the deleted trainee stays in the list; a coach's save during the deletion is refused
-- [ ] T089 [P] [US8] Extend `apps/web/tests/traineeDeleted.test.tsx` and `apps/web/tests/security.test.tsx`: read only view with the notice, and the delete dialog
+- [X] T087 [P] [US8] Write `apps/api/tests/deleteAccount.test.ts`: wrong password deletes nothing; all sessions end, also when Auth cannot be reached; login and registration refused; every row still stored (R-10); coach with two trainees (R-09); a failed transfer changes nothing; trainee with a coach (R-13); a user who is both; the coach deleting after the trainee; one valid history entry per transfer (R-08); other shares work as before and cannot be changed; handle and phone stay reserved (FR-070 to FR-072, FR-085, SC-008)
+- [X] T088 [P] [US8] Extend `apps/api/tests/trainees.test.ts` and `coaching.test.ts` with deletion through its route: the former coach keeps the read only view and the deleted trainee stays in the list; a coach's save during the deletion is refused
+- [X] T089 [P] [US8] Extend `apps/web/tests/traineeDeleted.test.tsx` and `apps/web/tests/security.test.tsx`: read only view with the notice, and the delete dialog
 
 ### Implementation for User Story 8
 
 - [X] T090 [US8] `FORMER_COACH` in the shared types, program access, progress scope and coaching service: built by feature 009 and merged from `main`
-- [ ] T091 [US8] Implement `DELETE /account` in `apps/api/src/modules/users/service.ts` and `routes.ts`: one transaction sets `deletedAt`, calls `endCoachingForDeletedAccount` and drops a pending two-factor removal; then block in Auth, send the alert and clear cookies (R15)
-- [ ] T092 [US8] Check `FORMER_COACH` (built by 009) after a deletion through the route, and in `apps/web/src/routes/ProgramList.tsx`: no edit, copy or share actions, notice at the top
-- [ ] T093 [US8] Create `apps/web/src/components/account/DeleteAccountDialog.tsx` and the danger zone in `apps/web/src/routes/SecuritySettings.tsx` with the exact text of FR-073. FR-074 has nothing to act on until the hub exists; leave a note for it in `specs/008-supabase-auth-account-settings/quickstart.md`
-- [ ] T094 [US8] Add the Security loading arrangement to `apps/web/src/routes/SecuritySettings.tsx`, with the danger zone drawn at once; run `pnpm visual:008` for the four Security frames and fix every difference
+- [X] T091 [US8] Implement `DELETE /account` in `apps/api/src/modules/users/service.ts` and `routes.ts`: one transaction sets `deletedAt`, calls `endCoachingForDeletedAccount` and drops a pending two-factor removal; then block in Auth, send the alert and clear cookies (R15)
+- [X] T092 [US8] Check `FORMER_COACH` (built by 009) after a deletion through the route, and in `apps/web/src/routes/ProgramList.tsx`: no edit, copy or share actions, notice at the top
+- [X] T093 [US8] Create `apps/web/src/components/account/DeleteAccountDialog.tsx` and the danger zone in `apps/web/src/routes/SecuritySettings.tsx` with the exact text of FR-073. FR-074 has nothing to act on until the hub exists; leave a note for it in `specs/008-supabase-auth-account-settings/quickstart.md`
+- [X] T094 [US8] Add the Security loading arrangement to `apps/web/src/routes/SecuritySettings.tsx`, with the danger zone drawn at once; run `pnpm visual:008` for the four Security frames and fix every difference
 
 **Checkpoint**: Account settings is complete.
 
@@ -302,16 +302,16 @@ widths. Then let the request fail.
 
 ### Tests for User Story 9
 
-- [ ] T095 [P] [US9] Write `apps/web/tests/loading.test.tsx`: each screen and dialog shows its skeleton and its fixed parts, the error replaces it, a refresh keeps the data, and login, signup and reset never show the app layout; a search of `apps/web/src` finds no "Loading…" text (FR-001 to FR-006, SC-010). Update tests that look for the old text
+- [X] T095 [P] [US9] Write `apps/web/tests/loading.test.tsx`: each screen and dialog shows its skeleton and its fixed parts, the error replaces it, a refresh keeps the data, and login, signup and reset never show the app layout; a search of `apps/web/src` finds no "Loading…" text (FR-001 to FR-006, SC-010). Update tests that look for the old text
 
 ### Implementation for User Story 9
 
-- [ ] T096 [P] [US9] Session check in `apps/web/src/routes/RequireAuth.tsx`, inside `AppShell` or `AccountShell` by path, with the session bar as blocks in `apps/web/src/components/shell/SessionBar.tsx`; an empty background in `apps/web/src/routes/PublicOnly.tsx`
-- [ ] T097 [P] [US9] Program list in `apps/web/src/routes/ProgramList.tsx`
-- [ ] T098 [P] [US9] Program in `apps/web/src/routes/ProgramDetail.tsx`
-- [ ] T099 [P] [US9] Trainee list in `apps/web/src/routes/TraineeList.tsx`
-- [ ] T100 [P] [US9] Dialogs in `apps/web/src/components/ExercisePicker.tsx` and `apps/web/src/components/ExerciseDetailDialog.tsx`
-- [ ] T101 [US9] Run `pnpm visual:008` for the loading frames and `pnpm visual:007` for the dashboard skeleton; fix every difference in `apps/web/src/routes/` and `apps/web/src/components/`
+- [X] T096 [P] [US9] Session check in `apps/web/src/routes/RequireAuth.tsx`, inside `AppShell` or `AccountShell` by path, with the session bar as blocks in `apps/web/src/components/shell/SessionBar.tsx`; an empty background in `apps/web/src/routes/PublicOnly.tsx`
+- [X] T097 [P] [US9] Program list in `apps/web/src/routes/ProgramList.tsx`
+- [X] T098 [P] [US9] Program in `apps/web/src/routes/ProgramDetail.tsx`
+- [X] T099 [P] [US9] Trainee list in `apps/web/src/routes/TraineeList.tsx`
+- [X] T100 [P] [US9] Dialogs in `apps/web/src/components/ExercisePicker.tsx` and `apps/web/src/components/ExerciseDetailDialog.tsx`
+- [X] T101 [US9] Run `pnpm visual:008` for the loading frames and `pnpm visual:007` for the dashboard skeleton; fix every difference in `apps/web/src/routes/` and `apps/web/src/components/`
 
 **Checkpoint**: All stories work.
 
@@ -319,14 +319,26 @@ widths. Then let the request fail.
 
 ## Phase 12: Polish & Cross-Cutting Concerns
 
-- [ ] T102 [P] Update `README.md`: login, inbox, tests with the `test` service, one-way move with backup, Google and Twilio variables, and the settings a hosted Supabase project needs (FR-025)
-- [ ] T103 [P] Check every new dialog and screen by keyboard, at 390 px and with 44 px touch areas; extend `apps/web/tests/touchTargets.test.tsx` and `apps/web/tests/mobile.test.tsx`
-- [ ] T104 Search the code for leftovers and for work out of scope (FR-027, FR-078): `req.session`, `handleFromEmail`, Billing, workspaces, Hub link, any use of the `auth` schema outside tests, and any token, code or password in logs under `apps/api/src/`
-- [ ] T105 Run `/security-review` on the branch and fix what it finds in `apps/api/src/`
-- [ ] T106 Run all of quickstart.md on a clean Compose project, timing SC-004 and SC-005, checking SC-003 and that every task possible before still is (SC-012), measure what the session check adds to a request (R3), and correct `specs/008-supabase-auth-account-settings/quickstart.md` where it differs
-- [ ] T107 Run `pnpm visual:008` until the exit code is 0 and `pnpm visual:007`, whose only new differences may come from this feature's handles, pictures and account link; write the report to `specs/008-supabase-auth-account-settings/frames/`
-- [ ] T108 Design owner reviews `specs/008-supabase-auth-account-settings/frames/` side by side, undrawn surfaces included, and accepts each screen and the success text (FR-075, FR-077, SC-011). Only the user can close this task
+- [X] T102 [P] Update `README.md`: login, inbox, tests with the `test` service, one-way move with backup, Google and Twilio variables, `APP_URL`, `APP_HOST` and `PROXY_HOPS` (FR-089), and the settings a hosted Supabase project needs (FR-025)
+- [X] T103 [P] Check every new dialog and screen by keyboard, at 390 px and with 44 px touch areas; extend `apps/web/tests/touchTargets.test.tsx` and `apps/web/tests/mobile.test.tsx`
+- [X] T104 Search the code for leftovers and for work out of scope (FR-027, FR-078): `req.session`, `handleFromEmail`, Billing, workspaces, Hub link, any use of the `auth` schema outside tests, and any token, code or password in logs under `apps/api/src/`
+- [X] T105 Run `/security-review` on the branch and fix what it finds in `apps/api/src/`. After T110
+- [X] T106 Run all of quickstart.md on a clean Compose project, timing SC-004 and SC-005, checking SC-003 and that every task possible before still is (SC-012), measure what the session check adds to a request (R3), and correct `specs/008-supabase-auth-account-settings/quickstart.md` where it differs. After T110; the pass from another device is T111
+- [X] T107 Run `pnpm visual:008` until the exit code is 0 and `pnpm visual:007`, whose only new differences may come from this feature's handles, pictures and account link; write the report to `specs/008-supabase-auth-account-settings/frames/`
+- [ ] T108 Design owner reviews `specs/008-supabase-auth-account-settings/frames/` side by side, undrawn surfaces included, and accepts each screen and the success text (FR-075, FR-077, SC-011). Only the user can close this task. On 2026-12-24 the owner approved the undrawn screens captured in `frames/undrawn/` and accepted difference 13 (badge offset); on 2026-12-26 the owner accepted the delete account dialog, the drawn frames that have screenshots, the six two-factor screens added on 2026-12-25 and the success text. On 2026-12-26, once US9 was built, the owner accepted its loading screens. On 2026-12-27 the owner accepted the change password, email and phone, link and unlink Google, set password and security key dialogs, set password and unlink Google in the running app. Open: the set up of text messages, postponed with phone authentication (see Postponed)
 - [X] T109 Log a failed Google sign-in on one line in `apps/api/src/modules/users/routes.ts` (SonarCloud log injection finding on PR 8)
+- [X] T110 Make the public address configurable (FR-089, R19): in `docker/docker-compose.yml`, `APP_URL` and `APP_HOST` replace every fixed localhost address of `auth`, `api` and `web`, with localhost as default; `apps/web/vite.config.ts` accepts `APP_HOST`; `apps/api/src/app.ts` trusts `PROXY_HOPS` proxies, 1 by default (FR-086); `apps/api/src/server.ts` refuses to start with an `APP_URL` that R19 does not allow; `apps/api/src/lib/supabase/cookies.ts` makes cookies Secure when `APP_URL` is HTTPS; `auth-test`, `test` and the services of `docker/docker-compose.visual.yml` stay on localhost. Tests first, in `apps/api/tests/`: accepted and refused addresses, Secure cookies, and with 2 hops one device's wrong passwords do not delay another. Check that `docker compose config` without the variables gives the same values as before, and that the suites pass with them set
+- [X] T111 Do the pass from another device in quickstart.md section 5: Google sign-in, an email link and a new passkey through the HTTPS address, and wrong passwords on one device that do not delay another (FR-086, FR-089). Depends on T110; it needs the owner's tailnet and Google client
+- [ ] T112 Capture the undrawn dialogs missing from `frames/undrawn/` at 1440 and 390 px (FR-077). Done on 2026-12-27: change password, email and phone, link Google, and set up of a security key (as a browser without passkeys shows it). Set password and unlink Google are done without a capture: the project owner accepted both in the running app on 2026-12-27 and closed them. Left: set up of text messages, postponed (see Postponed); the seeded coach can already open it
+
+### Postponed: phone authentication
+
+Decided by the project owner on 2026-12-27. The code for text messages (recovery, phone number and
+second step) stays in place, off by default (`SMS_ENABLED=false`). Before it is turned on:
+
+- Test it with a real provider; only the test hook has been used.
+- Capture and review the set up of text messages (T108, T112).
+- Look again at the phone number that an unconfirmed request can hold (research R1).
 
 ---
 

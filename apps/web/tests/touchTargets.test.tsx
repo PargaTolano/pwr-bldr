@@ -63,6 +63,13 @@ describe("touch targets", () => {
     expect(getByRole(role)).toHaveClass(`[@media(pointer:coarse)]:${inset}`);
   });
 
+  // jsdom cannot measure: `visual:008` measures every screen and dialog of 008 in a browser.
+  it("grows a bordered button by its border too, and the password toggle", () => {
+    const { getByRole } = render(<Button variant="secondary">Go</Button>);
+    expect(getByRole("button")).toHaveClass("[@media(pointer:coarse)]:after:-inset-y-[7px]");
+    expect(getByRole("button")).not.toHaveClass("[@media(pointer:coarse)]:after:-inset-y-1.5");
+  });
+
   it("gives the account tabs and the profile row 44 px on touch screens", () => {
     const user = { id: "u", email: "a@example.com", handle: "a", displayName: null, pictureUrl: null };
     const { getByRole } = render(
@@ -71,7 +78,7 @@ describe("touch targets", () => {
         <SessionBar user={user} onLogOut={() => {}} />
       </MemoryRouter>,
     );
-    expect(getByRole("link", { name: "Profile" })).toHaveClass("[@media(pointer:coarse)]:after:-inset-y-2");
+    expect(getByRole("link", { name: "Profile" })).toHaveClass("[@media(pointer:coarse)]:after:-inset-y-[9px]");
     expect(getByRole("link", { name: "Account settings, @a" })).toHaveClass("[@media(pointer:coarse)]:after:-inset-y-0.5");
   });
 });

@@ -52,7 +52,7 @@ export function AccountTabs() {
           to={to}
           className={({ isActive }) =>
             cn(
-              "relative flex flex-1 items-center justify-center rounded-sm text-label outline-none focus-visible:ring-2 focus-visible:ring-focus [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:-inset-y-2 [@media(pointer:coarse)]:after:content-['']",
+              "relative flex flex-1 items-center justify-center rounded-sm text-label outline-none focus-visible:ring-2 focus-visible:ring-focus [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:-inset-y-[9px] [@media(pointer:coarse)]:after:content-['']",
               isActive ? "bg-surface-raised text-text" : "text-text-muted",
             )
           }
@@ -68,7 +68,7 @@ export function AccountTabs() {
  * The frame of account settings: the account rail, and below 768 px the tabs. The content column is
  * 760 px, 40 px from the rail (design "Main": 32/40/64, gap 24; mobile 24/16/48, gap 20).
  */
-export function AccountShell({ user, children }: { user: SessionUser; children: ReactNode }) {
+export function AccountShell({ user, children }: { user?: SessionUser; children: ReactNode }) {
   return (
     <ShellFrame
       user={user}

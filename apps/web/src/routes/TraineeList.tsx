@@ -4,6 +4,7 @@ import { Navigate } from "react-router";
 import { useTrainees } from "../api/coaching";
 import { type TraineeFilter, TraineeFilters } from "../components/trainees/TraineeFilters";
 import { TraineeTable } from "../components/trainees/TraineeTable";
+import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
 import { friendlyMessage } from "../lib/errorMessages";
 
 function apply(trainees: TraineeSummary[], filter: TraineeFilter, term: string) {
@@ -38,8 +39,18 @@ export function TraineeList() {
             {data.counts.all} trainees · {data.counts.thisWeek} trained this week
           </p>
         )}
+        {query.isPending && <Skeleton className="h-5 w-50.75" />}
       </div>
-      {query.isPending && <p className="text-body text-text-muted">Loading…</p>}
+      {query.isPending && (
+        <SkeletonRegion className="flex flex-col gap-4 md:gap-6">
+          <div data-slot="toolbar" className="flex flex-col gap-3 md:h-10 md:flex-row md:items-center">
+            <Skeleton className="h-9.5 md:w-62.5" />
+            <span className="hidden flex-1 md:block" />
+            <Skeleton className="h-10 md:w-70" />
+          </div>
+          <Skeleton className="h-64" />
+        </SkeletonRegion>
+      )}
       {query.isError && (
         <p role="alert" className="text-body text-danger">
           {friendlyMessage(query.error, "load your trainees")}

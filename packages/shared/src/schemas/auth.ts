@@ -129,6 +129,31 @@ export interface SecondStep {
   phone: string | null;
 }
 
+/** What a passkey's browser dialog answered, passed on to Auth unread. */
+export const passkeyCredential = z.record(z.string(), z.unknown());
+
+export const secondStepChallengeInput = z.object({ methodId: z.uuid() });
+
+/** A method's code or passkey answer, or one of the recovery codes. */
+export const secondStepVerifyInput = z.union([
+  z.object({ recoveryCode: z.string().trim().toLowerCase().min(1, "Enter a recovery code.").max(64) }),
+  z.object({
+    methodId: z.uuid(),
+    challengeId: z.uuid(),
+    code: sixDigitCode.optional(),
+    credential: passkeyCredential.optional(),
+  }),
+]);
+export type SecondStepProof = z.output<typeof secondStepVerifyInput>;
+
+export interface SecondStepChallenge {
+  challengeId: string;
+  /** With a text message: when another may be asked for. */
+  resendAt?: string;
+  /** With a passkey: the options for the browser's dialog. */
+  webauthn?: Record<string, unknown>;
+}
+
 export interface AuthConfig {
   google: boolean;
   sms: boolean;

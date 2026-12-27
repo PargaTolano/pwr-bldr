@@ -62,7 +62,7 @@ export function PasswordFields({ value, input, error, label = "New password", co
                 aria-pressed={shown}
                 aria-label={shown ? "Hide password" : "Show password"}
                 onClick={() => setShown(!shown)}
-                className="h-full rounded-md px-3 text-label text-primary outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className="relative h-full rounded-md px-3 text-label text-primary outline-none focus-visible:ring-2 focus-visible:ring-focus [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:-inset-y-0.5 [@media(pointer:coarse)]:after:content-['']"
               >
                 {shown ? "Hide" : "Show"}
               </button>

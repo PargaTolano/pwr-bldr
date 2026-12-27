@@ -151,7 +151,8 @@ describe("account settings navigation", () => {
   it("opens from the profile row of the session bar, on Profile", async () => {
     mockApi(account);
     const { user, router } = renderAt("/programs");
-    await user.click(within(await rail()).getByRole("link", { name: "Account settings, @coach" }));
+    // The rail is there while the session is checked; the profile row follows with the user.
+    await user.click(await within(await rail()).findByRole("link", { name: "Account settings, @coach" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/account/profile"));
     expect(within(await accountRail()).getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
     expect(within(await accountRail()).getByRole("button", { name: "Log out" })).toBeInTheDocument();

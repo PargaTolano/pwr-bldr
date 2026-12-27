@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { useRecoverPassword, useRecovery } from "../api/auth";
 import { ApiError } from "../api/client";
 import { AuthCard } from "../components/auth/AuthCard";
+import { SecondStep } from "../components/auth/SecondStep";
 import { PasswordFields } from "../components/auth/PasswordFields";
 import { BackToSignIn, FOOTNOTE, NEUTRAL, SIGNED_OUT_LINE } from "../components/auth/recovery";
 import { ResendCountdown } from "../components/auth/ResendCountdown";
@@ -22,11 +23,22 @@ export function ResetPassword() {
   // Kept here so the token can leave the address bar and the history at once.
   const [token] = useState(() => params.get("token"));
   const recovery = useRecovery(token);
+  // Kept here: reading the recovery again would use the link a second time.
+  const [passed, setPassed] = useState(false);
 
   useEffect(() => {
     if (params.has("token")) setParams({}, { replace: true });
   }, [params, setParams]);
 
+  if (recovery.data?.secondStep && !passed) {
+    // Before the new password (FR-067).
+    return (
+      <AuthCard title="Finish signing in" summary="Your account has a second step." footnote={FOOTNOTE}>
+        <SecondStep step={recovery.data.secondStep} onDone={() => setPassed(true)} />
+        <BackToSignIn />
+      </AuthCard>
+    );
+  }
   if (recovery.data) return <NewPassword {...recovery.data} />;
   if (recovery.error instanceof ApiError && recovery.error.code === "link_expired") return <Expired />;
   return (
@@ -90,7 +102,7 @@ function NewPassword({ email, expiresAt }: { email: string; expiresAt: string })
             {friendlyMessage(save.error, "update your password")}
           </p>
         )}
-        <div data-slot="auth-actions" className="flex flex-col gap-2">
+        <div data-slot="auth-actions" className="flex flex-col gap-2 [@media(pointer:coarse)]:gap-3">
           <Button type="submit" className="w-full" disabled={save.isPending}>
             Update password
           </Button>
@@ -113,7 +125,7 @@ function Expired() {
       <Field label="Email or phone number" error={request.error}>
         {(props) => <Input {...props} autoComplete="username" value={to} onChange={(e) => setTo(e.target.value)} />}
       </Field>
-      <div data-slot="auth-actions" className="flex flex-col gap-2">
+      <div data-slot="auth-actions" className="flex flex-col gap-2 [@media(pointer:coarse)]:gap-3">
         <Button className="w-full" disabled={request.isPending} onClick={() => request.send(to, "email")}>
           <Icon.Mail />
           Email me a new link

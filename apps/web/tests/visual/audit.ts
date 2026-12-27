@@ -183,3 +183,53 @@ export async function auditKeyboard(page: Page): Promise<string[]> {
   for (const name of await page.evaluate(unreached)) out.push(`${name} is not reachable with Tab`);
   return out;
 }
+
+/**
+ * Controls that are not 44 px high and wide to a finger (008 FR-007): the points 21 px above,
+ * below, left and right of the centre must still hit the control or its label. Links inside a
+ * sentence are left out. Runs in the browser and is self-contained.
+ */
+function smallTargets(): string[] {
+  const dialogs = document.querySelectorAll('[data-slot="dialog-content"], [role="alertdialog"]');
+  const layer: ParentNode = dialogs[dialogs.length - 1] ?? document;
+  const out: string[] = [];
+  if (!matchMedia("(pointer: coarse)").matches) return ["touch could not be emulated"];
+  for (const el of Array.from(layer.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea'))) {
+    const cs = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    if (box.width <= 1 || box.height <= 1 || cs.visibility === "hidden" || el.closest("[data-sonner-toaster]")) continue;
+    if (el.getAttribute("aria-hidden") === "true" || (el as HTMLInputElement).type === "file") continue;
+    // A disabled control takes no tap, and is as large as when it can.
+    if ((el as HTMLButtonElement).disabled) continue;
+    const sentence = el.tagName === "A" && Array.from(el.parentElement!.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim());
+    if (sentence) continue;
+    el.scrollIntoView({ block: "center", inline: "center" });
+    const r = el.getBoundingClientRect();
+    const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+    const own = [el, ...Array.from((el as HTMLInputElement).labels ?? [])];
+    // A field's wrapper passes a tap on to the field.
+    const wrapper = el.matches("input, select, textarea") ? el.parentElement : null;
+    const hits = (px: number, py: number) => {
+      const at = document.elementFromPoint(px, py);
+      return !!at && (own.some((o) => o.contains(at)) || at === wrapper);
+    };
+    const short = !(hits(x, y - 21) && hits(x, y + 21));
+    const narrow = !(hits(x - 21, y) && hits(x + 21, y));
+    if (!short && !narrow) continue;
+    const name = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("placeholder") || el.getAttribute("name") || "").trim();
+    out.push(`${el.tagName.toLowerCase()} "${name.slice(0, 40)}" is ${Math.round(r.width)}×${Math.round(r.height)}, under 44 px ${short ? "high" : "wide"}`);
+  }
+  return out;
+}
+
+export async function auditTouch(page: Page): Promise<string[]> {
+  const cdp = await page.context().newCDPSession(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+  await page.waitForTimeout(300);
+  await nameHelper(page);
+  const out = await page.evaluate(smallTargets);
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await cdp.detach();
+  return out;
+}

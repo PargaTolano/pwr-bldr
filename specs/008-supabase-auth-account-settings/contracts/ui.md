@@ -79,6 +79,9 @@ Design Reference. Loading frames hold the response back.
 
 ### Accepted differences
 
+Summary only. The complete list, with the ids used in tasks.md, is
+`apps/web/tests/visual/accepted.008.json`.
+
 | Where | Difference | Reason | Status |
 |---|---|---|---|
 | Every account frame | No Billing link or tab | Spec | Accepted |
@@ -86,6 +89,7 @@ Design Reference. Loading frames hold the response back.
 | Both reset frames | Text line in place of the checkbox | FR-066 | Accepted |
 | Danger zone | New description | FR-073 | Accepted |
 | Success | No number of devices | Supabase does not report it | Accepted |
+| Loading frames | The content column fills the window, not only as far as the blocks | As on every screen; nothing shows | Accepted |
 | Reset by email | 16 bullets beside "Strong", not 14 | "Strong" starts at 16 characters | Accepted |
 | Account frames, desktop | The rail is one window high, the session bar at its foot | The rail stays in view (constitution, Layout) | Accepted |
 | Profile, handle hint | The server's own address, not `pwr-bldr.app` | The shown address must be true | Accepted |

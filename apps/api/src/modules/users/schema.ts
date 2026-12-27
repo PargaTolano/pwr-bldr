@@ -4,3 +4,5 @@ export type { Profile, ProfileInput, AuthConfig, LoginInput, Recovery, RegisterI
 export { changeEmailInput, changePhoneInput, verifyEmailInput, verifyPhoneInput } from "@pwr-bldr/shared";
 export { changePasswordInput, confirmInput, googleQuery } from "@pwr-bldr/shared";
 export type { ChangePasswordData, ConfirmAction, GoogleQuery, Security, TwoFactorMethod } from "@pwr-bldr/shared";
+export { secondStepChallengeInput, secondStepVerifyInput, startTwoFactorInput, verifyTwoFactorInput } from "@pwr-bldr/shared";
+export type { SecondStepChallenge, SecondStepProof, TwoFactorProof, TwoFactorSetup, TwoFactorType } from "@pwr-bldr/shared";

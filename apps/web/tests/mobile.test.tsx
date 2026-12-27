@@ -25,4 +25,12 @@ describe("narrow screens (FR-030, FR-031)", () => {
     const region = await screen.findByRole("region", { name: "Sets for Barbell Squat" });
     expect(region).toHaveClass("overflow-x-auto");
   });
+
+  it("swaps the account rail for tabs below md", async () => {
+    mockApi(session);
+    renderAt("/account/security");
+    const tabs = await screen.findByRole("navigation", { name: "Account sections" });
+    expect(tabs).toHaveClass("md:hidden");
+    expect(screen.getByRole("navigation", { name: "Account" }).parentElement).toHaveClass("max-md:hidden");
+  });
 });

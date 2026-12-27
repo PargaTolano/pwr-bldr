@@ -55,7 +55,9 @@ function readAll(probes: Probe[]): Record<string, Measured | null> {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT);
     let cur: Element | null = el;
     while (cur) {
-      if (shown(cur)) {
+      // Text for screen readers only (a 1 px box) is not drawn.
+      const box = cur.getBoundingClientRect();
+      if (shown(cur) && (box.width > 1 || box.height > 1)) {
         const direct = Array.from(cur.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
         if (direct || isField(cur)) {
           const cs = getComputedStyle(cur);
@@ -98,7 +100,8 @@ function readAll(probes: Probe[]): Record<string, Measured | null> {
       el = !scope
         ? null
         : p.nth !== undefined
-          ? (scope.querySelectorAll(sel)[p.nth] ?? null)
+          ? // Only what shows counts: below 768 px the hidden rail holds blocks too.
+            (Array.from(scope.querySelectorAll(sel)).filter(shown)[p.nth] ?? null)
           : scope instanceof Element && scope.matches(sel)
             ? scope
             : scope.querySelector(sel);

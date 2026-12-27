@@ -14,8 +14,8 @@ import { authRouter } from "./modules/users/routes";
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
-  // One proxy in front (Vite in development): the caller's address is the one it forwards.
-  app.set("trust proxy", 1);
+  // The proxies in front (only Vite by default): the caller's address is the one they forward.
+  app.set("trust proxy", Number(process.env.PROXY_HOPS ?? 1));
   app.use(logger);
   app.use(express.json({ limit: "5mb" }));
   app.use(requireJson);

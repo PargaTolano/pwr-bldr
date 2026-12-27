@@ -324,7 +324,8 @@ export function surfaces(ctx: Ctx): Surface[] {
     { name: "list-empty", who: "newcomer", act: (p) => open(p, "/programs", "No programs yet. Create your first one.") },
     coach("list-loading", async (p) => {
       await p.route(list, () => {}); // never answered
-      await open(p, "/programs", "Loading…");
+      await p.goto("/programs");
+      await p.locator('[data-slot="skeleton"]').first().waitFor();
     }),
     coach("list-error", async (p) => {
       await answer(p, list, "GET", 500);
@@ -333,7 +334,8 @@ export function surfaces(ctx: Ctx): Surface[] {
     }),
     coach("program-loading", async (p) => {
       await p.route(oneProgram, () => {});
-      await open(p, program, "Loading…");
+      await p.goto(program);
+      await p.locator('[data-slot="skeleton"]').first().waitFor();
     }),
     coach("program-error", async (p) => {
       await answer(p, oneProgram, "GET", 404);

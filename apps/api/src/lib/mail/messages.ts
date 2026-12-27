@@ -1,6 +1,8 @@
 // Every email has one plain layout. Alerts say what changed, when, and what to do if it was not the
 // reader, and never carry passwords, codes or a full phone number (FR-083).
 
+import { appUrl } from "../appUrl";
+
 export interface Message {
   subject: string;
   text: string;
@@ -9,8 +11,6 @@ export interface Message {
 
 const escape = (value: string) =>
   value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-const appUrl = () => process.env.APP_URL ?? "http://localhost:5173";
 
 function layout(subject: string, lines: string[], link?: { url: string; label: string }): Message {
   const text = [...lines, ...(link ? [`${link.label}: ${link.url}`] : []), "pwr-bldr"].join("\n\n");
@@ -43,6 +43,29 @@ export function emailCode(code: string): Message {
     `Enter this code to use this address for your account: ${code}`,
     "It works once and expires after 1 hour. If you did not ask for it, ignore this email.",
   ]);
+}
+
+export function removalConfirmEmail(token: string): Message {
+  return layout(
+    "Confirm removing two-factor",
+    [
+      "Someone who passed the first step of signing in asked to remove two-factor authentication.",
+      "Confirm to start a 7-day wait. The link works once and expires after 1 hour.",
+      `If it was not you, ignore this email and reset your password at ${appUrl()}/forgot-password.`,
+    ],
+    { url: `${appUrl()}/two-factor-removal?token=${encodeURIComponent(token)}`, label: "Confirm removal" },
+  );
+}
+
+export function removalStartedEmail(removeAt: Date, cancelToken: string): Message {
+  return layout(
+    "Two-factor will be removed",
+    [
+      `Two-factor authentication will be removed from your account on ${when(removeAt)}.`,
+      "If you did not ask for this, cancel it now and reset your password.",
+    ],
+    { url: `${appUrl()}/two-factor-removal/cancel?token=${encodeURIComponent(cancelToken)}`, label: "Cancel the removal" },
+  );
 }
 
 const when = (date: Date) => `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;

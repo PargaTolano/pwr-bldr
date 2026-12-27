@@ -1,40 +1,38 @@
 # Visual check report
 
-Generated 2026-12-24T14:54:04.465Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
+Generated 2026-12-27T05:58:05.177Z against http://pwr-web:5173. Geometry within 1 px; colour and type exact.
 Targets: `apps/web/tests/visual/targets.008.json`. Accepted differences: `apps/web/tests/visual/accepted.008.json`.
 
 | Section | Differences | Accepted | Proposed | Status |
 |---|---|---|---|---|
-| Seed | 1 | 0 | 0 | ✗ |
 | profile | 0 | 3 | 0 | ✓ |
 | profile-mobile | 0 | 3 | 0 | ✓ |
-| security | 1 | 0 | 0 | ✗ |
-| security-mobile | 1 | 0 | 0 | ✗ |
+| security | 0 | 4 | 0 | ✓ |
+| security-mobile | 0 | 4 | 0 | ✓ |
 | reset-email | 0 | 6 | 0 | ✓ |
 | reset-email-mobile | 0 | 4 | 0 | ✓ |
 | reset-sms | 0 | 4 | 0 | ✓ |
 | reset-sms-mobile | 0 | 2 | 0 | ✓ |
 | reset-expired | 0 | 0 | 0 | ✓ |
-| loading-session | 1 | 0 | 0 | ✗ |
-| loading-session-mobile | 1 | 0 | 0 | ✗ |
-| loading-program-list | 1 | 0 | 0 | ✗ |
-| loading-program-list-mobile | 1 | 0 | 0 | ✗ |
-| loading-program | 1 | 0 | 0 | ✗ |
-| loading-program-mobile | 1 | 0 | 0 | ✗ |
-| loading-trainee-list | 1 | 0 | 0 | ✗ |
-| loading-trainee-list-mobile | 1 | 0 | 0 | ✗ |
+| loading-session | 0 | 2 | 0 | ✓ |
+| loading-session-mobile | 0 | 1 | 0 | ✓ |
+| loading-program-list | 0 | 1 | 0 | ✓ |
+| loading-program-list-mobile | 0 | 1 | 0 | ✓ |
+| loading-program | 0 | 1 | 0 | ✓ |
+| loading-program-mobile | 0 | 1 | 0 | ✓ |
+| loading-trainee-list | 0 | 2 | 0 | ✓ |
+| loading-trainee-list-mobile | 0 | 1 | 0 | ✓ |
 | loading-profile | 0 | 2 | 0 | ✓ |
 | loading-profile-mobile | 0 | 0 | 0 | ✓ |
-| loading-security | 1 | 0 | 0 | ✗ |
-| loading-security-mobile | 1 | 0 | 0 | ✗ |
-| loading-dialog-choose | 1 | 0 | 0 | ✗ |
-| loading-dialog-details | 1 | 0 | 0 | ✗ |
+| loading-security | 0 | 2 | 0 | ✓ |
+| loading-security-mobile | 0 | 0 | 0 | ✓ |
+| loading-dialog-choose | 0 | 0 | 0 | ✓ |
+| loading-dialog-details | 0 | 0 | 0 | ✓ |
 | reset-success | 0 | 1 | 0 | ✓ |
-| undrawn/check-email.390 | 1 | 0 | 0 | ✗ |
-
-## Seed
-
-**Could not reach the drawn state:** POST /account/phone → 404: {"message":"Not found."}
+| passkey | 0 | 0 | 0 | ✓ |
+| Widths 390 to 1920 | 0 | 0 | 0 | ✓ |
+| Keyboard | 0 | 0 | 0 | ✓ |
+| Touch targets | 0 | 0 | 0 | ✓ |
 
 ## profile
 
@@ -58,11 +56,25 @@ Screenshot: `profile-mobile.app.png`
 
 ## security
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `security.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| sidenav | height | 1293 | 900 | #10 |
+| session-bar | y | 1168 | 775 | #11 |
+| card-two-factor › "Not set up" | x | 233–292 | 231–290.40999999999997 | #13 |
+| card-danger › "Permanently delete your profile, programs, logs and reviews. Trainees lose access to programs you shared." | wording | Permanently delete your profile, programs, logs and reviews. Trainees lose access to programs you shared. | Close your account and hide your profile and reviews. Trainees keep their programs, and your public programs stay on the Hub. | #4 |
 
 ## security-mobile
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `security-mobile.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| account-tabs › "Profile" | x | 41.83–82.83 | 71.5–111.5 | #1 |
+| account-tabs › "Security" | x | 153–205 | 241–292 | #1 |
+| card-two-factor › "Not set up" | x | 221–280 | 219–278.40999999999997 | #13 |
+| card-danger › "Permanently delete your profile, programs, logs and reviews. Trainees lose access to programs you shared." | wording | Permanently delete your profile, programs, logs and reviews. Trainees lose access to programs you shared. | Close your account and hide your profile and reviews. Trainees keep their programs, and your public programs stay on the Hub. | #4 |
 
 ## reset-email
 
@@ -116,35 +128,69 @@ No differences.
 
 ## loading-session
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-session.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| sidenav | icon-color | #f4f5f7 | #e0505e | #2 |
+| main | height | 736 | 900 | #14 |
 
 ## loading-session-mobile
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-session-mobile.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| main | height | 696 | 788 | #14 |
 
 ## loading-program-list
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-program-list.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| main | height | 500 | 900 | #14 |
 
 ## loading-program-list-mobile
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-program-list-mobile.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| main | height | 494 | 788 | #14 |
 
 ## loading-program
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-program.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| main | height | 724 | 900 | #14 |
 
 ## loading-program-mobile
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-program-mobile.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| main | height | 752 | 788 | #14 |
 
 ## loading-trainee-list
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-trainee-list.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| sidenav | icon-color | #f4f5f7 | #b4bbc4 | #2 |
+| main | height | 500 | 900 | #14 |
 
 ## loading-trainee-list-mobile
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-trainee-list-mobile.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| main | height | 494 | 788 | #14 |
 
 ## loading-profile
 
@@ -163,19 +209,30 @@ No differences.
 
 ## loading-security
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-security.app.png`
+
+| Slot | Property | Design | App | Accepted |
+|---|---|---|---|---|
+| sidenav | height | 1293 | 900 | #10 |
+| session-bar | y | 1168 | 775 | #11 |
 
 ## loading-security-mobile
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+Screenshot: `loading-security-mobile.app.png`
+
+No differences.
 
 ## loading-dialog-choose
 
-**Could not reach the drawn state:** locator.click: Timeout 8000ms exceeded.
+Screenshot: `loading-dialog-choose.app.png`
+
+No differences.
 
 ## loading-dialog-details
 
-**Could not reach the drawn state:** locator.click: Timeout 8000ms exceeded.
+Screenshot: `loading-dialog-details.app.png`
+
+No differences.
 
 ## reset-success
 
@@ -185,6 +242,18 @@ Screenshot: `reset-success.app.png`
 |---|---|---|---|---|
 | auth-card › "You're signed in. We signed you out of 3 other devices and emailed a confirmation to coach@example.com." | wording | You're signed in. We signed you out of 3 other devices and emailed a confirmation to coach@example.com. | You're signed in. We signed you out of your other devices and emailed a confirmation to coach@example.com. | #5 |
 
-## undrawn/check-email.390
+## passkey
 
-**Could not reach the drawn state:** locator.waitFor: Timeout 8000ms exceeded.
+No differences.
+
+## Widths 390 to 1920
+
+No differences.
+
+## Keyboard
+
+No differences.
+
+## Touch targets
+
+No differences.

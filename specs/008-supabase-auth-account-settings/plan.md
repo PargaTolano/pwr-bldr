@@ -68,7 +68,7 @@ No open unknowns: all resolved in [research.md](research.md).
 | File storage | Pass. `/uploads` only |
 | Module structure | Pass. Everything is in `users`, with its three files; helpers go in `lib` |
 | Validation | Pass. Zod schemas in `packages/shared`, used by API and forms |
-| Error codes | One addition, 429. See Complexity Tracking |
+| Error codes | Pass. 429 is in the constitution's list since v3.2.0 |
 | Zero Shadow Code | Pass. No Billing, workspaces, Hub link or public profile page |
 
 Post-design re-check: no unjustified violation. The two conflicts between the spec and Supabase were
@@ -80,7 +80,6 @@ decided by the user and recorded in the spec before planning continued.
 |---|---|---|
 | Two-factor removal is applied at the next login or visit to Security, not by a worker job (R12) | The worker app does not exist, and two-factor only acts at those moments | A worker for one timer adds a service with no change in protection. The removal email can arrive after day 7 |
 | The API runs Google's redirect itself and hands the token to Supabase (R7) | Supabase joins accounts with the same email automatically, which FR-049 forbids | Its own redirect needs an option that blocks setting a password later (FR-046) |
-| Status 429, not in the constitution's list | FR-069 needs "wait and try again" to be told apart from wrong input | 400 or 403 would show the wrong message |
 | `googleSub`, `hasPassword`, `email` and `phone` are kept in our `User` as well | R-14, FR-048, FR-049 and recovery by phone are decided before calling Auth, which cannot search by phone | Reading `auth` tables would tie the app to one Supabase version and rule out a hosted project |
 
 ## Project Structure
@@ -157,9 +156,14 @@ Steps 2 to 4 must reach `main` together: between them nobody could log in or reg
 
 - **The move is one way.** Going back to the previous version needs the database backup in
   [quickstart.md](quickstart.md). Old hashes stay until every user is moved.
-- **Not tested yet**: a full Google sign-in, the passkey ceremony in a browser, sending real texts, and
-  Auth's send SMS hook that the tests rely on, and a hosted Supabase project. The first four were read in the source; each is tried at the
-  start of its step.
+- **Not tested yet**: sending real texts and a hosted Supabase project. With Google, linking and logging
+  in were tried with real credentials on 2026-12-24; the rest of that pass is T070. Passkeys were tried
+  only in Chromium's virtual authenticator (T086).
+- **Public address** (FR-089, [research R19](research.md#r19-public-address)): it is one configured
+  address, localhost by default. Changing it makes existing passkeys stop working, and a proxy in front
+  must be counted in `PROXY_HOPS` or the password delay is shared between devices.
+- **Phone numbers can be held**: an unconfirmed request can keep the number's real owner from adding
+  it (research R1). Check again when Supabase Auth is upgraded, and before texts are enabled publicly.
 - **One more dependency per request**: if Auth is down, nobody can use the app. The API answers with
   the friendly error, never by skipping the check.
 - **Hub branch**: both features change `User` and the shell. The hub's first part (`0008`) merged first;

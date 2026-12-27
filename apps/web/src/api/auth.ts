@@ -1,4 +1,15 @@
-import type { AuthConfig, LoginInput, Recovery, RecoveryCodeInput, RecoveryInput, RegisterInput, SecondStep, SessionUser } from "@pwr-bldr/shared";
+import type {
+  AuthConfig,
+  LoginInput,
+  Recovery,
+  RecoveryCodeInput,
+  RecoveryInput,
+  RegisterInput,
+  SecondStep,
+  SecondStepChallenge,
+  SecondStepProof,
+  SessionUser,
+} from "@pwr-bldr/shared";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
 
@@ -126,13 +137,53 @@ export function useRecoverByCode() {
   });
 }
 
+/** The session ended here: nothing of the account stays in memory, and the app goes to login. */
+export function signOut(client: QueryClient) {
+  removeUserData(client);
+  client.setQueryData(["me"], null);
+}
+
 export function useLogout() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => api<void>("POST", "/auth/logout"),
-    onSuccess: () => {
-      removeUserData(client);
-      client.setQueryData(["me"], null);
-    },
+    onSuccess: () => signOut(client),
+  });
+}
+
+/** What is left to do for a session that has the password only. */
+export function useSecondStep(enabled = true) {
+  return useQuery({
+    queryKey: ["second-step"],
+    queryFn: () => api<SecondStep>("GET", "/auth/second-step"),
+    enabled,
+    gcTime: 0,
+    retry: false,
+  });
+}
+
+export const useSecondStepChallenge = () =>
+  useMutation({
+    mutationFn: (methodId: string) => api<SecondStepChallenge>("POST", "/auth/second-step/challenge", { methodId }),
+  });
+
+/** Signs nobody in by itself: after a recovery there is still a password to set. */
+export const useVerifySecondStep = () =>
+  useMutation({
+    mutationFn: (proof: SecondStepProof) => api<UserResponse>("POST", "/auth/second-step/verify", proof),
+  });
+
+export const useRequestRemoval = () =>
+  useMutation({ mutationFn: () => api<void>("POST", "/auth/second-step/removal") });
+
+/** The link of an email. A query, not a mutation: the link works once. */
+export function useRemovalLink(kind: "confirm" | "cancel", token: string | null) {
+  return useQuery({
+    queryKey: ["two-factor-removal", kind, token],
+    queryFn: async () =>
+      (await api<{ removeAt: string } | undefined>("POST", `/auth/two-factor-removal/${kind}`, { token })) ?? null,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
   });
 }

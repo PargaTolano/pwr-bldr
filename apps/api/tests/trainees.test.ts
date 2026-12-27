@@ -1,6 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
-import { endCoachingForDeletedAccount } from "../src/modules/coaching/service";
 import {
   type Agent,
   app,
@@ -8,6 +7,7 @@ import {
   feedback,
   getProgram,
   loggedIn,
+  PASSWORD,
   prisma,
   reset,
   savedProgram,
@@ -119,14 +119,11 @@ describe("GET /coaching/trainees", () => {
 
   it("keeps a trainee whose deleted account ended coaching, with the copy (009 FR-037)", async () => {
     const boss = await loggedIn("boss@example.com");
-    await loggedIn("amy@example.com");
+    const amyAgent = await loggedIn("amy@example.com");
     const copy = await coach(boss, "amy@example.com");
     const amy = await idOf("amy@example.com");
     await perform(boss, copy, 0, "2026-12-15T10:00:00Z");
-    await prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: amy }, data: { deletedAt: new Date() } });
-      await endCoachingForDeletedAccount(tx, amy);
-    });
+    await amyAgent.delete("/api/account").send({ currentPassword: PASSWORD }).expect(204);
 
     const res = await trainees(boss).expect(200);
     expect(res.body.isCoach).toBe(true);

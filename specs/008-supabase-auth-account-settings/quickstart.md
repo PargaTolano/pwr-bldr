@@ -62,13 +62,30 @@ listed as failed, the app opened and their hashes were kept.
 | Coach deletes account | each trainee owns their copy |
 | Trainee deletes account | the coach opens the copy read only, with the notice |
 
+**Result, 2026-12-26** (T106), on clean Compose projects with no `docker/.env`: every row passed in a
+scripted browser, waiting a minute between the two sign-ups of one address. The script waited past
+the same minute before the second removal email. Section 3 also passed again from `e3186e9`, with
+the two emails differing only in case listed as failed; program, share, history and user counts and
+the history hashes were unchanged. The app answered in 0.8 s for password recovery (SC-004) and 1.7 s
+for authenticator setup (SC-005). The project owner then did both on the rebuilt app, each in under
+3 minutes.
+
+One failure outside this feature: sharing a program that was never saved, at trainee level, answers
+500, because the copy's history hash collides with the original's. `e3186e9` does the same.
+
+**Deleted accounts and the Hub** (FR-074): deleting an account changes nothing in its public programs,
+and the Hub (009) goes on listing them; `deleteAccount.test.ts` checks it. The public profile page and
+reviews do not exist yet: when 009 builds them, it must hide those of a deleted account (FR-073).
+
 ## 5. Optional services
 
-Set these before `up`; without them the buttons are disabled.
+Set these in `docker/.env` before `up`. Without the Google or text message ones, their buttons are
+disabled.
 
 | Service | Variables |
 |---|---|
 | Google | `GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`; redirect `http://localhost:5173/api/auth/google/callback` |
+| Another address (T110) | `APP_URL`, `APP_HOST`, `PROXY_HOPS`; see [From another device](#from-another-device) |
 | Text messages | `SMS_ENABLED=true`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGE_SERVICE_SID` |
 | Hosted Supabase | `SUPABASE_AUTH_URL`, `SUPABASE_SERVICE_KEY`, plus the settings listed in the README |
 
@@ -76,11 +93,31 @@ Manual pass with Google (cannot be automated, [research R7](research.md#r7-googl
 unlink, sign in with an email that has an account (refused), register with a new one, set a password,
 sign in again from the editing dialog.
 
-**Not done yet** (T070): it needs real Google credentials from the project owner, and none were
-available on 2026-12-24. The automated tests replace Google's code exchange and Auth's `id_token`
-grant, so these have not been tried against the real services: the redirect and code exchange with
-Google, Auth accepting the token and nonce, linking with `link_identity`, and unlinking an identity
-that Auth itself created.
+**Done** by the project owner (T070), with real credentials. On 2026-12-24 linking and then logging in
+with the linked account passed. On 2026-12-26 so did signing in again from the editing dialog (the
+unsaved change was kept), registering with a new account, setting a password, unlinking the identity
+Auth had created, and the refusal for an email that has an account.
+
+### From another device
+
+One address works at a time ([research R19](research.md#r19-public-address)). With Tailscale:
+
+1. Turn on HTTPS certificates in the tailnet's DNS settings.
+2. Add `https://<machine>.<tailnet>.ts.net/api/auth/google/callback` to the Google client's redirect
+   addresses.
+3. Set `APP_URL=https://<machine>.<tailnet>.ts.net`, `APP_HOST=<machine>.<tailnet>.ts.net` and
+   `PROXY_HOPS=2` in `docker/.env`.
+4. Run `tailscale serve --bg 5173`, then `docker compose -f docker/docker-compose.yml up -d --build`.
+
+| Check, from another device on the tailnet | Expected |
+|---|---|
+| Log in with Google | returns to the same address, signed in |
+| Forgot password, open the email link | the link has that address and works |
+| Add a passkey, log in with it | works; passkeys made on localhost do not |
+| Four wrong passwords on one device, then the right one on another | the second logs in with no wait |
+| Remove the three variables, `up` again | localhost works as before |
+
+**Done** by the project owner (T111).
 
 ## 6. Visual check
 

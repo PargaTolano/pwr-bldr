@@ -172,6 +172,8 @@ export const auth = {
     notFoundIsNull(call<{ id: string; total: number; remaining: number }>("GET", "/factors/recovery-codes", { token })),
   generateRecoveryCodes: (token: string) =>
     call<{ id: string; codes: string[] }>("POST", "/factors/recovery-codes", { body: {}, token }),
+  verifyRecoveryCode: (token: string, code: string) =>
+    call<AuthSession>("POST", "/factors/recovery-codes/verify", { body: { code }, token }),
   regenerateRecoveryCodes: (token: string) =>
     call<{ id: string; codes: string[] }>("POST", "/factors/recovery-codes/regenerate", { body: {}, token }),
 };

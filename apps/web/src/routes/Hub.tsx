@@ -9,6 +9,7 @@ import { Button } from "../components/ui/button";
 import { SearchField } from "../components/ui/search-field";
 import { MAX_TAGS } from "../components/ui/tag-input";
 import { friendlyMessage } from "../lib/errorMessages";
+import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
 
 const PAUSE = 300;
 
@@ -107,7 +108,13 @@ export function Hub() {
         <SortControl className="justify-self-start" value={sort} onValueChange={(next: HubSort) => update("sort", next === "popularity" ? "" : next)} />
       </div>
 
-      {results.isPending && <p className="text-body text-text-muted">Loading…</p>}
+      {results.isPending && (
+        <SkeletonRegion className="flex flex-col gap-4">
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+        </SkeletonRegion>
+      )}
       {results.isError && (
         <p role="alert" className="text-body text-danger">
           {friendlyMessage(results.error, "load the Hub")}

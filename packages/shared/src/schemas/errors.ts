@@ -6,6 +6,7 @@ export type ErrorCode =
   | "email_not_confirmed"
   | "link_expired"
   | "not_configured"
+  | "phone_required"
   | "second_step_required"
   | "wait"
   // Programs and coaching (009).

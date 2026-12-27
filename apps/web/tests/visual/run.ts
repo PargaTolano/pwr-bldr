@@ -9,7 +9,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Page } from "playwright-core";
-import { auditKeyboard, auditWidths } from "./audit";
+import { auditKeyboard, auditTouch, auditWidths } from "./audit";
 import { scenes, surfaces, type Ctx } from "./capture";
 import type { Spec, Targets } from "./design";
 import { compare, measure, type Difference, type Probe } from "./measure";
@@ -17,8 +17,8 @@ import { compareContent } from "./texts";
 import { COACH, TRAINEE, seed, session, shareUlUfb } from "./seed";
 import { seed007 } from "./seed007";
 import { scenes007, undrawn007 } from "./scenes007";
-import { seed008, COACH008, PASSWORD008 } from "./seed008";
-import { scenes008, undrawn008 } from "./scenes008";
+import { seed008, passSecondStep, COACH008, PASSWORD008 } from "./seed008";
+import { passkeyCheck, scenes008, undrawn008 } from "./scenes008";
 import { CLOCK, PEOPLE, seedHub, seedPrograms, type Seeded009, type Who } from "./seed009";
 import { type Scene009, scenes009, undrawn009 } from "./scenes009";
 
@@ -229,6 +229,8 @@ async function components(browser: Browser) {
 
 const SLOT_SELECTORS: Record<string, string> = {
   dialog: '[data-slot="dialog-content"]',
+  // The picker's scrolling body (008 "List").
+  "dialog-list": '[data-slot="dialog-body"]',
   "nav-item-selected": '[data-slot="nav-item"][aria-current="page"]',
 };
 const slotSelector = (slot: string) =>
@@ -404,6 +406,27 @@ async function frames007(browser: Browser) {
 // ---- Feature 008 frames ----
 
 async function frames008(browser: Browser) {
+  // Widths, the Tab pass and 44 px touch targets over every screen and dialog reached (008 T103).
+  const widths: Section = { name: "Widths 390 to 1920", diffs: [] };
+  const keyboard: Section = { name: "Keyboard", diffs: [] };
+  const touch: Section = { name: "Touch targets", diffs: [] };
+  const audit = async (page: Page, name: string) => {
+    const add = (section: Section, problems: string[]) => {
+      for (const actual of new Set(problems)) section.diffs.push({ slot: name, prop: "audit", expected: "none", actual });
+    };
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      add(widths, await auditWidths(page));
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate("document.querySelectorAll('[data-audit-seen]').forEach((e) => e.removeAttribute('data-audit-seen'))");
+        add(keyboard, (await auditKeyboard(page)).map((p) => `${width} px: ${p}`));
+      }
+      add(touch, await auditTouch(page));
+    } catch (e) {
+      add(widths, [`could not audit: ${(e as Error).message.split("\n")[0]}`]);
+    }
+  };
   // A seed that cannot finish (a screen or route not built yet) is reported, and the frames are still
   // tried: each fails on its own (FR-076).
   const seeded = await seed008(browser, BASE, process.env.DATABASE_URL ?? "postgresql://pwr:pwr@db:5432/pwr_bldr").then(
@@ -415,6 +438,7 @@ async function frames008(browser: Browser) {
   const coach = await browser.newContext({ baseURL: BASE, deviceScaleFactor: 2, timezoneId: "UTC" });
   await coach.clock.setFixedTime(new Date(FIXED_CLOCK + "Z"));
   await coach.request.post(`${BASE}/api/auth/login`, { data: { email: COACH008, password: PASSWORD008 } }).catch(() => null);
+  await passSecondStep(coach.request).catch(() => null);
   const contextFor = async (who: "coach" | "anonymous") =>
     who === "coach" ? coach : anonymous();
   /** A context with no cookies, its clock fixed like the signed-in one. */
@@ -441,7 +465,13 @@ async function frames008(browser: Browser) {
           await page.screenshot({ path: join(OUT, section.shot), fullPage: true });
         }
         const slots = Object.keys(target.slots);
-        const probes: Probe[] = slots.map((slot) => ({ key: slot, selector: slotSelector(slot), nth: slotNth(slot) }));
+        const probes: Probe[] = slots.map((slot) => ({
+          key: slot,
+          selector: slotSelector(slot),
+          nth: slotNth(slot),
+          within: scene.dialog,
+          origin: scene.dialog,
+        }));
         const got = await measure(page, probes);
         for (const slot of slots) {
           section.diffs.push(...compare(slot, target.slots[slot] as Spec, got[slot] ?? null, { box: true }));
@@ -450,11 +480,21 @@ async function frames008(browser: Browser) {
           if (texts?.length) section.diffs.push(...(await compareContent(page, slot, slotSelector(slot), { texts })));
         }
       }
+      // Loading frames have nothing to work yet; the mobile frames are the same screens.
+      if (!scene.frame.startsWith("loading-") && !scene.frame.endsWith("-mobile")) await audit(page, scene.frame);
     } catch (e) {
       section.error = (e as Error).message.split("\n")[0];
     }
     await page.close({ runBeforeUnload: false });
   }
+
+  // Not a frame: a real passkey in the browser, which no other test reaches (008 T086).
+  const passkeyFailed = await passkeyCheck(browser, BASE).then(
+    () => null,
+    (e: Error) => e.message.split("\n")[0]!,
+  );
+  sections.push({ name: "passkey", diffs: [], ...(passkeyFailed ? { error: passkeyFailed } : {}) });
+  console.log(passkeyFailed ? `passkey: ${passkeyFailed}` : "passkey: set up, log out and log in worked");
 
   const dir = join(OUT, "undrawn");
   mkdirSync(dir, { recursive: true });
@@ -466,12 +506,14 @@ async function frames008(browser: Browser) {
       try {
         await surface.act(page);
         await page.screenshot({ path: join(dir, `${surface.name}.${viewport.width}.app.png`) });
+        if (viewport.width === 1440) await audit(page, surface.name);
       } catch (e) {
         sections.push({ name: `undrawn/${surface.name}.${viewport.width}`, diffs: [], error: (e as Error).message.split("\n")[0] });
       }
       await page.close({ runBeforeUnload: false });
     }
   }
+  sections.push(widths, keyboard, touch);
 }
 
 // ---- Feature 009 frames ----

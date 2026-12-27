@@ -1,14 +1,29 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { verify } from "@node-rs/argon2";
 import { maskPhone } from "@pwr-bldr/shared";
-import { Prisma, prisma, type User } from "../../db";
+import { Prisma, prisma, type Tx, type User } from "../../db";
 import { badRequest, coded, conflict, HttpError, notFound, unauthorized, wait } from "../../middleware/errorHandler";
 import { type Confirmation, confirmIdentity, newConfirmation } from "../../lib/security/confirm";
 import { sendAlert, sendMail } from "../../lib/mail/mailer";
-import { alert, confirmEmail, emailCode, resetEmail } from "../../lib/mail/messages";
+import {
+  alert,
+  confirmEmail,
+  emailCode,
+  removalConfirmEmail,
+  removalStartedEmail,
+  resetEmail,
+} from "../../lib/mail/messages";
 import { isBreached } from "../../lib/security/breach";
 import { limits } from "../../lib/security/limits";
-import { assurance, auth, AuthError, type AuthSession, type AuthUser, sessionId } from "../../lib/supabase/client";
+import {
+  assurance,
+  auth,
+  type AuthFactor,
+  AuthError,
+  type AuthSession,
+  type AuthUser,
+  sessionId,
+} from "../../lib/supabase/client";
 import type { Tokens } from "../../lib/supabase/cookies";
 import { type GoogleIdentity, type GoogleSecrets, googleIdentity, googleUrl, newSecrets } from "../../lib/supabase/google";
 import {
@@ -18,6 +33,7 @@ import {
   removeProfilePicture,
   saveProfilePicture,
 } from "../../lib/uploads/images";
+import { endCoachingForDeletedAccount } from "../coaching/service";
 import {
   type AuthConfig,
   type ChangePasswordData,
@@ -32,8 +48,13 @@ import {
   type Recovery,
   type RegisterInput,
   type SecondStep,
+  type SecondStepChallenge,
+  type SecondStepProof,
   type Security,
   type SessionUser,
+  type TwoFactorProof,
+  type TwoFactorSetup,
+  type TwoFactorType,
 } from "./schema";
 
 const BAD_CREDENTIALS = "Email or password is incorrect.";
@@ -176,16 +197,20 @@ const verifiedFactors = (authUser: AuthUser) =>
 
 export const hasSecondStep = (authUser: AuthUser) => verifiedFactors(authUser).length > 0;
 
+/** True for a session that has the password but not the second step its account asks for. */
+const owesSecondStep = (authUser: AuthUser, accessToken: string) =>
+  hasSecondStep(authUser) && assurance(accessToken) !== "aal2";
+
+const methodType = (factor: AuthFactor): TwoFactorType =>
+  factor.factor_type === "phone" ? "sms" : (factor.factor_type as "totp" | "webauthn");
+
 async function secondStep(session: AuthSession, user: User): Promise<SecondStep> {
   const codes = await auth.recoveryCodesStatus(session.access_token).catch((error) => {
     if (error instanceof AuthError) return null;
     throw error;
   });
   return {
-    methods: verifiedFactors(session.user).map((f) => ({
-      id: f.id,
-      type: f.factor_type === "phone" ? "sms" : (f.factor_type as "totp" | "webauthn"),
-    })),
+    methods: verifiedFactors(session.user).map((f) => ({ id: f.id, type: methodType(f) })),
     recoveryCodes: (codes?.remaining ?? 0) > 0,
     phone: user.phone ? maskPhone(user.phone) : null,
   };
@@ -229,10 +254,11 @@ export async function login(input: LoginInput, address: string) {
   }
   const user = await ensureUser(session.user);
   if (!user || user.deletedAt) throw unauthorized(BAD_CREDENTIALS);
+  const authUser = await applyDueRemoval(session.user);
   return {
     tokens: { access: session.access_token, refresh: session.refresh_token },
-    body: hasSecondStep(session.user)
-      ? { secondStep: await secondStep(session, user) }
+    body: hasSecondStep(authUser)
+      ? { secondStep: await secondStep({ ...session, user: authUser }, user) }
       : { user: sessionUser(user) },
   };
 }
@@ -403,11 +429,11 @@ async function recovering(session: RecoverySession | null) {
   }
   const user = await prisma.user.findFirst({ where: { id: authUser.id, deletedAt: null } });
   if (!user) throw LINK_EXPIRED();
-  return { user, authUser, session };
+  return { user, authUser: await applyDueRemoval(authUser), session };
 }
 
 async function describeRecovery(session: RecoverySession, user: User, authUser: AuthUser): Promise<Recovery> {
-  const needed = hasSecondStep(authUser) && assurance(session.access) !== "aal2";
+  const needed = owesSecondStep(authUser, session.access);
   return {
     email: user.email,
     expiresAt: new Date(session.end).toISOString(),
@@ -431,8 +457,8 @@ export async function openRecovery(token: string) {
     refresh: opened.refresh_token,
     end: (Number.isNaN(sent) ? Date.now() : sent) + HOUR,
   };
-  const { user } = await recovering(session);
-  return { session, body: await describeRecovery(session, user, opened.user) };
+  const { user, authUser } = await recovering(session);
+  return { session, body: await describeRecovery(session, user, authUser) };
 }
 
 export async function currentRecovery(cookie: RecoverySession | null) {
@@ -457,9 +483,7 @@ async function savePassword(accessToken: string, user: User, password: string) {
 
 async function storePassword(session: RecoverySession, user: User, authUser: AuthUser, password: string) {
   // Before the password is stored (FR-067).
-  if (hasSecondStep(authUser) && assurance(session.access) !== "aal2") {
-    throw coded(401, "second_step_required", "Finish signing in with your second step.");
-  }
+  if (owesSecondStep(authUser, session.access)) throw SECOND_STEP();
   await savePassword(session.access, user, password);
   return { tokens: { access: session.access, refresh: session.refresh }, user: sessionUser(user) };
 }
@@ -497,7 +521,7 @@ export async function recoverByCode(
   if (opened.user.id !== account.id) throw failed();
   const session = { access: opened.access_token, refresh: opened.refresh_token, end: Date.now() + HOUR };
   hold(session);
-  return storePassword(session, account, opened.user, password);
+  return storePassword(session, account, await applyDueRemoval(opened.user), password);
 }
 
 // ---- Security ----
@@ -511,8 +535,9 @@ export interface Asker {
 
 const googleIdentityOf = (authUser: AuthUser) => authUser.identities?.find((i) => i.provider === "google");
 
-export async function getSecurity({ userId, accessToken, authUser }: Asker): Promise<Security> {
+export async function getSecurity({ userId, accessToken, authUser: before }: Asker): Promise<Security> {
   const user = await activeUser(userId);
+  const authUser = await applyDueRemoval(before);
   const factors = verifiedFactors(authUser);
   const methods = (type: "totp" | "phone" | "webauthn") =>
     factors
@@ -520,10 +545,7 @@ export async function getSecurity({ userId, accessToken, authUser }: Asker): Pro
       .map((f) => ({ id: f.id, name: f.friendly_name ?? "", createdAt: f.created_at }));
   const [codes, removal] = await Promise.all([
     factors.length ? auth.recoveryCodesStatus(accessToken) : null,
-    prisma.twoFactorRemoval.findFirst({
-      where: { userId, confirmedAt: { not: null }, cancelledAt: null, completedAt: null },
-      select: { removeAt: true },
-    }),
+    prisma.twoFactorRemoval.findFirst({ where: pendingRemoval(userId), select: { removeAt: true } }),
   ]);
   const googleEmail = googleIdentityOf(authUser)?.identity_data.email;
   return {
@@ -708,7 +730,364 @@ export async function verifyPhoneChange(asker: Asker, { phone, code }: { phone: 
     () => auth.verifyPhone("phone_change", phone, code, asker.accessToken),
   );
   await syncContact(user, changed);
+  // Text messages as second step go to the account's number (R11).
+  for (const factor of verifiedFactors(asker.authUser).filter((f) => f.factor_type === "phone")) {
+    await auth.updateFactor(user.id, factor.id, { phone });
+  }
   await sendAlert(user.email, alert("Your phone number was changed"));
+}
+
+// ---- The second step (R11) ----
+
+const SECOND_STEP = () => coded(401, "second_step_required", "Finish signing in with your second step.");
+
+/** A session that passed the first step: a normal one, or the one of a recovery link or code. */
+export interface Stepper {
+  user: User;
+  authUser: AuthUser;
+  tokens: Tokens;
+  /** Present during a recovery: passing the second step does not sign in yet. */
+  recovery?: RecoverySession;
+}
+
+/** Null when the cookie's link or code no longer works. */
+export async function recoveryStepper(cookie: RecoverySession | null): Promise<Stepper | null> {
+  if (!cookie) return null;
+  try {
+    const { user, authUser, session } = await recovering(cookie);
+    return { user, authUser, tokens: { access: session.access, refresh: session.refresh }, recovery: session };
+  } catch (error) {
+    if (error instanceof HttpError && error.code === "link_expired") return null;
+    throw error;
+  }
+}
+
+export async function describeSecondStep({ user, authUser: before, tokens }: Stepper): Promise<SecondStep> {
+  const authUser = await applyDueRemoval(before);
+  if (!owesSecondStep(authUser, tokens.access)) return { methods: [], recoveryCodes: false, phone: null };
+  return secondStep({ access_token: tokens.access, refresh_token: tokens.refresh, user: authUser }, user);
+}
+
+/** A text message or a passkey starts with a challenge; an app's code needs one too. */
+async function challenge(accessToken: string, factor: AuthFactor, messageKey: string): Promise<SecondStepChallenge> {
+  const byText = factor.factor_type === "phone";
+  if (byText) assertMayMessage(messageKey);
+  let data: Awaited<ReturnType<typeof auth.challengeFactor>>;
+  try {
+    data = await auth.challengeFactor(accessToken, factor.id, byText ? { channel: "sms" } : {});
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error;
+    if (error.code === "over_sms_send_rate_limit") throw wait(60);
+    if (byText && !authConfig().sms) {
+      throw coded(409, "not_configured", "Text messages are not available on this server.");
+    }
+    throw error;
+  }
+  if (byText) limits.messageSent(messageKey);
+  const webauthn = data.webauthn as { credential_options: { publicKey: Record<string, unknown> } } | undefined;
+  return {
+    challengeId: data.id,
+    ...(byText ? { resendAt: resendAt() } : {}),
+    ...(webauthn ? { webauthn: webauthn.credential_options.publicKey } : {}),
+  };
+}
+
+export async function challengeSecondStep({ user, authUser, tokens }: Stepper, methodId: string) {
+  const factor = verifiedFactors(authUser).find((f) => f.id === methodId);
+  if (!factor) throw notFound("That method is not available.");
+  return challenge(tokens.access, factor, `second-step:${user.id}`);
+}
+
+/** Checks a code or a passkey's answer, counting the wrong ones. Auth answers with a new session. */
+async function checkProof(key: string, field: string, verify: () => Promise<AuthSession> | null): Promise<AuthSession> {
+  const seconds = limits.codeWait(key);
+  if (seconds) throw wait(seconds);
+  try {
+    const session = await verify();
+    if (session) return session;
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error;
+  }
+  limits.wrongCode(key);
+  const message = field === "recoveryCode" ? "That recovery code is not right, or it was already used." : WRONG_CODE;
+  throw new HttpError(400, message, { [field]: [message] }, "link_expired");
+}
+
+function verifyWith(
+  accessToken: string,
+  factor: AuthFactor,
+  { challengeId, code, credential }: TwoFactorProof,
+  ceremony: "create" | "request",
+) {
+  const passkey = factor.factor_type === "webauthn";
+  if (passkey ? !credential : !code) return null;
+  return auth.verifyFactor(accessToken, factor.id, {
+    challenge_id: challengeId,
+    ...(passkey ? { webauthn: { type: ceremony, credential_response: credential } } : { code }),
+  });
+}
+
+export async function verifySecondStep({ user, authUser, tokens }: Stepper, proof: SecondStepProof) {
+  const key = `second-step:${user.id}`;
+  let session: AuthSession;
+  if ("recoveryCode" in proof) {
+    session = await checkProof(key, "recoveryCode", () => auth.verifyRecoveryCode(tokens.access, proof.recoveryCode));
+  } else {
+    const factor = verifiedFactors(authUser).find((f) => f.id === proof.methodId);
+    session = await checkProof(key, "code", () => (factor ? verifyWith(tokens.access, factor, proof, "request") : null));
+  }
+  return { tokens: { access: session.access_token, refresh: session.refresh_token }, user: sessionUser(user) };
+}
+
+// ---- Two-factor methods (US7) ----
+
+const NAMES: Record<TwoFactorType, string> = {
+  totp: "Authenticator app",
+  sms: "Text message",
+  webauthn: "Security key or passkey",
+};
+
+const allFactors = (authUser: AuthUser) => (authUser.factors ?? []).filter((f) => f.factor_type !== "recovery_code");
+
+async function deleteFactor(userId: string, factorId: string) {
+  try {
+    await auth.deleteFactor(userId, factorId);
+  } catch (error) {
+    if (!(error instanceof AuthError && error.status === 404)) throw error;
+  }
+}
+
+/** Auth refuses a change from a session that lost its second step. */
+const asSecondStep = (error: unknown) =>
+  error instanceof AuthError && error.code === "insufficient_aal" ? SECOND_STEP() : error;
+
+export async function startTwoFactor(asker: Asker, type: TwoFactorType, proof: Proof): Promise<TwoFactorSetup> {
+  const user = await activeUser(asker.userId);
+  const key = `two-factor-text:${user.id}`;
+  if (type === "sms") {
+    if (!authConfig().sms) throw coded(409, "not_configured", "Text messages are not available on this server.");
+    if (!user.phone) throw coded(409, "phone_required", "Add a phone number first.");
+    if (verifiedFactors(asker.authUser).some((f) => f.factor_type === "phone")) {
+      throw conflict("Text message is already set up.");
+    }
+    assertMayMessage(key);
+  }
+  await confirmAsker(user, asker, "two-factor", proof);
+  // One that was never proven is not a method, and would keep its name taken.
+  for (const factor of allFactors(asker.authUser).filter((f) => f.status !== "verified")) {
+    await deleteFactor(user.id, factor.id);
+  }
+  const taken = new Set(verifiedFactors(asker.authUser).map((f) => f.friendly_name));
+  let name = NAMES[type];
+  for (let n = 2; taken.has(name); n++) name = `${NAMES[type]} ${n}`;
+  let enrolled: Awaited<ReturnType<typeof auth.enrollFactor>>;
+  try {
+    enrolled = await auth.enrollFactor(asker.accessToken, {
+      factor_type: type === "sms" ? "phone" : type,
+      friendly_name: name,
+      ...(type === "sms" ? { phone: user.phone } : {}),
+      ...(type === "totp" ? { issuer: "pwr-bldr" } : {}),
+    });
+  } catch (error) {
+    if (error instanceof AuthError && error.code === "too_many_enrolled_mfa_factors") {
+      throw conflict("You have as many methods as an account can hold. Remove one first.");
+    }
+    throw asSecondStep(error);
+  }
+  const factor = { id: enrolled.id, factor_type: type === "sms" ? "phone" : type } as AuthFactor;
+  const { challengeId, webauthn } = await challenge(asker.accessToken, factor, key);
+  const totp = enrolled.totp as { qr_code: string; secret: string } | undefined;
+  return {
+    methodId: enrolled.id,
+    challengeId,
+    ...(totp
+      ? { totp: { qr: `data:image/svg+xml;base64,${Buffer.from(totp.qr_code).toString("base64")}`, secret: totp.secret } }
+      : {}),
+    ...(webauthn ? { webauthn } : {}),
+  };
+}
+
+/** Proves a new method. The first one also gets the recovery codes, shown only now (FR-058). */
+export async function verifyTwoFactor(asker: Asker, methodId: string, proof: TwoFactorProof) {
+  const user = await activeUser(asker.userId);
+  const factor = allFactors(asker.authUser).find((f) => f.id === methodId && f.status !== "verified");
+  const session = await checkProof(`two-factor-code:${user.id}`, "code", () =>
+    factor ? verifyWith(asker.accessToken, factor, proof, "create") : null,
+  );
+  const first = !hasSecondStep(asker.authUser);
+  const recoveryCodes = first ? (await auth.generateRecoveryCodes(session.access_token)).codes : undefined;
+  await sendAlert(user.email, alert("A two-factor method was added"));
+  return { tokens: { access: session.access_token, refresh: session.refresh_token }, recoveryCodes };
+}
+
+/**
+ * Auth lowers a session that was verified with what was just removed or replaced. New tokens show it
+ * at once, so the second step is asked now and not at the next hourly refresh.
+ */
+async function renewed(asker: Asker & { refreshToken: string }): Promise<Tokens> {
+  const session = await auth.refreshGrant(asker.refreshToken);
+  return { access: session.access_token, refresh: session.refresh_token };
+}
+
+export async function removeTwoFactor(asker: Asker & { refreshToken: string }, methodId: string, proof: Proof) {
+  const user = await activeUser(asker.userId);
+  const factors = verifiedFactors(asker.authUser);
+  if (!factors.some((f) => f.id === methodId)) throw notFound("That method is not available.");
+  await confirmAsker(user, asker, "two-factor", proof);
+  await deleteFactor(user.id, methodId);
+  // With no method left there is nothing to wait for. Auth drops the codes itself.
+  if (factors.length === 1) await cancelRemovals(user.id);
+  await sendAlert(user.email, alert("A two-factor method was removed"));
+  return renewed(asker);
+}
+
+export async function newRecoveryCodes(asker: Asker & { refreshToken: string }, proof: Proof) {
+  const user = await activeUser(asker.userId);
+  if (!hasSecondStep(asker.authUser)) throw conflict("Set up a two-factor method first.");
+  await confirmAsker(user, asker, "recovery-codes", proof);
+  let codes: string[];
+  try {
+    const existing = await auth.recoveryCodesStatus(asker.accessToken);
+    codes = (await (existing ? auth.regenerateRecoveryCodes : auth.generateRecoveryCodes)(asker.accessToken)).codes;
+  } catch (error) {
+    throw asSecondStep(error);
+  }
+  return { tokens: await renewed(asker), recoveryCodes: codes };
+}
+
+// ---- Removing two-factor after 7 days (R12) ----
+
+const REMOVAL_DAYS = 7;
+const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
+const newToken = () => randomBytes(32).toString("base64url");
+
+const pendingRemoval = (userId: string) => ({ userId, confirmedAt: { not: null }, cancelledAt: null, completedAt: null });
+
+/**
+ * Removes two-factor when its wait is over. There is no timer: this runs each time the second step
+ * would matter. Answers with the Auth user as it is afterwards.
+ */
+export async function applyDueRemoval(authUser: AuthUser): Promise<AuthUser> {
+  if (!hasSecondStep(authUser)) return authUser;
+  const due = await prisma.twoFactorRemoval.findFirst({
+    where: { ...pendingRemoval(authUser.id), removeAt: { lte: new Date() } },
+    include: { user: { select: { email: true, deletedAt: true } } },
+  });
+  if (!due || due.user.deletedAt) return authUser;
+  // Two logins at once: only one removes and writes.
+  const { count } = await prisma.twoFactorRemoval.updateMany({
+    where: { id: due.id, completedAt: null, cancelledAt: null },
+    data: { completedAt: new Date() },
+  });
+  if (count) {
+    try {
+      for (const factor of allFactors({ ...authUser, factors: await auth.listFactors(authUser.id) })) {
+        await deleteFactor(authUser.id, factor.id);
+      }
+    } catch (error) {
+      await prisma.twoFactorRemoval.update({ where: { id: due.id }, data: { completedAt: null } });
+      throw error;
+    }
+    await sendAlert(due.user.email, alert("Two-factor authentication was removed from your account"));
+  }
+  return (await auth.getUser(authUser.id)) ?? authUser;
+}
+
+/** Sends the link that starts the wait, to someone who passed the first step (FR-079). */
+export async function requestRemoval({ user, authUser, tokens }: Stepper) {
+  if (!owesSecondStep(authUser, tokens.access)) return;
+  const key = `two-factor-removal:${user.id}`;
+  assertMayMessage(key);
+  const token = newToken();
+  await prisma.twoFactorRemoval.create({
+    data: { userId: user.id, confirmTokenHash: tokenHash(token), confirmExpiresAt: new Date(Date.now() + HOUR) },
+  });
+  limits.messageSent(key);
+  await sendMail(user.email, removalConfirmEmail(token));
+}
+
+export async function confirmRemoval(token: string): Promise<{ removeAt: string }> {
+  const row = await prisma.twoFactorRemoval.findUnique({
+    where: { confirmTokenHash: tokenHash(token) },
+    include: { user: { select: { email: true, deletedAt: true } } },
+  });
+  if (!row || row.confirmedAt || row.cancelledAt || row.confirmExpiresAt <= new Date() || row.user.deletedAt) {
+    throw LINK_EXPIRED();
+  }
+  // A wait that already runs keeps its date and its cancel link.
+  const running = await prisma.twoFactorRemoval.findFirst({ where: pendingRemoval(row.userId) });
+  if (running) {
+    await prisma.twoFactorRemoval.update({ where: { id: row.id }, data: { confirmedAt: new Date(), cancelledAt: new Date() } });
+    return { removeAt: running.removeAt!.toISOString() };
+  }
+  const cancelToken = newToken();
+  const removeAt = new Date(Date.now() + REMOVAL_DAYS * 24 * HOUR);
+  const { count } = await prisma.twoFactorRemoval.updateMany({
+    where: { id: row.id, confirmedAt: null },
+    data: { confirmedAt: new Date(), removeAt, cancelTokenHash: tokenHash(cancelToken) },
+  });
+  if (!count) throw LINK_EXPIRED();
+  try {
+    await sendMail(row.user.email, removalStartedEmail(removeAt, cancelToken));
+  } catch (error) {
+    // No wait may run that its owner was not told about (FR-081). The link can be used again.
+    await prisma.twoFactorRemoval.updateMany({
+      where: { id: row.id, cancelledAt: null, completedAt: null },
+      data: { confirmedAt: null, removeAt: null, cancelTokenHash: null },
+    });
+    throw error;
+  }
+  return { removeAt: removeAt.toISOString() };
+}
+
+/** From the email. Too late once the wait is over. */
+export async function cancelRemovalByToken(token: string) {
+  const { count } = await prisma.twoFactorRemoval.updateMany({
+    where: { cancelTokenHash: tokenHash(token), cancelledAt: null, completedAt: null, removeAt: { gt: new Date() } },
+    data: { cancelledAt: new Date() },
+  });
+  if (!count) throw LINK_EXPIRED();
+}
+
+export async function cancelRemovals(userId: string, db: Pick<Tx, "twoFactorRemoval"> = prisma) {
+  await db.twoFactorRemoval.updateMany({
+    where: { userId, cancelledAt: null, completedAt: null },
+    data: { cancelledAt: new Date() },
+  });
+}
+
+// ---- Deleting the account (US8, R15) ----
+
+const BLOCKED = "876000h";
+
+/**
+ * Closes the account and settles its coaching, together or not at all (FR-072). Nothing is erased
+ * (R-10). From then on `requireAuth` refuses every session, whether or not Auth can be told.
+ */
+export async function deleteAccount(asker: Asker, proof: Proof) {
+  const user = await activeUser(asker.userId);
+  await confirmAsker(user, asker, "delete-account", proof);
+  await prisma.$transaction(
+    async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: user.id, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      if (!count) throw unauthorized();
+      await endCoachingForDeletedAccount(tx, user.id);
+      await cancelRemovals(user.id, tx);
+    },
+    // One copy to read and record for each trainee.
+    { timeout: 60_000 },
+  );
+  try {
+    await auth.updateUser(user.id, { ban_duration: BLOCKED });
+  } catch (error) {
+    // The next start of the API blocks it (R13).
+    console.error(`Could not block the deleted user ${user.id} in Auth: ${(error as Error).message}`);
+  }
+  const advice = "If it was not you, contact the person who runs this server.";
+  await sendAlert(user.email, alert("Your account was deleted", new Date(), advice));
 }
 
 // ---- Google (R7) ----
@@ -802,7 +1181,7 @@ async function signInWithGoogle(identity: GoogleIdentity, trip: GoogleTrip) {
   }
   return {
     tokens: { access: session.access_token, refresh: session.refresh_token },
-    secondStep: hasSecondStep(session.user),
+    secondStep: hasSecondStep(await applyDueRemoval(session.user)),
   };
 }
 
@@ -852,8 +1231,6 @@ export async function finishGoogle(
 }
 
 // ---- Moving existing users (R13) ----
-
-const BLOCKED = "876000h";
 
 export interface MoveResult {
   moved: number;

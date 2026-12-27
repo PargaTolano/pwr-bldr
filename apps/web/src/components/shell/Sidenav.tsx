@@ -2,6 +2,7 @@ import type { SessionUser } from "@pwr-bldr/shared";
 import type { ReactNode } from "react";
 import { useTrainees } from "../../api/coaching";
 import { Icon } from "../Icon";
+import { Skeleton } from "../ui/skeleton";
 import { NavItem } from "./NavItem";
 import { SessionBar } from "./SessionBar";
 
@@ -16,7 +17,8 @@ export function Brand({ className = "" }: { className?: string }) {
 }
 
 export interface RailProps {
-  user: SessionUser;
+  /** Unknown while the session is being checked. */
+  user?: SessionUser;
   onLogOut: () => void;
   className?: string;
 }
@@ -53,25 +55,32 @@ export function Rail({
  * session bar pinned to the bottom. No workspace switcher (FR-056).
  */
 export function Sidenav(props: RailProps) {
+  // Which links there are depends on the user, so a block stands in for them until it is known.
+  return (
+    <Rail label="Main" brandClassName={props.user ? undefined : "h-6"} {...props}>
+      {props.user ? <AppLinks /> : <Skeleton className="h-13.5 shrink-0" />}
+    </Rail>
+  );
+}
+
+function AppLinks() {
   const trainees = useTrainees();
   return (
-    <Rail label="Main" {...props}>
-      <div data-slot="nav-links" className="flex flex-col gap-1">
-        <NavItem to="/programs" icon={<Icon.Programs />}>
-          Programs
+    <div data-slot="nav-links" className="flex flex-col gap-1">
+      <NavItem to="/programs" icon={<Icon.Programs />}>
+        Programs
+      </NavItem>
+      <NavItem to="/hub" icon={<Icon.Globe />}>
+        Hub
+      </NavItem>
+      <NavItem to="/progress" icon={<Icon.Progress />}>
+        Progress
+      </NavItem>
+      {trainees.data?.isCoach && (
+        <NavItem to="/trainees" icon={<Icon.Users />}>
+          Trainees
         </NavItem>
-        <NavItem to="/hub" icon={<Icon.Globe />}>
-          Hub
-        </NavItem>
-        <NavItem to="/progress" icon={<Icon.Progress />}>
-          Progress
-        </NavItem>
-        {trainees.data?.isCoach && (
-          <NavItem to="/trainees" icon={<Icon.Users />}>
-            Trainees
-          </NavItem>
-        )}
-      </div>
-    </Rail>
+      )}
+    </div>
   );
 }

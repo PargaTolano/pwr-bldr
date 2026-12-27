@@ -1,5 +1,5 @@
 import { TraineeDeletedNotice } from "../components/TraineeDeletedNotice";
-import { type ProgramContent } from "@pwr-bldr/shared";
+import type { ProgramContent, ProgramRole } from "@pwr-bldr/shared";
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -33,6 +33,9 @@ import { changedFeedback } from "../lib/feedback";
 import { RoundedRpeContext } from "../lib/roundedRpe";
 import { stableStringify } from "../lib/utils";
 import { draftErrors, serverErrors, type Errors } from "../lib/validation";
+import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
+
+const mayEdit = (role: ProgramRole) => role === "OWNER" || role === "FULL";
 
 export const NO_ACCESS = "You no longer have access to this program.";
 
@@ -44,8 +47,16 @@ export function ProgramDetail() {
 
 function ProgramPage({ id }: { id: string }) {
   const query = useProgram(id);
-  if (query.isPending) return <p className="text-body text-text-muted">Loading…</p>;
-  if (query.data) return <Editor saved={query.data} reload={() => query.refetch()} />;
+  if (query.isPending) {
+    return (
+      <SkeletonRegion className="flex flex-col gap-4 md:gap-6">
+        <Skeleton className="h-59 md:h-38" />
+        <Skeleton className="h-43" />
+        <Skeleton className="h-64" />
+      </SkeletonRegion>
+    );
+  }
+  if (query.data) return <Editor saved={query.data} reload={async () => (await query.refetch()).data} />;
   const notFound = query.error instanceof ApiError && query.error.status === 404;
   return (
     <div className="flex flex-col items-start gap-2">
@@ -61,7 +72,7 @@ function ProgramPage({ id }: { id: string }) {
   );
 }
 
-function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promise<unknown> }) {
+function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promise<ProgramContent | undefined> }) {
   const [draft, dispatch] = useReducer(draftReducer, null);
   const save = useSaveProgram(saved.id);
   const [rejected, setRejected] = useState<Errors>({});
@@ -80,7 +91,7 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
   const navigate = useNavigate();
   useCalcPreview(draft, dispatch);
   const { role, coach, trainee, traineeDeleted, coachingEnded } = saved.access;
-  const canEdit = role === "OWNER" || role === "FULL";
+  const canEdit = mayEdit(role);
   const canCopy = saved.access.canCopy ?? role !== "TRAINEE";
   const viewFeedback = useMemo<ViewFeedback>(
     () => ({
@@ -154,6 +165,10 @@ function Editor({ saved, reload }: { saved: ProgramContent; reload: () => Promis
           if (error instanceof ApiError && error.status === 401) return setReauth(true);
           if (error instanceof ApiError && error.code === "PROGRAM_CHANGED") return setConflict(true);
           if (error instanceof ApiError && error.status === 404) return void toast.error(NO_ACCESS);
+          if (error instanceof ApiError && error.status === 403) {
+            // The role changed meanwhile, such as when the trainee deleted their account (R-13).
+            void reload().then((now) => now && !mayEdit(now.access.role) && stopEditing());
+          }
           if (error instanceof ApiError) setRejected(serverErrors(error.fieldErrors));
           toast.error(friendlyMessage(error, "save the program"));
         },
