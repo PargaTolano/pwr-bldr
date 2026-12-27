@@ -21,7 +21,7 @@ Back up `db-data` before the first start (see README): the migration changes exi
 | SC-001 no leaks | `apps/api/tests/planView.test.ts`, `visibility.test.ts` |
 | SC-002 forbidden actions | `visibility.test.ts`, `copy.test.ts`, `ratings.test.ts`, `reviews.test.ts` |
 | SC-004 Hub under 1 s | `hub.test.ts`, 1,000 seeded public programs |
-| SC-006 counts and orders | `hub.test.ts`, `ratings.test.ts`, `profile.test.ts` |
+| SC-006 counts and orders | `hub.test.ts`, `ratings.test.ts`, `publicProfile.test.ts` |
 | SC-007 frames | `frames/report.md` |
 | SC-008 nothing lost | the existing suites, changed only where copying is now refused |
 
@@ -49,3 +49,18 @@ Use three accounts: `owner@`, `friend@` and `stranger@example.com`.
 Start the previous version with data, then this one. Expect every program private, no new history
 entries, no old "Coaching ended" notices, and existing copies counted. After merging the account
 feature, start it on a database that already has `0008`: `0007` must apply.
+
+## Results (2026-12-27)
+
+- **Typecheck and tests**: all pass (510 API, 435 web and 1 todo, 89 shared). With seven test jobs at
+  once, `packages/shared/tests/units.test.ts` can reach its 5 s limit; it passes on its own.
+- **Visual check**: no open differences and a clean audit from 390 to 1920 px. The proposed differences
+  await the design owner in `review/index.html` (T088).
+- **By hand, 1 to 7**: all as expected, in Chromium driven by a script, with new accounts. In step 3 the
+  stranger reads "You no longer have access to this program.", the same as for a program that does not exist.
+- **Handles**: `/@vite`, `/@fs` and `/@john.doe` open the app on the development server.
+- **Upgrade from before 009** (`daa2f51`, with a copy, an active and an ended coaching): every program
+  private, history unchanged at 13 entries, the old ending has no notice, 1 copy counted, all 3 users
+  log in.
+- **Upgrade from 009 Part A** (`836072e`, which already has `0008`): `0007` applied, the public program
+  stayed public with its copy, history unchanged at 14 entries, all 3 users log in.

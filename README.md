@@ -2,8 +2,8 @@
 
 Build training programs from weeks, days, blocks, exercises and sets, with calculated working
 weights and RPE. Everything is reordered by dragging, and you can add your own exercises with images.
-Programs can be shared and coached, and every set records whether it was completed. Accounts are
-handled by Supabase Auth, which runs beside the app.
+Programs can be shared, coached or published on the Hub, and every set records whether it was
+completed. Accounts are handled by Supabase Auth, which runs beside the app.
 
 ## Weight and %1RM
 
@@ -16,14 +16,36 @@ from the weight and reps unless you type your own.
 Owners share a program by email from its page (Share, in viewing mode) at one of three levels:
 
 - **Full permissions**: the other user edits the same program, but cannot share or delete it.
-- **View and copy only**: the other user can read it and copy it into their own programs.
+- **View and copy only**: the other user can read it, and copy it into their own programs
+  while it is public.
 - **Trainee**: a separate copy is made that you own and coach. The trainee records each set's
   status (Pending, Completed, Attempted), notes on attempted sets, and what they performed in
-  the columns you mark *Feedbackable*. Revoking a trainee share ends coaching and gives the copy
-  to the trainee.
+  the columns you mark *Feedbackable*.
+
+Either side can end coaching. The copy then belongs to the trainee, private and with everything
+recorded in it, and the coach no longer sees it. Deleting an account ends its coaching the same way.
 
 The program list has four tabs: All, Owned, Shared and Coached. In editing mode, weeks, days and
 blocks can be duplicated.
+
+## Public programs and the Hub
+
+Programs are private until their owner chooses Public while editing. Every signed-in user can then
+find the program on the Hub, view it, copy it and rate it with 1 to 5 stars. They get the plan only:
+no results, set notes or 1RMs, and no values calculated from a 1RM. Nothing is visible without a
+session.
+
+Only its owner can copy a private program, whoever else it is shared with. Copies made while it was
+public stay with the people who made them. An owner cannot publish the same plan twice.
+
+The Hub searches by name, filters by tag and sorts by copies, stars or name.
+
+## Profiles
+
+Each user has a profile at `/@handle`, for signed-in users, with their picture, bio and most copied
+public programs. A coach's profile also has their rating and reviews. A trainee coached for 28 days
+or more can leave one review. Users can ask for coaching there; the coach accepts with a program, or
+declines, under Trainees. Featured programs and requests can be switched off in your account.
 
 ## Run
 
@@ -121,6 +143,10 @@ Upgrading to sharing and set status (migration `0004`) adds fields with defaults
 Pending) and gives each program one history entry for the new shape. Back up first. An editing
 session left open during the upgrade will be asked to reload once.
 
+Upgrading to the Hub and profiles (migration `0008`) makes every existing program private, counts the
+copies already made and shows no notice for coaching that ended before. It adds no history entries.
+Back up first.
+
 ### Moving to accounts in Supabase Auth
 
 Upgrading from a version with its own login (migrations `0007` and later) moves users one way, so
@@ -137,8 +163,8 @@ docker compose -f docker/docker-compose.yml run --rm test pnpm -r test
 ```
 
 The `test` service starts its own Auth server on the test database. Rebuild (`--build`) after
-changing code: the source is copied into the image. `pnpm visual:008` compares the screens with
-their design frames.
+changing code: the source is copied into the image. `pnpm visual:008` and `pnpm visual:009` compare
+the screens with their design frames.
 
 ## Layout
 

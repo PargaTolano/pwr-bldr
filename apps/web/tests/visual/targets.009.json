@@ -3576,6 +3576,4194 @@
         ]
       }
     },
+    "profile": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "slots": {
+        "main": {
+          "node": "10072 Main",
+          "box": {
+            "x": 216,
+            "y": 0,
+            "w": 1224,
+            "h": 1304
+          },
+          "w": 1224,
+          "h": 1304,
+          "pad": [
+            32,
+            24,
+            64,
+            24
+          ],
+          "gap": 32,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 32,
+            "weight": 600,
+            "lh": 40,
+            "color": "#f4f5f7",
+            "letterSpacing": -0.32
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "profile-header": {
+          "node": "10073 Profile header",
+          "box": {
+            "x": 240,
+            "y": 32,
+            "w": 1176,
+            "h": 256
+          },
+          "w": 1176,
+          "h": 256,
+          "pad": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "gap": 24,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 32,
+            "weight": 600,
+            "lh": 40,
+            "color": "#f4f5f7",
+            "letterSpacing": -0.32
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "profile-picture": {
+          "node": "10074 Profile picture",
+          "box": {
+            "x": 265,
+            "y": 57,
+            "w": 96,
+            "h": 96
+          },
+          "w": 96,
+          "h": 96,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "radius": 9999,
+          "bg": "#0f6a64",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              2,
+              2,
+              2,
+              2
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 32,
+            "weight": 600,
+            "lh": 40,
+            "color": "#f4f5f7",
+            "letterSpacing": -0.32
+          }
+        },
+        "rating-summary": {
+          "node": "10086 Rating summary",
+          "box": {
+            "x": 1171,
+            "y": 57,
+            "w": 220,
+            "h": 206
+          },
+          "w": 220,
+          "h": 206,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 8,
+          "radius": 8,
+          "bg": "#08151f",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "rating": {
+          "node": "10149 Rating",
+          "box": {
+            "x": 1240,
+            "y": 108,
+            "w": 88,
+            "h": 16
+          },
+          "w": 88,
+          "hugW": true,
+          "h": 16,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 2,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "featured-programs": {
+          "node": "10092 Featured programs",
+          "box": {
+            "x": 240,
+            "y": 320,
+            "w": 1176,
+            "h": 518
+          },
+          "w": 1176,
+          "h": 518,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 12,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          },
+          "icon": {
+            "size": 16,
+            "color": "#b4bbc4"
+          }
+        },
+        "program-grid": {
+          "node": "10098 Grid",
+          "box": {
+            "x": 240,
+            "y": 374,
+            "w": 1176,
+            "h": 464
+          },
+          "w": 1176,
+          "h": 464,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 16,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#0fbf9b",
+            "letterSpacing": 0
+          },
+          "icon": {
+            "size": 16,
+            "color": "#b4bbc4"
+          }
+        },
+        "program-card": {
+          "node": "10170 Program card",
+          "box": {
+            "x": 240,
+            "y": 374,
+            "w": 580,
+            "h": 144
+          },
+          "w": 580,
+          "h": 144,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 8,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#0fbf9b",
+            "letterSpacing": 0
+          },
+          "icon": {
+            "size": 16,
+            "color": "#b4bbc4"
+          }
+        },
+        "visibility-tag": {
+          "node": "10175 Visibility",
+          "box": {
+            "x": 391,
+            "y": 391,
+            "w": 53,
+            "h": 22
+          },
+          "w": 53,
+          "hugW": true,
+          "h": 22,
+          "pad": [
+            2,
+            8,
+            2,
+            8
+          ],
+          "radius": 9999,
+          "bg": "transparent",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44
+          }
+        },
+        "program-tags": {
+          "node": "16965 Tags",
+          "box": {
+            "x": 257,
+            "y": 445,
+            "w": 546,
+            "h": 28
+          },
+          "w": 546,
+          "h": 28,
+          "pad": [
+            4,
+            0,
+            0,
+            0
+          ],
+          "gap": 8,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44
+          }
+        },
+        "reviews": {
+          "node": "10099 Reviews",
+          "box": {
+            "x": 240,
+            "y": 870,
+            "w": 1176,
+            "h": 370
+          },
+          "w": 1176,
+          "h": 370,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 12,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "rating-breakdown": {
+          "node": "10106 Breakdown",
+          "box": {
+            "x": 240,
+            "y": 924,
+            "w": 260,
+            "h": 194
+          },
+          "w": 260,
+          "h": 194,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 12,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "review-list": {
+          "node": "10107 Review list",
+          "box": {
+            "x": 516,
+            "y": 924,
+            "w": 900,
+            "h": 316
+          },
+          "w": 900,
+          "h": 316,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 16,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "featured-header": {
+          "node": "10093 Section header",
+          "box": {
+            "x": 240,
+            "y": 320,
+            "w": 1176,
+            "h": 42
+          },
+          "w": 1176,
+          "h": 42,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 0,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "reviews-header": {
+          "node": "10100 Section header",
+          "box": {
+            "x": 240,
+            "y": 870,
+            "w": 1176,
+            "h": 42
+          },
+          "w": 1176,
+          "h": 42,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 0,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "review-card-0": {
+          "node": "10272 Review card",
+          "box": {
+            "x": 516,
+            "y": 924,
+            "w": 442,
+            "h": 150
+          },
+          "w": 442,
+          "h": 150,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 12,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "review-card-1": {
+          "node": "10292 Review card",
+          "box": {
+            "x": 974,
+            "y": 924,
+            "w": 442,
+            "h": 150
+          },
+          "w": 442,
+          "h": 150,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 12,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "review-card-2": {
+          "node": "10312 Review card",
+          "box": {
+            "x": 516,
+            "y": 1090,
+            "w": 442,
+            "h": 150
+          },
+          "w": 442,
+          "h": 150,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 12,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "review-card-3": {
+          "node": "10332 Review card",
+          "box": {
+            "x": 974,
+            "y": 1090,
+            "w": 442,
+            "h": 150
+          },
+          "w": 442,
+          "h": 150,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 12,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        }
+      },
+      "texts": {
+        "profile-header": [
+          {
+            "text": "CO",
+            "family": "Inter",
+            "size": 32,
+            "weight": 600,
+            "lh": 40,
+            "color": "#f4f5f7",
+            "letterSpacing": -0.32,
+            "box": {
+              "x": 49,
+              "y": 53,
+              "w": 48,
+              "h": 40
+            }
+          },
+          {
+            "text": "Coach Rivera",
+            "family": "Inter",
+            "size": 28,
+            "weight": 600,
+            "lh": 36,
+            "color": "#f4f5f7",
+            "letterSpacing": -0.28,
+            "box": {
+              "x": 145,
+              "y": 25,
+              "w": 177,
+              "h": 36
+            }
+          },
+          {
+            "text": "@coach",
+            "family": "Inter",
+            "size": 16,
+            "weight": 400,
+            "lh": 24,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 145,
+              "y": 61,
+              "w": 62,
+              "h": 24
+            }
+          },
+          {
+            "text": "Coach",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#0fbf9b",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 223,
+              "y": 65,
+              "w": 36,
+              "h": 16
+            }
+          },
+          {
+            "text": "Strength coach. Powerlifting meets since 2015. I write simple, auto-regulated programs built around RPE.",
+            "family": "Inter",
+            "size": 14,
+            "weight": 400,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 145,
+              "y": 93,
+              "w": 762,
+              "h": 20
+            }
+          },
+          {
+            "text": "12 active trainees",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 145,
+              "y": 121,
+              "w": 99,
+              "h": 16
+            }
+          },
+          {
+            "text": "6 public programs",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 260,
+              "y": 121,
+              "w": 103,
+              "h": 16
+            }
+          },
+          {
+            "text": "Joined Mar 2025",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 379,
+              "y": 121,
+              "w": 97,
+              "h": 16
+            }
+          },
+          {
+            "text": "COACH RATING",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 948,
+              "y": 42,
+              "w": 89,
+              "h": 16
+            }
+          },
+          {
+            "text": "4.8",
+            "family": "Inter",
+            "size": 28,
+            "weight": 600,
+            "lh": 36,
+            "color": "#f4f5f7",
+            "letterSpacing": -0.28,
+            "box": {
+              "x": 948,
+              "y": 66,
+              "w": 44,
+              "h": 36
+            }
+          },
+          {
+            "text": "from 23 trainee reviews",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 948,
+              "y": 110,
+              "w": 135,
+              "h": 16
+            }
+          },
+          {
+            "text": "Request coaching",
+            "family": "Inter",
+            "size": 13,
+            "weight": 500,
+            "lh": 16,
+            "color": "#06080a",
+            "letterSpacing": 0,
+            "box": {
+              "x": 985,
+              "y": 150,
+              "w": 112,
+              "h": 16
+            }
+          },
+          {
+            "text": "Share profile",
+            "family": "Inter",
+            "size": 13,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 1013,
+              "y": 190,
+              "w": 80,
+              "h": 16
+            }
+          }
+        ],
+        "program-card": [
+          {
+            "text": "FB X3 Strength",
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#0fbf9b",
+            "letterSpacing": 0,
+            "box": {
+              "x": 41,
+              "y": 18,
+              "w": 102,
+              "h": 20
+            }
+          },
+          {
+            "text": "Public",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 160,
+              "y": 20,
+              "w": 35,
+              "h": 16
+            }
+          },
+          {
+            "text": "Full-body 3×/week strength block with linear progression on the main lifts.",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 47,
+              "w": 546,
+              "h": 16
+            }
+          },
+          {
+            "text": "Strength",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 25,
+              "y": 79,
+              "w": 48,
+              "h": 16
+            }
+          },
+          {
+            "text": "Full body",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 97,
+              "y": 79,
+              "w": 51,
+              "h": 16
+            }
+          },
+          {
+            "text": "+1",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 164,
+              "y": 79,
+              "w": 13,
+              "h": 16
+            }
+          },
+          {
+            "text": "4.8",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 37,
+              "y": 111,
+              "w": 18,
+              "h": 16
+            }
+          },
+          {
+            "text": "1,284",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 91,
+              "y": 111,
+              "w": 31,
+              "h": 16
+            }
+          },
+          {
+            "text": "12 weeks · 3 days/wk",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 138,
+              "y": 111,
+              "w": 121,
+              "h": 16
+            }
+          }
+        ],
+        "rating-breakdown": [
+          {
+            "text": "Rating breakdown",
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 17,
+              "w": 123,
+              "h": 20
+            }
+          },
+          {
+            "text": "5 ★",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 49,
+              "w": 28,
+              "h": 16
+            }
+          },
+          {
+            "text": "18",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 223,
+              "y": 49,
+              "w": 20,
+              "h": 16
+            }
+          },
+          {
+            "text": "4 ★",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 77,
+              "w": 28,
+              "h": 16
+            }
+          },
+          {
+            "text": "3",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 223,
+              "y": 77,
+              "w": 20,
+              "h": 16
+            }
+          },
+          {
+            "text": "3 ★",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 105,
+              "w": 28,
+              "h": 16
+            }
+          },
+          {
+            "text": "1",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 223,
+              "y": 105,
+              "w": 20,
+              "h": 16
+            }
+          },
+          {
+            "text": "2 ★",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 133,
+              "w": 28,
+              "h": 16
+            }
+          },
+          {
+            "text": "1",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 223,
+              "y": 133,
+              "w": 20,
+              "h": 16
+            }
+          },
+          {
+            "text": "1 ★",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 161,
+              "w": 28,
+              "h": 16
+            }
+          },
+          {
+            "text": "0",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 223,
+              "y": 161,
+              "w": 20,
+              "h": 16
+            }
+          }
+        ],
+        "featured-header": [
+          {
+            "text": "Featured programs",
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 147,
+              "h": 24
+            }
+          },
+          {
+            "text": "Public on the Hub · most copied first",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 26,
+              "w": 207,
+              "h": 16
+            }
+          },
+          {
+            "text": "See all 6 on the Hub",
+            "family": "Inter",
+            "size": 13,
+            "weight": 500,
+            "lh": 16,
+            "color": "#0fbf9b",
+            "letterSpacing": 0,
+            "box": {
+              "x": 1052,
+              "y": 26,
+              "w": 124,
+              "h": 16
+            }
+          }
+        ],
+        "reviews-header": [
+          {
+            "text": "Coaching reviews",
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 139,
+              "h": 24
+            }
+          },
+          {
+            "text": "Only trainees coached for 4+ weeks can leave a review",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 26,
+              "w": 315,
+              "h": 16
+            }
+          },
+          {
+            "text": "See all 23 reviews",
+            "family": "Inter",
+            "size": 13,
+            "weight": 500,
+            "lh": 16,
+            "color": "#0fbf9b",
+            "letterSpacing": 0,
+            "box": {
+              "x": 1064,
+              "y": 26,
+              "w": 112,
+              "h": 16
+            }
+          }
+        ],
+        "review-card-0": [
+          {
+            "text": "AL",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 25.5,
+              "y": 27,
+              "w": 15,
+              "h": 16
+            }
+          },
+          {
+            "text": "@alex",
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 57,
+              "y": 17,
+              "w": 272,
+              "h": 20
+            }
+          },
+          {
+            "text": "Coached 6 months · UL UFB Hypertrophy",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 57,
+              "y": 37,
+              "w": 272,
+              "h": 16
+            }
+          },
+          {
+            "text": "Programming adjusts every week based on my RPE logs. Added 20 kg to my squat in one block.",
+            "family": "Inter",
+            "size": 14,
+            "weight": 400,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 65,
+              "w": 408,
+              "h": 40
+            }
+          },
+          {
+            "text": "Nov 30, 2026",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 17,
+              "y": 117,
+              "w": 77,
+              "h": 16
+            }
+          }
+        ],
+        "review-card-1": [
+          {
+            "text": "SA",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 25,
+              "y": 27,
+              "w": 16,
+              "h": 16
+            }
+          },
+          {
+            "text": "@sam",
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 57,
+              "y": 17,
+              "w": 272,
+              "h": 20
+            }
+          },
+          {
+            "text": "Coached 4 months · Meet Peak 9",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 57,
+              "y": 37,
+              "w": 272,
+              "h": 16
+            }
+          },
+          {
+            "text": "Hit a 15 kg total PR at my first meet. Attempt selection advice was spot on.",
+            "family": "Inter",
+            "size": 14,
+            "weight": 400,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 65,
+              "w": 408,
+              "h": 40
+            }
+          },
+          {
+            "text": "Oct 18, 2026",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 17,
+              "y": 117,
+              "w": 72,
+              "h": 16
+            }
+          }
+        ],
+        "review-card-2": [
+          {
+            "text": "TR",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 25.5,
+              "y": 27,
+              "w": 15,
+              "h": 16
+            }
+          },
+          {
+            "text": "@trainee",
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 57,
+              "y": 17,
+              "w": 272,
+              "h": 20
+            }
+          },
+          {
+            "text": "Coached 3 months · FB X3 Strength",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 57,
+              "y": 37,
+              "w": 272,
+              "h": 16
+            }
+          },
+          {
+            "text": "Great structure and quick feedback on form videos. Wish there were more accessory options.",
+            "family": "Inter",
+            "size": 14,
+            "weight": 400,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 65,
+              "w": 408,
+              "h": 40
+            }
+          },
+          {
+            "text": "Dec 12, 2026",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 17,
+              "y": 117,
+              "w": 74,
+              "h": 16
+            }
+          }
+        ],
+        "review-card-3": [
+          {
+            "text": "MO",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 23.5,
+              "y": 27,
+              "w": 19,
+              "h": 16
+            }
+          },
+          {
+            "text": "@morgan",
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 57,
+              "y": 17,
+              "w": 272,
+              "h": 20
+            }
+          },
+          {
+            "text": "Coached 1 year · Bench Specialization",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 57,
+              "y": 37,
+              "w": 272,
+              "h": 16
+            }
+          },
+          {
+            "text": "Bench went from 100 to 117.5 kg. Programs are clear and easy to follow on my phone.",
+            "family": "Inter",
+            "size": 14,
+            "weight": 400,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 65,
+              "w": 408,
+              "h": 40
+            }
+          },
+          {
+            "text": "Sep 2, 2026",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 17,
+              "y": 117,
+              "w": 69,
+              "h": 16
+            }
+          }
+        ]
+      }
+    },
+    "profile-mobile": {
+      "viewport": [
+        390,
+        844
+      ],
+      "slots": {
+        "main": {
+          "node": "10387 Main",
+          "box": {
+            "x": 0,
+            "y": 56,
+            "w": 390,
+            "h": 2710
+          },
+          "w": 390,
+          "h": 2710,
+          "pad": [
+            20,
+            16,
+            48,
+            16
+          ],
+          "gap": 28,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 22,
+            "weight": 600,
+            "lh": 28,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "profile-header": {
+          "node": "10388 Profile header",
+          "box": {
+            "x": 16,
+            "y": 76,
+            "w": 358,
+            "h": 496
+          },
+          "w": 358,
+          "h": 496,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 16,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 22,
+            "weight": 600,
+            "lh": 28,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "profile-picture": {
+          "node": "10389 Profile picture",
+          "box": {
+            "x": 33,
+            "y": 93,
+            "w": 72,
+            "h": 72
+          },
+          "w": 72,
+          "h": 72,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "radius": 9999,
+          "bg": "#0f6a64",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              2,
+              2,
+              2,
+              2
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 22,
+            "weight": 600,
+            "lh": 28,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "rating-summary": {
+          "node": "10403 Rating summary",
+          "box": {
+            "x": 33,
+            "y": 349,
+            "w": 324,
+            "h": 206
+          },
+          "w": 324,
+          "h": 206,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 8,
+          "radius": 8,
+          "bg": "#08151f",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "rating": {
+          "node": "10407 Rating",
+          "box": {
+            "x": 102,
+            "y": 400,
+            "w": 88,
+            "h": 16
+          },
+          "w": 88,
+          "hugW": true,
+          "h": 16,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 2,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "featured-programs": {
+          "node": "10429 Featured programs",
+          "box": {
+            "x": 16,
+            "y": 600,
+            "w": 358,
+            "h": 1098
+          },
+          "w": 358,
+          "h": 1098,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 12,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          },
+          "icon": {
+            "size": 16,
+            "color": "#b4bbc4"
+          }
+        },
+        "program-grid": {
+          "node": "10435 Grid",
+          "box": {
+            "x": 16,
+            "y": 678,
+            "w": 358,
+            "h": 1020
+          },
+          "w": 358,
+          "h": 1020,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 12,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#0fbf9b",
+            "letterSpacing": 0
+          },
+          "icon": {
+            "size": 16,
+            "color": "#b4bbc4"
+          }
+        },
+        "program-card": {
+          "node": "10436 Program card",
+          "box": {
+            "x": 16,
+            "y": 678,
+            "w": 358,
+            "h": 160
+          },
+          "w": 358,
+          "h": 160,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 8,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#0fbf9b",
+            "letterSpacing": 0
+          },
+          "icon": {
+            "size": 16,
+            "color": "#b4bbc4"
+          }
+        },
+        "visibility-tag": {
+          "node": "10441 Visibility",
+          "box": {
+            "x": 167,
+            "y": 695,
+            "w": 53,
+            "h": 22
+          },
+          "w": 53,
+          "hugW": true,
+          "h": 22,
+          "pad": [
+            2,
+            8,
+            2,
+            8
+          ],
+          "radius": 9999,
+          "bg": "transparent",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44
+          }
+        },
+        "program-tags": {
+          "node": "16971 Tags",
+          "box": {
+            "x": 33,
+            "y": 765,
+            "w": 324,
+            "h": 28
+          },
+          "w": 324,
+          "h": 28,
+          "pad": [
+            4,
+            0,
+            0,
+            0
+          ],
+          "gap": 8,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44
+          }
+        },
+        "reviews": {
+          "node": "10538 Reviews",
+          "box": {
+            "x": 16,
+            "y": 1726,
+            "w": 358,
+            "h": 992
+          },
+          "w": 358,
+          "h": 992,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 12,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "rating-breakdown": {
+          "node": "10545 Breakdown",
+          "box": {
+            "x": 16,
+            "y": 1804,
+            "w": 358,
+            "h": 194
+          },
+          "w": 358,
+          "h": 194,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 12,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "review-list": {
+          "node": "10571 Review list",
+          "box": {
+            "x": 16,
+            "y": 2014,
+            "w": 358,
+            "h": 704
+          },
+          "w": 358,
+          "h": 704,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 12,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "mobile-top-bar": {
+          "node": "10378 Top bar",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 390,
+            "h": 56
+          },
+          "w": 390,
+          "h": 56,
+          "pad": [
+            0,
+            16,
+            0,
+            8
+          ],
+          "radius": 0,
+          "bg": "#08151f",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          },
+          "icon": {
+            "size": 16,
+            "color": "#f4f5f7"
+          }
+        },
+        "featured-header": {
+          "node": "10430 Section header",
+          "box": {
+            "x": 16,
+            "y": 600,
+            "w": 358,
+            "h": 66
+          },
+          "w": 358,
+          "h": 66,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 8,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "reviews-header": {
+          "node": "10539 Section header",
+          "box": {
+            "x": 16,
+            "y": 1726,
+            "w": 358,
+            "h": 66
+          },
+          "w": 358,
+          "h": 66,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 8,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "review-card-0": {
+          "node": "10572 Review card",
+          "box": {
+            "x": 16,
+            "y": 2014,
+            "w": 358,
+            "h": 166
+          },
+          "w": 358,
+          "h": 166,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 12,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "review-card-1": {
+          "node": "10592 Review card",
+          "box": {
+            "x": 16,
+            "y": 2192,
+            "w": 358,
+            "h": 150
+          },
+          "w": 358,
+          "h": 150,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 12,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "review-card-2": {
+          "node": "10612 Review card",
+          "box": {
+            "x": 16,
+            "y": 2354,
+            "w": 358,
+            "h": 186
+          },
+          "w": 358,
+          "h": 186,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 12,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        },
+        "review-card-3": {
+          "node": "10632 Review card",
+          "box": {
+            "x": 16,
+            "y": 2552,
+            "w": 358,
+            "h": 166
+          },
+          "w": 358,
+          "h": 166,
+          "pad": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "gap": 12,
+          "radius": 12,
+          "bg": "#0a2233",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44
+          },
+          "icon": {
+            "size": 16,
+            "color": "#e0a23c"
+          }
+        }
+      },
+      "texts": {
+        "profile-header": [
+          {
+            "text": "CO",
+            "family": "Inter",
+            "size": 22,
+            "weight": 600,
+            "lh": 28,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 36,
+              "y": 39,
+              "w": 34,
+              "h": 28
+            }
+          },
+          {
+            "text": "Coach Rivera",
+            "family": "Inter",
+            "size": 28,
+            "weight": 600,
+            "lh": 36,
+            "color": "#f4f5f7",
+            "letterSpacing": -0.28,
+            "box": {
+              "x": 17,
+              "y": 105,
+              "w": 177,
+              "h": 36
+            }
+          },
+          {
+            "text": "@coach",
+            "family": "Inter",
+            "size": 16,
+            "weight": 400,
+            "lh": 24,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 141,
+              "w": 62,
+              "h": 24
+            }
+          },
+          {
+            "text": "Coach",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#0fbf9b",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 95,
+              "y": 145,
+              "w": 36,
+              "h": 16
+            }
+          },
+          {
+            "text": "Strength coach. Powerlifting meets since 2015. I write simple, auto-regulated programs built around RPE.",
+            "family": "Inter",
+            "size": 14,
+            "weight": 400,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 173,
+              "w": 324,
+              "h": 60
+            }
+          },
+          {
+            "text": "12 active trainees",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 241,
+              "w": 99,
+              "h": 16
+            }
+          },
+          {
+            "text": "6 public programs",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 128,
+              "y": 241,
+              "w": 103,
+              "h": 16
+            }
+          },
+          {
+            "text": "Joined Mar 2025",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 243,
+              "y": 241,
+              "w": 97,
+              "h": 16
+            }
+          },
+          {
+            "text": "COACH RATING",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 34,
+              "y": 290,
+              "w": 88,
+              "h": 16
+            }
+          },
+          {
+            "text": "4.8",
+            "family": "Inter",
+            "size": 28,
+            "weight": 600,
+            "lh": 36,
+            "color": "#f4f5f7",
+            "letterSpacing": -0.28,
+            "box": {
+              "x": 34,
+              "y": 314,
+              "w": 44,
+              "h": 36
+            }
+          },
+          {
+            "text": "from 23 trainee reviews",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 34,
+              "y": 358,
+              "w": 135,
+              "h": 16
+            }
+          },
+          {
+            "text": "Request coaching",
+            "family": "Inter",
+            "size": 13,
+            "weight": 500,
+            "lh": 16,
+            "color": "#06080a",
+            "letterSpacing": 0,
+            "box": {
+              "x": 123.5,
+              "y": 398,
+              "w": 111,
+              "h": 16
+            }
+          },
+          {
+            "text": "Share profile",
+            "family": "Inter",
+            "size": 13,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 151.5,
+              "y": 438,
+              "w": 79,
+              "h": 16
+            }
+          }
+        ],
+        "program-card": [
+          {
+            "text": "FB X3 Strength",
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#0fbf9b",
+            "letterSpacing": 0,
+            "box": {
+              "x": 41,
+              "y": 18,
+              "w": 102,
+              "h": 20
+            }
+          },
+          {
+            "text": "Public",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 160,
+              "y": 20,
+              "w": 35,
+              "h": 16
+            }
+          },
+          {
+            "text": "Full-body 3×/week strength block with linear progression on the main lifts.",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 47,
+              "w": 324,
+              "h": 32
+            }
+          },
+          {
+            "text": "Strength",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 25,
+              "y": 95,
+              "w": 48,
+              "h": 16
+            }
+          },
+          {
+            "text": "Full body",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 97,
+              "y": 95,
+              "w": 51,
+              "h": 16
+            }
+          },
+          {
+            "text": "+1",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 164,
+              "y": 95,
+              "w": 13,
+              "h": 16
+            }
+          },
+          {
+            "text": "4.8",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 37,
+              "y": 127,
+              "w": 18,
+              "h": 16
+            }
+          },
+          {
+            "text": "1,284",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 91,
+              "y": 127,
+              "w": 31,
+              "h": 16
+            }
+          },
+          {
+            "text": "12 weeks · 3 days/wk",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 138,
+              "y": 127,
+              "w": 121,
+              "h": 16
+            }
+          }
+        ],
+        "rating-breakdown": [
+          {
+            "text": "Rating breakdown",
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 17,
+              "w": 123,
+              "h": 20
+            }
+          },
+          {
+            "text": "5 ★",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 49,
+              "w": 28,
+              "h": 16
+            }
+          },
+          {
+            "text": "18",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 321,
+              "y": 49,
+              "w": 20,
+              "h": 16
+            }
+          },
+          {
+            "text": "4 ★",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 77,
+              "w": 28,
+              "h": 16
+            }
+          },
+          {
+            "text": "3",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 321,
+              "y": 77,
+              "w": 20,
+              "h": 16
+            }
+          },
+          {
+            "text": "3 ★",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 105,
+              "w": 28,
+              "h": 16
+            }
+          },
+          {
+            "text": "1",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 321,
+              "y": 105,
+              "w": 20,
+              "h": 16
+            }
+          },
+          {
+            "text": "2 ★",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 133,
+              "w": 28,
+              "h": 16
+            }
+          },
+          {
+            "text": "1",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 321,
+              "y": 133,
+              "w": 20,
+              "h": 16
+            }
+          },
+          {
+            "text": "1 ★",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 161,
+              "w": 28,
+              "h": 16
+            }
+          },
+          {
+            "text": "0",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 321,
+              "y": 161,
+              "w": 20,
+              "h": 16
+            }
+          }
+        ],
+        "featured-header": [
+          {
+            "text": "Featured programs",
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 147,
+              "h": 24
+            }
+          },
+          {
+            "text": "Public on the Hub · most copied first",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 26,
+              "w": 207,
+              "h": 16
+            }
+          },
+          {
+            "text": "See all 6 on the Hub",
+            "family": "Inter",
+            "size": 13,
+            "weight": 500,
+            "lh": 16,
+            "color": "#0fbf9b",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 50,
+              "w": 124,
+              "h": 16
+            }
+          }
+        ],
+        "reviews-header": [
+          {
+            "text": "Coaching reviews",
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 139,
+              "h": 24
+            }
+          },
+          {
+            "text": "Only trainees coached for 4+ weeks can leave a review",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 26,
+              "w": 315,
+              "h": 16
+            }
+          },
+          {
+            "text": "See all 23 reviews",
+            "family": "Inter",
+            "size": 13,
+            "weight": 500,
+            "lh": 16,
+            "color": "#0fbf9b",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 50,
+              "w": 112,
+              "h": 16
+            }
+          }
+        ],
+        "review-card-0": [
+          {
+            "text": "AL",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 25.5,
+              "y": 35,
+              "w": 15,
+              "h": 16
+            }
+          },
+          {
+            "text": "@alex",
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 57,
+              "y": 17,
+              "w": 188,
+              "h": 20
+            }
+          },
+          {
+            "text": "Coached 6 months · UL UFB Hypertrophy",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 57,
+              "y": 37,
+              "w": 188,
+              "h": 32
+            }
+          },
+          {
+            "text": "Programming adjusts every week based on my RPE logs. Added 20 kg to my squat in one block.",
+            "family": "Inter",
+            "size": 14,
+            "weight": 400,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 81,
+              "w": 324,
+              "h": 40
+            }
+          },
+          {
+            "text": "Nov 30, 2026",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 17,
+              "y": 133,
+              "w": 76,
+              "h": 16
+            }
+          }
+        ],
+        "review-card-1": [
+          {
+            "text": "SA",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 25,
+              "y": 27,
+              "w": 16,
+              "h": 16
+            }
+          },
+          {
+            "text": "@sam",
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 57,
+              "y": 17,
+              "w": 188,
+              "h": 20
+            }
+          },
+          {
+            "text": "Coached 4 months · Meet Peak 9",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 57,
+              "y": 37,
+              "w": 188,
+              "h": 16
+            }
+          },
+          {
+            "text": "Hit a 15 kg total PR at my first meet. Attempt selection advice was spot on.",
+            "family": "Inter",
+            "size": 14,
+            "weight": 400,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 65,
+              "w": 324,
+              "h": 40
+            }
+          },
+          {
+            "text": "Oct 18, 2026",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 17,
+              "y": 117,
+              "w": 71,
+              "h": 16
+            }
+          }
+        ],
+        "review-card-2": [
+          {
+            "text": "TR",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 25.5,
+              "y": 35,
+              "w": 15,
+              "h": 16
+            }
+          },
+          {
+            "text": "@trainee",
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 57,
+              "y": 17,
+              "w": 188,
+              "h": 20
+            }
+          },
+          {
+            "text": "Coached 3 months · FB X3 Strength",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 57,
+              "y": 37,
+              "w": 188,
+              "h": 32
+            }
+          },
+          {
+            "text": "Great structure and quick feedback on form videos. Wish there were more accessory options.",
+            "family": "Inter",
+            "size": 14,
+            "weight": 400,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 81,
+              "w": 324,
+              "h": 60
+            }
+          },
+          {
+            "text": "Dec 12, 2026",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 17,
+              "y": 153,
+              "w": 74,
+              "h": 16
+            }
+          }
+        ],
+        "review-card-3": [
+          {
+            "text": "MO",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#f4f5f7",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 23.5,
+              "y": 35,
+              "w": 19,
+              "h": 16
+            }
+          },
+          {
+            "text": "@morgan",
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 57,
+              "y": 17,
+              "w": 188,
+              "h": 20
+            }
+          },
+          {
+            "text": "Coached 1 year · Bench Specialization",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 57,
+              "y": 37,
+              "w": 188,
+              "h": 32
+            }
+          },
+          {
+            "text": "Bench went from 100 to 117.5 kg. Programs are clear and easy to follow on my phone.",
+            "family": "Inter",
+            "size": 14,
+            "weight": 400,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 17,
+              "y": 81,
+              "w": 324,
+              "h": 40
+            }
+          },
+          {
+            "text": "Sep 2, 2026",
+            "family": "Inter",
+            "size": 11,
+            "weight": 500,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0.44,
+            "box": {
+              "x": 17,
+              "y": 133,
+              "w": 68,
+              "h": 16
+            }
+          }
+        ]
+      }
+    },
+    "profile-loading": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "slots": {
+        "main": {
+          "node": "14623 Main",
+          "box": {
+            "x": 216,
+            "y": 0,
+            "w": 1224,
+            "h": 1304
+          },
+          "w": 1224,
+          "h": 1304,
+          "pad": [
+            32,
+            24,
+            64,
+            24
+          ],
+          "gap": 32,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "featured-programs": {
+          "node": "14665 Featured programs",
+          "box": {
+            "x": 240,
+            "y": 320,
+            "w": 1176,
+            "h": 518
+          },
+          "w": 1176,
+          "h": 518,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 12,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "program-grid": {
+          "node": "14671 Grid",
+          "box": {
+            "x": 240,
+            "y": 374,
+            "w": 1176,
+            "h": 464
+          },
+          "w": 1176,
+          "h": 464,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 16,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false
+        },
+        "reviews": {
+          "node": "14774 Reviews",
+          "box": {
+            "x": 240,
+            "y": 870,
+            "w": 1176,
+            "h": 370
+          },
+          "w": 1176,
+          "h": 370,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 12,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "review-list": {
+          "node": "14807 Review list",
+          "box": {
+            "x": 516,
+            "y": 924,
+            "w": 900,
+            "h": 316
+          },
+          "w": 900,
+          "h": 316,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 16,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-0": {
+          "node": "14888 Skeleton",
+          "box": {
+            "x": 240,
+            "y": 32,
+            "w": 1176,
+            "h": 256
+          },
+          "w": 1176,
+          "h": 256,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "featured-header": {
+          "node": "14666 Section header",
+          "box": {
+            "x": 240,
+            "y": 320,
+            "w": 1176,
+            "h": 42
+          },
+          "w": 1176,
+          "h": 42,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "skeleton-1": {
+          "node": "14889 Skeleton",
+          "box": {
+            "x": 240,
+            "y": 374,
+            "w": 580,
+            "h": 144
+          },
+          "w": 580,
+          "h": 144,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-2": {
+          "node": "14890 Skeleton",
+          "box": {
+            "x": 836,
+            "y": 374,
+            "w": 580,
+            "h": 144
+          },
+          "w": 580,
+          "h": 144,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-3": {
+          "node": "14891 Skeleton",
+          "box": {
+            "x": 240,
+            "y": 534,
+            "w": 580,
+            "h": 144
+          },
+          "w": 580,
+          "h": 144,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-4": {
+          "node": "14892 Skeleton",
+          "box": {
+            "x": 836,
+            "y": 534,
+            "w": 580,
+            "h": 144
+          },
+          "w": 580,
+          "h": 144,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-5": {
+          "node": "14893 Skeleton",
+          "box": {
+            "x": 240,
+            "y": 694,
+            "w": 580,
+            "h": 144
+          },
+          "w": 580,
+          "h": 144,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-6": {
+          "node": "14894 Skeleton",
+          "box": {
+            "x": 836,
+            "y": 694,
+            "w": 580,
+            "h": 144
+          },
+          "w": 580,
+          "h": 144,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "reviews-header": {
+          "node": "14775 Section header",
+          "box": {
+            "x": 240,
+            "y": 870,
+            "w": 1176,
+            "h": 42
+          },
+          "w": 1176,
+          "h": 42,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "skeleton-7": {
+          "node": "14895 Skeleton",
+          "box": {
+            "x": 240,
+            "y": 924,
+            "w": 260,
+            "h": 194
+          },
+          "w": 260,
+          "h": 194,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-8": {
+          "node": "14896 Skeleton",
+          "box": {
+            "x": 516,
+            "y": 924,
+            "w": 442,
+            "h": 150
+          },
+          "w": 442,
+          "h": 150,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-9": {
+          "node": "14897 Skeleton",
+          "box": {
+            "x": 974,
+            "y": 924,
+            "w": 442,
+            "h": 150
+          },
+          "w": 442,
+          "h": 150,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-10": {
+          "node": "14898 Skeleton",
+          "box": {
+            "x": 516,
+            "y": 1090,
+            "w": 442,
+            "h": 150
+          },
+          "w": 442,
+          "h": 150,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-11": {
+          "node": "14899 Skeleton",
+          "box": {
+            "x": 974,
+            "y": 1090,
+            "w": 442,
+            "h": 150
+          },
+          "w": 442,
+          "h": 150,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        }
+      },
+      "texts": {
+        "featured-header": [
+          {
+            "text": "Featured programs",
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 147,
+              "h": 24
+            }
+          },
+          {
+            "text": "Public on the Hub · most copied first",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 26,
+              "w": 207,
+              "h": 16
+            }
+          }
+        ],
+        "reviews-header": [
+          {
+            "text": "Coaching reviews",
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 139,
+              "h": 24
+            }
+          },
+          {
+            "text": "Only trainees coached for 4+ weeks can leave a review",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 26,
+              "w": 315,
+              "h": 16
+            }
+          }
+        ]
+      }
+    },
+    "profile-loading-mobile": {
+      "viewport": [
+        390,
+        844
+      ],
+      "slots": {
+        "main": {
+          "node": "14910 Main",
+          "box": {
+            "x": 0,
+            "y": 56,
+            "w": 390,
+            "h": 2662
+          },
+          "w": 390,
+          "h": 2662,
+          "pad": [
+            20,
+            16,
+            48,
+            16
+          ],
+          "gap": 28,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "featured-programs": {
+          "node": "14952 Featured programs",
+          "box": {
+            "x": 16,
+            "y": 600,
+            "w": 358,
+            "h": 1074
+          },
+          "w": 358,
+          "h": 1074,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 12,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "program-grid": {
+          "node": "14958 Grid",
+          "box": {
+            "x": 16,
+            "y": 654,
+            "w": 358,
+            "h": 1020
+          },
+          "w": 358,
+          "h": 1020,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 12,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false
+        },
+        "reviews": {
+          "node": "15061 Reviews",
+          "box": {
+            "x": 16,
+            "y": 1702,
+            "w": 358,
+            "h": 968
+          },
+          "w": 358,
+          "h": 968,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 12,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "review-list": {
+          "node": "15094 Review list",
+          "box": {
+            "x": 16,
+            "y": 1966,
+            "w": 358,
+            "h": 704
+          },
+          "w": 358,
+          "h": 704,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "gap": 12,
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false
+        },
+        "mobile-top-bar": {
+          "node": "14901 Top bar",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 390,
+            "h": 56
+          },
+          "w": 390,
+          "h": 56,
+          "pad": [
+            0,
+            16,
+            0,
+            8
+          ],
+          "radius": 0,
+          "bg": "#08151f",
+          "border": {
+            "color": "#0f405e",
+            "widths": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 14,
+            "weight": 600,
+            "lh": 20,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          },
+          "icon": {
+            "size": 16,
+            "color": "#f4f5f7"
+          }
+        },
+        "skeleton-0": {
+          "node": "15175 Skeleton",
+          "box": {
+            "x": 16,
+            "y": 76,
+            "w": 358,
+            "h": 496
+          },
+          "w": 358,
+          "h": 496,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "featured-header": {
+          "node": "14953 Section header",
+          "box": {
+            "x": 16,
+            "y": 600,
+            "w": 358,
+            "h": 42
+          },
+          "w": 358,
+          "h": 42,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "skeleton-1": {
+          "node": "15176 Skeleton",
+          "box": {
+            "x": 16,
+            "y": 654,
+            "w": 358,
+            "h": 160
+          },
+          "w": 358,
+          "h": 160,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-2": {
+          "node": "15177 Skeleton",
+          "box": {
+            "x": 16,
+            "y": 826,
+            "w": 358,
+            "h": 160
+          },
+          "w": 358,
+          "h": 160,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-3": {
+          "node": "15178 Skeleton",
+          "box": {
+            "x": 16,
+            "y": 998,
+            "w": 358,
+            "h": 160
+          },
+          "w": 358,
+          "h": 160,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-4": {
+          "node": "15179 Skeleton",
+          "box": {
+            "x": 16,
+            "y": 1170,
+            "w": 358,
+            "h": 160
+          },
+          "w": 358,
+          "h": 160,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-5": {
+          "node": "15180 Skeleton",
+          "box": {
+            "x": 16,
+            "y": 1342,
+            "w": 358,
+            "h": 160
+          },
+          "w": 358,
+          "h": 160,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-6": {
+          "node": "15181 Skeleton",
+          "box": {
+            "x": 16,
+            "y": 1514,
+            "w": 358,
+            "h": 160
+          },
+          "w": 358,
+          "h": 160,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "reviews-header": {
+          "node": "15062 Section header",
+          "box": {
+            "x": 16,
+            "y": 1702,
+            "w": 358,
+            "h": 42
+          },
+          "w": 358,
+          "h": 42,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "radius": 0,
+          "bg": "transparent",
+          "border": null,
+          "shadow": false,
+          "text": {
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0
+          }
+        },
+        "skeleton-7": {
+          "node": "15182 Skeleton",
+          "box": {
+            "x": 16,
+            "y": 1756,
+            "w": 358,
+            "h": 194
+          },
+          "w": 358,
+          "h": 194,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-8": {
+          "node": "15183 Skeleton",
+          "box": {
+            "x": 16,
+            "y": 1966,
+            "w": 358,
+            "h": 166
+          },
+          "w": 358,
+          "h": 166,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-9": {
+          "node": "15184 Skeleton",
+          "box": {
+            "x": 16,
+            "y": 2144,
+            "w": 358,
+            "h": 150
+          },
+          "w": 358,
+          "h": 150,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-10": {
+          "node": "15185 Skeleton",
+          "box": {
+            "x": 16,
+            "y": 2306,
+            "w": 358,
+            "h": 186
+          },
+          "w": 358,
+          "h": 186,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        },
+        "skeleton-11": {
+          "node": "15186 Skeleton",
+          "box": {
+            "x": 16,
+            "y": 2504,
+            "w": 358,
+            "h": 166
+          },
+          "w": 358,
+          "h": 166,
+          "radius": 12,
+          "bg": "#0c3046",
+          "border": null,
+          "shadow": false
+        }
+      },
+      "texts": {
+        "featured-header": [
+          {
+            "text": "Featured programs",
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 147,
+              "h": 24
+            }
+          },
+          {
+            "text": "Public on the Hub · most copied first",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 26,
+              "w": 207,
+              "h": 16
+            }
+          }
+        ],
+        "reviews-header": [
+          {
+            "text": "Coaching reviews",
+            "family": "Inter",
+            "size": 16,
+            "weight": 600,
+            "lh": 24,
+            "color": "#f4f5f7",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 139,
+              "h": 24
+            }
+          },
+          {
+            "text": "Only trainees coached for 4+ weeks can leave a review",
+            "family": "Inter",
+            "size": 12,
+            "weight": 400,
+            "lh": 16,
+            "color": "#b4bbc4",
+            "letterSpacing": 0,
+            "box": {
+              "x": 0,
+              "y": 26,
+              "w": 315,
+              "h": 16
+            }
+          }
+        ]
+      }
+    },
     "program-editor": {
       "viewport": [
         1440,

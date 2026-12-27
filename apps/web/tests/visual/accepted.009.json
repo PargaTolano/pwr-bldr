@@ -98,7 +98,7 @@
     "reason": "The description field is specified but not drawn: it makes the editing header 84 px taller.",
     "status": "proposed",
     "section": "{program-editor,program-editor-mobile}",
-    "slot": "program-header › {\"Description\",\"0/160\"}",
+    "slot": "program-header › {\"Description\",\"0/160\",\"What this program is for\"}",
     "prop": "wording"
   },
   {
@@ -127,7 +127,7 @@
     "reason": "The frame draws the select open under the viewing header. The app offers it only while editing (contracts/ui.md), so the editing header is shown.",
     "status": "proposed",
     "section": "state-owner-private",
-    "slot": "program-header › {\"Share\",\"Copy to my programs\",\"Edit\",\"Add a tag\",\"Up to 5 tags. Press Enter or comma to add one.\",\"Description\",\"0/160\",\"Numbered days\",\"Discard\",\"Save changes\"}",
+    "slot": "program-header › {\"Share\",\"Copy to my programs\",\"Edit\",\"Add a tag\",\"Up to 5 tags. Press Enter or comma to add one.\",\"Description\",\"0/160\",\"What this program is for\",\"Numbered days\",\"Discard\",\"Save changes\"}",
     "prop": "wording"
   },
   {
@@ -212,5 +212,96 @@
     "slot": "main",
     "prop": "height",
     "actual": "900"
+  },
+  {
+    "id": 24,
+    "where": "Hub cards, author",
+    "reason": "The author's handle is a link to their profile, so \"by\" and the handle are two texts. They read the same as drawn, 2 px narrower.",
+    "status": "proposed",
+    "section": "{hub,hub-mobile,hub-filtered,hub-filtered-mobile,hub-tag-menu}",
+    "slot": "program-card › {\"by @coach\",\"by @alex\",\"by\"}",
+    "prop": "wording"
+  },
+  {
+    "id": 25,
+    "where": "Hub cards, author",
+    "reason": "The author's handle is a link to their profile, so \"by\" and the handle are two texts. They read the same as drawn, 2 px narrower.",
+    "status": "proposed",
+    "section": "{hub,hub-mobile,hub-filtered,hub-filtered-mobile,hub-tag-menu}",
+    "slot": "program-card › \"by @coach\"",
+    "prop": "x",
+    "expected": "275–339",
+    "actual": "290–337"
+  },
+  {
+    "id": 26,
+    "where": "Coach rating",
+    "reason": "The design draws 4.8, but its own breakdown (18, 3, 1, 1, 0) averages 4.65. The app shows the real average, 4.7.",
+    "status": "proposed",
+    "section": "{profile,profile-mobile}",
+    "slot": "profile-header › \"4.8\"",
+    "prop": "wording",
+    "actual": "4.7"
+  },
+  {
+    "id": 27,
+    "where": "Coach rating, stars",
+    "reason": "The design draws 4.8, but its own breakdown (18, 3, 1, 1, 0) averages 4.65. The app shows the real average, 4.7. The narrower number moves the stars 3 px.",
+    "status": "proposed",
+    "section": "{profile,profile-mobile}",
+    "slot": "rating",
+    "prop": "x",
+    "maxShift": 3
+  },
+  {
+    "id": 28,
+    "where": "Third review, date",
+    "reason": "The design draws Dec 12, 2026 below older reviews. The app shows newest first, so the example is dated Oct 12.",
+    "status": "proposed",
+    "section": "{profile,profile-mobile}",
+    "slot": "review-card-2 › \"Dec 12, 2026\"",
+    "prop": "wording",
+    "actual": "Oct 12, 2026"
+  },
+  {
+    "id": 29,
+    "where": "Third review on mobile",
+    "reason": "The browser fits \"Great structure…\" in 2 lines where the design tool needs 3 (as #19), so this card and what follows are 20 px higher.",
+    "status": "proposed",
+    "section": "profile-mobile",
+    "slot": "{main,reviews,review-list,review-card-2}",
+    "prop": "height",
+    "delta": -20
+  },
+  {
+    "id": 30,
+    "where": "Third review on mobile",
+    "reason": "The browser fits \"Great structure…\" in 2 lines where the design tool needs 3 (as #19), so this card and what follows are 20 px higher.",
+    "status": "proposed",
+    "section": "profile-mobile",
+    "slot": "review-card-3",
+    "prop": "y",
+    "delta": -20
+  },
+  {
+    "id": 31,
+    "where": "Third review on mobile",
+    "reason": "The browser fits \"Great structure…\" in 2 lines where the design tool needs 3 (as #19), so this card and what follows are 20 px higher.",
+    "status": "proposed",
+    "section": "profile-mobile",
+    "slot": "review-card-2 › \"Great structure*",
+    "prop": "y",
+    "expected": "111",
+    "actual": "100.5"
+  },
+  {
+    "id": 32,
+    "where": "Third review on mobile",
+    "reason": "The browser fits \"Great structure…\" in 2 lines where the design tool needs 3 (as #19), so this card and what follows are 20 px higher.",
+    "status": "proposed",
+    "section": "profile-mobile",
+    "slot": "review-card-2 › \"Dec 12*",
+    "prop": "y",
+    "delta": -20
   }
 ]

@@ -1,4 +1,4 @@
-// Puts the app in the state each 009 design frame of stories 1 to 6 shows (feature 009, T004,
+// Puts the app in the state each 009 design frame shows (feature 009, T004,
 // contracts/ui.md "Visual check"), and the surfaces compared by eye. A scene opens a fresh page and
 // does what a person would do.
 import type { Page } from "playwright-core";
@@ -45,6 +45,25 @@ const typeTag = async (page: Page, text: string) => {
   await settle(page);
 };
 
+// ---- Public profile ----
+
+const profile = (handle: string) => async (page: Page) => {
+  await page.goto(`/@${handle}`);
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  await ready(page, `@${handle}`);
+};
+const loadingProfile = async (page: Page) => {
+  await page.route("**/api/profiles/*", () => {});
+  await page.goto("/@coach");
+  await page.locator('[data-slot="skeleton"]').filter({ visible: true }).nth(1).waitFor();
+  await ready(page, "Featured programs");
+};
+const acceptDialog = async (page: Page) => {
+  await open(page, "/trainees", "Coaching requests");
+  await press(page, /^Accept/);
+  await page.locator(DIALOG).waitFor();
+};
+
 // ---- Program ----
 
 const view = (id: string) => (page: Page) => open(page, `/programs/${id}`, "UL UFB");
@@ -70,7 +89,7 @@ const addTags = async (page: Page, tags: string[]) => {
 const at = (origin: string, act: Step["act"]): Step[] => [{ act, origin }];
 const just = (act: Step["act"]): Step[] => [{ act }];
 
-export function scenes009(s: Seeded009): { hub: Scene009[]; programs: Scene009[] } {
+export function scenes009(s: Seeded009): { hub: Scene009[]; profile: Scene009[]; programs: Scene009[] } {
   const scene = (frame: string, who: Who, steps: Step[]): Scene009 => ({ frame, who, steps });
   return {
     hub: [
@@ -83,6 +102,12 @@ export function scenes009(s: Seeded009): { hub: Scene009[]; programs: Scene009[]
         await typeTag(p, "pow");
       })),
       scene("hub-empty", "coach", just(filtered([...TWO, "Conditioning"], 0))),
+    ],
+    profile: [
+      scene("profile", "visitor", just(profile("coach"))),
+      scene("profile-mobile", "visitor", just(profile("coach"))),
+      scene("profile-loading", "visitor", just(loadingProfile)),
+      scene("profile-loading-mobile", "visitor", just(loadingProfile)),
     ],
     programs: [
       scene("program-editor", "coach", just((p) => edit(p, s.draft))),
@@ -168,6 +193,32 @@ export function undrawn009(s: Seeded009): { name: string; who: Who; act: Step["a
         await open(p, "/hub", "Hub");
       },
     },
+    { name: "hub-by-user", who: "visitor", act: (p) => open(p, "/hub?by=coach", "Programs by @coach") },
+    { name: "profile-not-a-coach", who: "visitor", act: profile("liftlab") },
+    { name: "profile-own", who: "coach", act: profile("coach") },
+    { name: "profile-request-sent", who: "viewer", act: profile("coach") },
+    { name: "profile-not-found", who: "visitor", act: (p) => open(p, "/@nobody", "Profile not found") },
+    {
+      name: "profile-all-reviews",
+      who: "visitor",
+      act: async (p) => {
+        await profile("coach")(p);
+        await press(p, "See all 23 reviews");
+        await p.locator('[data-slot="reviews"]').scrollIntoViewIfNeeded();
+      },
+    },
+    {
+      name: "review-edit",
+      who: "trainee",
+      act: async (p) => {
+        await profile("coach")(p);
+        await press(p, "Edit your review");
+        await p.locator(DIALOG).waitFor();
+      },
+    },
+    { name: "coaching-requests", who: "coach", act: (p) => open(p, "/trainees", "Coaching requests") },
+    { name: "coaching-requests-only", who: "former", act: (p) => open(p, "/trainees", "Coaching requests") },
+    { name: "accept-request", who: "coach", act: acceptDialog },
     {
       name: "hub-error",
       who: "coach",
