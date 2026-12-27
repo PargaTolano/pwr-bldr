@@ -320,7 +320,7 @@ and error states) MUST be composed only from these components and tokens.
 
 ### Backend
 - Failure classes map to HTTP status codes: 400 invalid input, 401 unauthorized, 403 forbidden,
-  404 not found, 409 conflict, 500 unexpected failure.
+  404 not found, 409 conflict, 429 too many attempts, 500 unexpected failure.
 - Error messages MUST be user-friendly and contextually accurate to the action attempted. The
   response shape is not fixed.
 - Validation MUST run in the API and in the web forms, using the Zod schemas in
@@ -358,9 +358,11 @@ On UI and UX, Principle VI and the Design System prevail over every other projec
   level there contradicted R-04 and R-09.
 - **3.1.0 (2026-12-24):** Merged the account amendments (1.5.0 on their branch): authentication by
   Supabase Auth, and R-14 also covers Google sign-in and email changes.
+- **3.2.0 (2026-12-27):** Added status 429 to the backend failure classes, so that "wait and try
+  again" can be told apart from invalid input (008 FR-069).
 - **Pending revisits:** R-12 awaits a legally reviewed rule. Two drawn colour pairs miss WCAG AA (danger text on
   danger-subtle, about 3.7:1; border against surfaces, about 1.5:1) and MUST be revisited in the
   design file. Its guidelines note also names other warning and info colours (`#D97706`,
   `#0284C7`) than its variables; the variables apply until the note is corrected.
 
-**Version**: 3.1.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-24
+**Version**: 3.2.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-27
