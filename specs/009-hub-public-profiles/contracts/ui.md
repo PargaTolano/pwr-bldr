@@ -69,7 +69,7 @@ comboboxes: arrows move, Enter picks, Backspace in an empty field removes the la
 instead; empty training data and 1RMs for visitors; "End coaching" on the trainee's screen, which is
 specified but not drawn; the description line in the program header, likewise.
 
-**Proposed, for the design owner**: the eyebrow "Coached by Coach Rivera" shows the coach's email, as
+**Accepted by the design owner (2026-12-27)**: the eyebrow "Coached by Coach Rivera" shows the coach's email, as
 today, until display names exist; the "states" frame draws seven headers on one sheet, so each is
 compared on its own.
 

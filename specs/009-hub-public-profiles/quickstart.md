@@ -54,8 +54,8 @@ feature, start it on a database that already has `0008`: `0007` must apply.
 
 - **Typecheck and tests**: all pass (510 API, 435 web and 1 todo, 89 shared). With seven test jobs at
   once, `packages/shared/tests/units.test.ts` can reach its 5 s limit; it passes on its own.
-- **Visual check**: no open differences and a clean audit from 390 to 1920 px. The proposed differences
-  await the design owner in `review/index.html` (T088).
+- **Visual check**: no open differences and a clean audit from 390 to 1920 px. The design owner
+  accepted every recorded difference on 2026-12-27 (T088, `review/index.html`).
 - **By hand, 1 to 7**: all as expected, in Chromium driven by a script, with new accounts. In step 3 the
   stranger reads "You no longer have access to this program.", the same as for a program that does not exist.
 - **Handles**: `/@vite`, `/@fs` and `/@john.doe` open the app on the development server.

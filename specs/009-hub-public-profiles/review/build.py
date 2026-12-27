@@ -28,7 +28,7 @@ for kind, source in (("app", "."), ("undrawn", "undrawn")):
             shutil.copy(os.path.join(folder, n), target)
 accepted = json.load(open(os.path.join(here, "../../../apps/web/tests/visual/accepted.009.json")))
 decisions = "".join(f'<tr><td>#{a["id"]}</td><td>{html.escape(a["where"])}</td><td>{html.escape(a["reason"])}</td></tr>'
-                    for a in accepted if a["status"].startswith("proposed"))
+                    for a in accepted)
 def img(path, label):
     file = os.path.join(here, path)
     if not os.path.exists(file):
@@ -49,7 +49,7 @@ page = f'''<!doctype html><meta charset="utf-8"><title>009 side by side</title>
 img{{width:100%;border:1px solid #0f405e}}figcaption{{color:#b4bbc4;margin-bottom:4px}}table{{border-collapse:collapse;margin-top:8px}}td,th{{border:1px solid #0f405e;padding:4px 8px;text-align:left}}
 .none{{color:#b4bbc4}}summary{{cursor:pointer;margin-top:8px}}h3{{margin:24px 0 4px}}</style>
 <h1>Hub and public profiles (009): design beside app</h1><p>Check run {html.escape(re.search(r"Generated (\S+)", report).group(1))}; built {datetime.datetime.now():%Y-%m-%d %H:%M}. Click an image for full size.</p>
-<h2>Differences to decide</h2><table><tr><th>No.</th><th>Where</th><th>Why the app differs</th></tr>{decisions}</table>
+<h2>Accepted differences</h2><table><tr><th>No.</th><th>Where</th><th>Why the app differs</th></tr>{decisions}</table>
 {"".join(out)}<h2>Not drawn in the design (app only)</h2>{u}'''
 open(os.path.join(here, "index.html"), "w").write(page)
 print("wrote review/index.html")

@@ -313,7 +313,7 @@ T063 check before it merges. T062 to T064 then verify the result here.
 ## Phase 13: Polish and cross-cutting concerns
 
 - [X] T087 Run `pnpm visual:009` and fix every remaining difference, or record it in `apps/web/tests/visual/accepted.009.json`. The audit must pass from 390 to 1920 px
-- [ ] T088 Prepare the side by side review of every frame and undrawn surface in `specs/009-hub-public-profiles/review/`, as in 007, and get the design owner's decision on each proposed difference (SC-007, SC-009)
+- [X] T088 Prepare the side by side review of every frame and undrawn surface in `specs/009-hub-public-profiles/review/`, as in 007, and get the design owner's decision on each proposed difference (SC-007, SC-009)
 - [X] T089 [P] Update `README.md`: visibility, copying, Hub, ending coaching, profiles and the upgrade to `0008`
 - [X] T090 Run typecheck, all tests and every step of `specs/009-hub-public-profiles/quickstart.md`, including the upgrade check, and record the result there
 
