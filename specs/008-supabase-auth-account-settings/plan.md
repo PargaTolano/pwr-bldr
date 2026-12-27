@@ -163,6 +163,8 @@ Steps 2 to 4 must reach `main` together: between them nobody could log in or reg
 - **Public address** (FR-089, [research R19](research.md#r19-public-address)): it is one configured
   address, localhost by default. Changing it makes existing passkeys stop working, and a proxy in front
   must be counted in `PROXY_HOPS` or the password delay is shared between devices.
+- **Phone numbers can be held**: an unconfirmed request can keep the number's real owner from adding
+  it (research R1). Check again when Supabase Auth is upgraded, and before texts are enabled publicly.
 - **One more dependency per request**: if Auth is down, nobody can use the app. The API answers with
   the friendly error, never by skipping the check.
 - **Hub branch**: both features change `User` and the shell. The hub's first part (`0008`) merged first;

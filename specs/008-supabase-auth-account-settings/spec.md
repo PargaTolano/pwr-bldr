@@ -404,6 +404,9 @@ widths. Then let the request fail.
 - A security alert cannot be sent: the change it reports still stands, and the failure is logged.
 - Sending an email or text fails: the user sees a friendly message and can try again. On the recovery
   screen the message does not reveal whether the account exists.
+- Someone asks to add a phone number and never confirms it: until they do, another account may be
+  unable to confirm that number, and sees the same message as for a wrong or expired code. This is an
+  accepted limit of Supabase Auth v2.200.0 (research R1).
 
 **Second step**
 
@@ -648,8 +651,9 @@ widths. Then let the request fail.
 
 **Design and visual check**
 
-- **FR-075**: The screens in Design Reference MUST match their frames, with only the accepted
-  differences listed there.
+- **FR-075**: The screens in Design Reference MUST match their frames, with only the differences the
+  design owner accepted. `apps/web/tests/visual/accepted.008.json` is the complete list; Design
+  Reference names those that change the scope.
 - **FR-076**: The visual check MUST follow the procedure of feature 007 (its FR-047 to FR-053): built
   first and failing, run inside Docker Compose, targets taken from the design file, drawn data as
   seed, and a final side by side review by the design owner.
@@ -710,6 +714,9 @@ widths. Then let the request fail.
 **Decisions taken where the description was silent**
 
 - A handle that is given up can be taken by someone else at once.
+- The first handle shows the part of the email before the @ to other users. This is accepted and is
+  not a contact detail under FR-054, because the domain is never shown. Users can change it at once,
+  since the first handle does not count as a change (FR-016).
 - New passwords can have up to 72 bytes, the limit of Supabase. Longer existing ones keep working.
 - Display name is optional, up to 50 characters. When empty, the handle is shown in its place.
 - The three profile options start on, except "Accept new trainees", which starts off so nobody is

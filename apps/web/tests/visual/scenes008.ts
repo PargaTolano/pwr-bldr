@@ -224,18 +224,15 @@ const dialogOfSecurity = (name: string, then?: (page: Page) => Promise<void>) =>
   await settle(page);
 };
 
-/** Dialogs with neither a frame nor a capture, opened for the audit of widths, keyboard and touch. */
-export const audited008: { name: string; act: Step["act"] }[] = [
-  { name: "change-password", act: dialogOfSecurity("Change password") },
-  { name: "change-email", act: dialogOfSecurity("Change email") },
-  { name: "change-phone", act: dialogOfSecurity("Change phone") },
-  { name: "link-google", act: dialogOfSecurity("Link Google") },
-];
-
 /** Surfaces the design does not draw (spec, Design Reference): screenshots for review by eye. */
 export const undrawn008: { name: string; who: Scene008["who"]; act: Step["act"] }[] = [
   { name: "login", who: "anonymous", act: (p) => open(p, "/login", "Forgot password?") },
   { name: "signup", who: "anonymous", act: (p) => open(p, "/signup", "Continue with Google") },
+  { name: "change-password", who: "anonymous", act: dialogOfSecurity("Change password") },
+  { name: "change-email", who: "anonymous", act: dialogOfSecurity("Change email") },
+  { name: "change-phone", who: "anonymous", act: dialogOfSecurity("Change phone") },
+  { name: "link-google", who: "anonymous", act: dialogOfSecurity("Link Google") },
+  { name: "set-up-key", who: "anonymous", act: dialogOfSecurity("Add key") },
   {
     name: "second-step",
     who: "anonymous",

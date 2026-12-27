@@ -79,6 +79,9 @@ Design Reference. Loading frames hold the response back.
 
 ### Accepted differences
 
+Summary only. The complete list, with the ids used in tasks.md, is
+`apps/web/tests/visual/accepted.008.json`.
+
 | Where | Difference | Reason | Status |
 |---|---|---|---|
 | Every account frame | No Billing link or tab | Spec | Accepted |

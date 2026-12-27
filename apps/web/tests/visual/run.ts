@@ -18,7 +18,7 @@ import { COACH, TRAINEE, seed, session, shareUlUfb } from "./seed";
 import { seed007 } from "./seed007";
 import { scenes007, undrawn007 } from "./scenes007";
 import { seed008, passSecondStep, COACH008, PASSWORD008 } from "./seed008";
-import { audited008, passkeyCheck, scenes008, undrawn008 } from "./scenes008";
+import { passkeyCheck, scenes008, undrawn008 } from "./scenes008";
 import { CLOCK, PEOPLE, seedHub, seedPrograms, type Seeded009, type Who } from "./seed009";
 import { type Scene009, scenes009, undrawn009 } from "./scenes009";
 
@@ -512,20 +512,6 @@ async function frames008(browser: Browser) {
       }
       await page.close({ runBeforeUnload: false });
     }
-  }
-
-  // Dialogs that are captured nowhere else.
-  for (const dialog of audited008) {
-    const page = await (await contextFor("anonymous")).newPage();
-    page.setDefaultTimeout(8000);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    try {
-      await dialog.act(page);
-      await audit(page, dialog.name);
-    } catch (e) {
-      sections.push({ name: `audit/${dialog.name}`, diffs: [], error: (e as Error).message.split("\n")[0] });
-    }
-    await page.close({ runBeforeUnload: false });
   }
   sections.push(widths, keyboard, touch);
 }
