@@ -166,6 +166,12 @@ function back(trip: service.GoogleTrip | null, problem?: service.GoogleProblem):
   return url.pathname + url.search;
 }
 
+/** Keeps the page the person first asked for, which the login page holds in `next` (009 research R13). */
+function secondStepPage(trip: service.GoogleTrip): string {
+  const next = new URL(trip.returnTo, "http://app.invalid").searchParams.get("next");
+  return next ? `/second-step?${new URLSearchParams({ next })}` : "/second-step";
+}
+
 // A page, not a request of the app: every end is a redirect, never JSON.
 authRouter.get("/auth/google/callback", async (req, res) => {
   const trip = readCookie<service.GoogleTrip>(req, "pb_google");
@@ -182,7 +188,7 @@ authRouter.get("/auth/google/callback", async (req, res) => {
       clearCookie(res, "pb_recovery");
     }
     if (done.confirmation) setCookie(res, "pb_confirm", done.confirmation);
-    res.redirect(done.secondStep && !trip.popup ? "/second-step" : back(trip));
+    res.redirect(done.secondStep && !trip.popup ? secondStepPage(trip) : back(trip));
   } catch (failure) {
     if (!(failure instanceof service.GoogleRefused)) {
       // One line, so that nothing from outside can write log lines of its own.
@@ -317,4 +323,8 @@ authRouter.get("/uploads/profiles/:userId/:file", requireAuth, async (req, res, 
   res.sendFile(file, { root, headers: { "X-Content-Type-Options": "nosniff" } }, (error) => {
     if (error) next(res.headersSent ? error : notFound());
   });
+});
+
+authRouter.get("/profiles/:handle", requireAuth, async (req, res) => {
+  res.json(await service.publicProfile(userId(req), String(req.params.handle)));
 });

@@ -52,6 +52,15 @@ user, the profile of a user who does not coach, the Hub loading state and all er
 - Q: When does the "Make private" confirmation appear, if visibility is applied with "Save
   changes"? → A: On "Save changes", because that is when people lose access (default).
 
+### Session 2026-12-27
+
+- Q: How are history hashes kept unique when one owner has several programs with identical content?
+  → A: The program's id is part of what the hash is computed from.
+- Q: What happens to history entries saved with the old hash, without the program's id? → A: The
+  upgrade recalculates all of them with the id, so only one way of computing the hash remains.
+- Q: How is the coach named on a trainee's program, now that display names exist? → A: By display
+  name, or by handle without one, instead of by email.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Publish a program and let others view it (Priority: P1)
@@ -335,6 +344,8 @@ profiles and trainee sharing.
   weight.
 - An owner deletes a public program: it leaves the Hub, and its copies stay.
 - A program without weeks or training days is public: its card reads "0 weeks · 0 days/wk".
+- An owner creates, copies or receives several identical programs, also without weeks: each one is
+  created, with its own history.
 - Weeks have different numbers of training days: the card shows the highest.
 - Counts of one read "1 rating", "1 copy" and "1 week".
 - A program's order changes while the user loads more: no program is listed twice.
@@ -386,6 +397,15 @@ profiles and trainee sharing.
 - **FR-012**: Visitors MUST be able to open the details and images of custom exercises used in a
   public program. Those exercises MUST NOT appear in the visitors' exercise search.
 - **FR-013**: Visibility, tag and description changes MUST be recorded in the program history (R-08).
+- **FR-013a**: The hash of every history entry MUST be computed from the program's id as well as
+  its content, owner and previous hash (R-08), so that no two programs share one. Creating, copying
+  or assigning a program MUST therefore succeed even when the owner already has an identical one.
+  The comparison in FR-011 MUST NOT include the id, or identical programs would never be found.
+- **FR-013b**: The upgrade MUST recalculate the hashes of all existing history entries as in FR-013a,
+  in order, and MUST change nothing else in them. Every existing program's history MUST pass the
+  history check afterwards. If a history does not pass the check before the upgrade, the upgrade
+  MUST stop without changing anything, so that an altered history is never made to look valid
+  (default).
 
 **Ratings and copies shown on a program**
 
@@ -441,6 +461,9 @@ profiles and trainee sharing.
   the copy MUST stay private, all in one step that either happens completely or not at all.
 - **FR-035**: The new owner MUST see "Coaching ended. This program is yours now." on the program until
   they dismiss it. The dismissal MUST follow their account, not the device.
+- **FR-035a**: The program screen MUST name the coach by display name, or by handle when they have
+  none: in "Coached by …", in the trainee's "End coaching" dialog and in the notice of FR-035. The
+  coach's email MUST NOT be sent for these. The program list keeps showing emails, as today.
 - **FR-036**: When coaching ends for any reason other than the deletion of the trainee's account, the
   coach MUST lose access to the copy.
 - **FR-037**: When it ends because the trainee's account was deleted, that coach MUST keep read only

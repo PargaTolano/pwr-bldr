@@ -8,6 +8,7 @@ import { Login } from "./routes/Login";
 import { ProgramDetail } from "./routes/ProgramDetail";
 import { ProfileSettings } from "./routes/ProfileSettings";
 import { ProgramList } from "./routes/ProgramList";
+import { PublicProfile } from "./routes/PublicProfile";
 import { Progress } from "./routes/Progress";
 import { PublicOnly } from "./routes/PublicOnly";
 import { RequireAuth } from "./routes/RequireAuth";
@@ -54,6 +55,8 @@ export const routes: RouteObject[] = [
       { path: "/account", element: <Navigate to="/account/profile" replace /> },
       { path: "/account/profile", element: <ProfileSettings /> },
       { path: "/account/security", element: <SecuritySettings /> },
+      // Profiles, "/@handle". Any other single part goes to the programs (009 research R13).
+      { path: "/:handle", element: <PublicProfile /> },
       // Unknown paths: RequireAuth sends visitors to login first.
       { path: "*", element: <Navigate to="/programs" replace /> },
     ],

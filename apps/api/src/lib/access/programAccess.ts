@@ -1,6 +1,7 @@
 import type { ProgramRole, Visibility } from "@pwr-bldr/shared";
 import type { Tx } from "../../db";
 import { forbidden, notFound } from "../../middleware/errorHandler";
+import { publicName } from "../publicHandle";
 import { formerCoachLink } from "./progressScope";
 
 export const PROGRAM_NOT_FOUND = "Program not found.";
@@ -22,28 +23,30 @@ export interface ProgramAccessInfo {
   trainee: string | null;
   /** The coach must be told that the trainee's account is logically deleted (R-13). */
   traineeDeleted: boolean;
-  /** The former coach's handle, for a new owner who has not dismissed the notice (009 FR-035). */
+  /** The former coach's name, for a new owner who has not dismissed the notice (009 FR-035). */
   endedCoach: string | null;
 }
+
+const NAME = { displayName: true, handle: true } as const;
 
 const formerLink = (tx: Tx, userId: string, programId: string) =>
   tx.programShare.findFirst({
     where: { programId, ...formerCoachLink(userId) },
-    select: { recipient: { select: { email: true } }, sharedBy: { select: { email: true } } },
+    select: { recipient: { select: { email: true } }, sharedBy: { select: NAME } },
   });
 
 /**
- * The handle of who coached this owner, while their latest coaching link on the program ended and the notice is
+ * The name of who coached this owner, while their latest coaching link on the program ended and the notice is
  * not dismissed. A deleted trainee is told nothing (research R8).
  */
 async function endedCoach(tx: Tx, userId: string, programId: string): Promise<string | null> {
   const link = await tx.programShare.findFirst({
     where: { programId, recipientId: userId, level: "TRAINEE" },
     orderBy: { createdAt: "desc" },
-    select: { endReason: true, noticeDismissedAt: true, sharedBy: { select: { handle: true } } },
+    select: { endReason: true, noticeDismissedAt: true, sharedBy: { select: NAME } },
   });
   if (!link?.endReason || link.endReason === "TRAINEE_DELETED" || link.noticeDismissedAt) return null;
-  return link.sharedBy.handle;
+  return publicName(link.sharedBy);
 }
 
 /**
@@ -63,7 +66,7 @@ export async function getProgramAccess(
       version: true,
       editVersion: true,
       visibility: true,
-      owner: { select: { email: true } },
+      owner: { select: NAME },
       shares: {
         where: { revokedAt: null },
         select: { recipientId: true, level: true, recipient: { select: { email: true, deletedAt: true } } },
@@ -90,7 +93,7 @@ export async function getProgramAccess(
       editVersion: program.editVersion,
       visibility: program.visibility,
     },
-    coach: former?.sharedBy.email ?? (coaching ? program.owner.email : null),
+    coach: former ? publicName(former.sharedBy) : coaching ? publicName(program.owner) : null,
     trainee: former?.recipient.email ?? coaching?.recipient.email ?? null,
     traineeDeleted: !!former || (role === "OWNER" && !!coaching?.recipient.deletedAt),
     endedCoach: role === "OWNER" ? await endedCoach(tx, userId, programId) : null,

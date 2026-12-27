@@ -182,3 +182,22 @@ Decisions behind [plan.md](plan.md). "Account feature" is the parallel auth bran
 - **Rationale**: FR-070 asks for the 007 procedure, and it already runs in Compose (R-01).
 - **Loading blocks**: the shared block belongs to the account feature, so the Hub uses the existing
   "Loading…" text until the merge.
+
+## R18. History hashes include the program's id
+
+- **Decision**: `historyHash` covers `{ programId, content, ownerId, prevHash }`. The unique index on
+  `hash` stays. `planHash` (R5) does not change: with an id, it would never find a duplicate.
+- **Rationale**: Programs without weeks contain no ids of their own, so two with the same name and
+  owner had the same first hash and the second one failed with a 500 (FR-013a).
+- **Existing entries**: `rehashHistory()` in `history/service.ts`, run by `prisma/rehashHistory.ts`. In
+  one transaction it locks `ProgramHistory` and, program by program, checks the history with the old
+  formula and writes `hash` and `prevHash` in order of `sequence`, deleted programs included. If one
+  history fails the check, everything is rolled back and it exits with an error that names the program and entry (FR-013b).
+- **Once only**: the same transaction records the step in the new table `UpgradeStep`, and later
+  starts skip it. Otherwise every start would check all histories, and could not tell an altered new
+  entry from an old one.
+- **Order**: after `migrate deploy` and before `convertHistory.ts`, which appends entries with the new
+  formula. The old formula exists only inside this step.
+- **Alternatives**: SQL in the migration (the hash needs the TypeScript canonical JSON code); a formula
+  version on each entry (keeps two formulas for good; declined on 2026-12-27); uniqueness per program
+  only (the id was preferred).

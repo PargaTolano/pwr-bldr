@@ -3,6 +3,9 @@
 Migration `0008_hub_profiles`. It is additive except for one `DROP NOT NULL`, and independent of
 `0007` (account feature). Reasons are in [research.md](research.md).
 
+Migration `0009_history_program_id` only creates `UpgradeStep`. `prisma/rehashHistory.ts` then changes
+the data (R18).
+
 ## Changed tables
 
 ### Program
@@ -30,7 +33,17 @@ Migration `0008_hub_profiles`. It is additive except for one `DROP NOT NULL`, an
 | `endReason` | enum `CoachingEndReason`, nullable | only on ended `TRAINEE` links |
 | `noticeDismissedAt` | timestamp, nullable | the new owner dismissed the notice |
 
+### ProgramHistory
+
+No column changes. `hash` is now the SHA-256 of `programId`, `snapshot`, `ownerId` and `prevHash`, and
+stays unique. `hash` and `prevHash` of existing entries are recalculated once (R18).
+
 ## New tables
+
+### UpgradeStep
+
+`name` (primary key), `completedAt`. One row for each data step that must run only once:
+`rehash-history`.
 
 ### ProgramTag
 

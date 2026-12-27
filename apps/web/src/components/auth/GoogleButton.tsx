@@ -1,8 +1,10 @@
+import { localPath } from "@pwr-bldr/shared";
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { useAuthConfig } from "../../api/auth";
 import { googleProblem, NOT_CONFIGURED } from "../../lib/errorMessages";
 import { googleUrl, useGooglePopup } from "../../lib/google";
+import { useNext, withNext } from "../../lib/next";
 import { Button } from "../ui/button";
 import { ServiceButton } from "./ServiceButton";
 
@@ -12,10 +14,11 @@ const LABEL = "Continue with Google";
 export function GoogleButton() {
   const config = useAuthConfig();
   const { pathname } = useLocation();
+  const back = localPath.safeParse(withNext(pathname, useNext())).data ?? pathname;
   if (!config.data?.google) return <ServiceButton unavailable={NOT_CONFIGURED.google}>{LABEL}</ServiceButton>;
   return (
     <Button asChild variant="secondary" className="w-full">
-      <a href={googleUrl({ purpose: "login", returnTo: pathname })}>{LABEL}</a>
+      <a href={googleUrl({ purpose: "login", returnTo: back })}>{LABEL}</a>
     </Button>
   );
 }

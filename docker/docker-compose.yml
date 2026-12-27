@@ -130,6 +130,7 @@ services:
       - >-
         pnpm exec prisma migrate deploy &&
         pnpm --filter @pwr-bldr/api exec tsx ../../prisma/seed.ts &&
+        pnpm --filter @pwr-bldr/api exec tsx ../../prisma/rehashHistory.ts &&
         pnpm --filter @pwr-bldr/api exec tsx ../../prisma/convertHistory.ts &&
         pnpm --filter @pwr-bldr/api exec tsx ../../prisma/backfillPerformedAt.ts &&
         pnpm --filter @pwr-bldr/api exec tsx ../../prisma/moveUsersToSupabase.ts &&

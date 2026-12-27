@@ -1,0 +1,94 @@
+{
+  "page": {
+    "id": "44136fa3",
+    "hashes": {}
+  },
+  "decisions": {
+    "state-trainee-coached": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "b5908f344d5d87b2"
+    },
+    "state-coaching-ended": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "a8160b9f759ab612"
+    },
+    "end-coaching-trainee": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "607c3fe86991ce4a"
+    },
+    "coaching-requests": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "6d0131ea4ca35c9e"
+    },
+    "coaching-requests-only": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "624b5ca2fd30f707"
+    },
+    "accept-request": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "fb836adcc781747d"
+    },
+    "profile-request-sent": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "659ef61c67f5b94f"
+    },
+    "review-edit": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "528cebe26c94aa09"
+    },
+    "profile-all-reviews": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "3cb6d3169b2cce2e"
+    },
+    "profile-not-a-coach": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "d02d6c8c4251a79e"
+    },
+    "profile-not-found": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "e2b7a8ec8e19c34c"
+    },
+    "hub-by-user": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "059f83d0af267b3b"
+    },
+    "hub-loading": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "15b14e6396e9b918"
+    },
+    "hub-error": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "d36602d78983600f"
+    },
+    "description-field": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "527613ff55c63306"
+    },
+    "visitor-program": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "b7e3df669e07feab"
+    },
+    "profile-own": {
+      "decision": "accepted",
+      "date": "2026-12-27",
+      "hash": "6a6a362bd868d822",
+      "note": "First rejected because of a typo in the response. The user confirmed the current behaviour: no request or review on one's own profile."
+    }
+  }
+}

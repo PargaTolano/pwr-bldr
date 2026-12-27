@@ -3,12 +3,13 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { api } from "./client";
 
 /** The Hub's results, kept by what the address says, so that going back restores them (R10). */
-export const useHubPrograms = (q: string, tags: string[], sort: HubSort) =>
+export const useHubPrograms = (q: string, tags: string[], sort: HubSort, by: string) =>
   useInfiniteQuery({
-    queryKey: ["hub", q, tags, sort],
+    queryKey: ["hub", q, tags, sort, by],
     queryFn: ({ pageParam }) => {
       const query = new URLSearchParams({ q, sort, offset: String(pageParam) });
       for (const tag of tags) query.append("tag", tag);
+      if (by) query.set("by", by);
       return api<HubProgramList>("GET", `/hub/programs?${query}`);
     },
     initialPageParam: 0,

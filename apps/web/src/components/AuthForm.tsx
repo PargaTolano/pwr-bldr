@@ -6,6 +6,7 @@ import { useNavigate } from "react-router";
 import { useLogin, useRegister, useResendConfirmation } from "../api/auth";
 import { ApiError } from "../api/client";
 import { friendlyMessage } from "../lib/errorMessages";
+import { useNext, withNext } from "../lib/next";
 import { PasswordFields } from "./auth/PasswordFields";
 import { Field } from "./Field";
 import { Button } from "./ui/button";
@@ -23,6 +24,7 @@ interface Props {
 export function AuthForm({ mode, onSuccess, onSecondStep, layout }: Props) {
   const formId = useId();
   const navigate = useNavigate();
+  const next = useNext();
   const login = useLogin();
   const register = useRegister();
   const resend = useResendConfirmation();
@@ -43,7 +45,7 @@ export function AuthForm({ mode, onSuccess, onSecondStep, layout }: Props) {
         onSuccess: (response) => {
           if ("user" in response) return onSuccess?.();
           if (onSecondStep) return onSecondStep(response.secondStep);
-          void navigate("/second-step");
+          void navigate(withNext("/second-step", next));
         },
       });
     } else {

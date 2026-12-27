@@ -1,12 +1,13 @@
-import { hubSort, tagKey, type HubProgram, type HubSort } from "@pwr-bldr/shared";
+import { HUB_PAGE, hubSort, tagKey, type HubProgram, type HubSort } from "@pwr-bldr/shared";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useHubPrograms } from "../api/hub";
 import { HubFilters } from "../components/hub/HubFilters";
-import { ProgramCard } from "../components/hub/ProgramCard";
+import { CARD_GRID, CARD_SKELETON, ProgramCard } from "../components/hub/ProgramCard";
 import { SortControl } from "../components/hub/SortControl";
 import { Button } from "../components/ui/button";
 import { SearchField } from "../components/ui/search-field";
+import { RemovableTag } from "../components/ui/removable-tag";
 import { MAX_TAGS } from "../components/ui/tag-input";
 import { friendlyMessage } from "../lib/errorMessages";
 import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
@@ -30,6 +31,7 @@ export function Hub() {
   const sort = hubSort.catch("popularity").parse(params.get("sort") ?? undefined);
 
   const tags = addressTags(params);
+  const by = params.get("by") ?? "";
 
   const change = (edit: (next: URLSearchParams) => void, replace = false) =>
     setParams(
@@ -51,6 +53,7 @@ export function Hub() {
     change((next) => {
       next.delete("q");
       next.delete("tag");
+      next.delete("by");
     });
 
   // The field leads while typing; the address follows after a pause. A change of the address from
@@ -71,7 +74,7 @@ export function Hub() {
     return () => clearTimeout(timer);
   });
 
-  const results = useHubPrograms(q.trim(), tags, sort);
+  const results = useHubPrograms(q.trim(), tags, sort, by);
   const last = results.data?.pages.at(-1);
   // Results can shift between two groups; a program already shown is not repeated (FR-048).
   const programs = new Map<string, HubProgram>();
@@ -80,7 +83,7 @@ export function Hub() {
   const summary = () => {
     if (!last) return null;
     const total = last.total.toLocaleString("en-US");
-    if (q.trim() || tags.length > 0) return `${last.matching.toLocaleString("en-US")} of ${total} public programs`;
+    if (q.trim() || tags.length > 0 || by) return `${last.matching.toLocaleString("en-US")} of ${total} public programs`;
     return `${total} public program${last.total === 1 ? "" : "s"}`;
   };
 
@@ -108,11 +111,19 @@ export function Hub() {
         <SortControl className="justify-self-start" value={sort} onValueChange={(next: HubSort) => update("sort", next === "popularity" ? "" : next)} />
       </div>
 
+      {by && (
+        <div data-slot="author-filter" className="flex min-w-0">
+          <RemovableTag removeLabel={`Remove filter: programs by @${by}`} onRemove={() => change((next) => next.delete("by"))}>
+            Programs by @{by}
+          </RemovableTag>
+        </div>
+      )}
+
       {results.isPending && (
-        <SkeletonRegion className="flex flex-col gap-4">
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
+        <SkeletonRegion className={CARD_GRID}>
+          {Array.from({ length: HUB_PAGE }, (_, i) => (
+            <Skeleton key={i} className={CARD_SKELETON} />
+          ))}
         </SkeletonRegion>
       )}
       {results.isError && (
@@ -127,7 +138,7 @@ export function Hub() {
           className="flex flex-col items-center gap-3 rounded-lg border border-border-color bg-surface px-6 py-12 text-center"
         >
           <p className="text-body-strong text-text">No programs match</p>
-          <p className="text-body text-text-muted">Remove a tag or try another search.</p>
+          <p className="text-body text-text-muted">{by ? "Remove a filter or try another search." : "Remove a tag or try another search."}</p>
           <Button variant="secondary" onClick={clearFilters}>
             Clear filters
           </Button>
@@ -135,7 +146,7 @@ export function Hub() {
       )}
 
       {programs.size > 0 && (
-        <div data-slot="program-grid" className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-2">
+        <div data-slot="program-grid" className={CARD_GRID}>
           {[...programs.values()].map((program) => (
             <ProgramCard key={program.id} program={program} />
           ))}

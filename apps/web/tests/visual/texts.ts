@@ -62,6 +62,8 @@ function read(selector: string): { height: number; texts: Found[]; marks: Mark[]
     }
     text = text.replace(/\s+/g, " ").trim();
     if (!text) continue;
+    // The design types capitals; the app may set them in CSS.
+    if (cs.textTransform === "uppercase") text = text.toUpperCase();
     texts.push({
       text,
       family: (cs.fontFamily.split(",")[0] ?? "").replace(/["']/g, "").replace(/ Variable$/, "").trim(),

@@ -2,8 +2,9 @@
 // the API, as seed.ts does; the drawn copies, ratings and total of public programs with SQL, because
 // they stand for thousands of accounts.
 //
-// Two steps: `seedHub` makes exactly the 214 public programs the Hub frames count; `seedPrograms` adds
-// the programs of the header frames afterwards, so that run.ts can measure the Hub in between.
+// Three steps: `seedHub` makes exactly the 214 public programs the Hub frames count; `seedProfile` adds
+// the coach's name, trainees and reviews; `seedPrograms` adds the programs of the header frames, and
+// the coaching requests. run.ts measures the Hub and the profile in between.
 import { randomUUID as uuid } from "node:crypto";
 import pg from "pg";
 import type { Browser } from "playwright-core";
@@ -60,7 +61,7 @@ const card = (
   name: string, by: string, description: string, tags: string[], weeks: number, days: number, copies: number, ratings: [number, number],
 ): Card => ({ name, by, description, tags, weeks, days, copies, ratings });
 
-/** The cards drawn in the Hub frames. The averages are 4.8, 4.7, 4.6, 4.9, 4.9, 4.4, 4.5, 4.7, 4.8 and 4.5. */
+/** The cards drawn in the Hub frames. The averages are 4.8, 4.7, 4.6, 4.9, 4.9, 4.4, 4.5, 4.7, 4.8, 4.5 and 4.3 (the last one is on the profile only). */
 export const CARDS: Card[] = [
   card("FB X3 Strength", "coach", "Full-body 3×/week strength block with linear progression on the main lifts.", ["Strength", "Full body", "Linear"], 12, 3, 1284, [8, 2]),
   card("5-Day Powerbuilding", "liftlab", "Heavy top sets first, then volume work for size.", ["Powerbuilding", "Upper/lower", "Hypertrophy"], 10, 5, 1102, [7, 3]),
@@ -72,6 +73,7 @@ export const CARDS: Card[] = [
   card("Novice LP", "coach", "Simple linear progression for your first three months under the bar.", ["Beginner", "Full body"], 12, 3, 290, [7, 3]),
   card("Arms & Delts Volume", "alex", "Extra upper-body work for lifters who already have a base.", ["Hypertrophy", "Upper/lower", "Arms"], 6, 4, 264, [8, 2]),
   card("4-Day Size Block", "liftlab", "Two upper and two lower days, adding a set each week.", ["Hypertrophy", "Upper/lower"], 8, 4, 187, [5, 5]),
+  card("Deload & Rebuild", "coach", "Low-fatigue return to training after a break or minor injury.", ["Recovery"], 4, 3, 118, [3, 7]),
 ];
 
 export const TOTAL_PUBLIC = 214;
@@ -207,6 +209,75 @@ export async function seedHub(browser: Browser, base: string, databaseUrl: strin
   });
 }
 
+/** The drawn reviews, in the drawn order, which is also the order of the app: newest first. */
+const REVIEWS = [
+  { by: "alex", program: "UL UFB Hypertrophy", days: 190, stars: 5, date: "2026-11-30", text: "Programming adjusts every week based on my RPE logs. Added 20 kg to my squat in one block." },
+  { by: "sam", program: "Meet Peak 9", days: 130, stars: 5, date: "2026-10-18", text: "Hit a 15 kg total PR at my first meet. Attempt selection advice was spot on." },
+  // Drawn as Dec 12, which would make it the first one.
+  { by: "trainee", program: "FB X3 Strength", days: 100, stars: 4, date: "2026-10-12", text: "Great structure and quick feedback on form videos. Wish there were more accessory options." },
+  { by: "morgan", program: "Bench Specialization", days: 400, stars: 5, date: "2026-09-02", text: "Bench went from 100 to 117.5 kg. Programs are clear and easy to follow on my phone." },
+];
+/** The stars of the other 19 reviews: 18, 3, 1, 1 and 0 in all. */
+const MORE_STARS = [...Array<number>(15).fill(5), 4, 4, 3, 2];
+const ACTIVE_TRAINEES = 12;
+
+/** What the public profile frames draw: who the coach is, 12 active trainees and 23 reviews. */
+export async function seedProfile(browser: Browser, base: string, databaseUrl: string): Promise<void> {
+  await sessions(browser, base, REVIEWS.map((r) => `${r.by}@example.com`));
+  await sql(databaseUrl, async (db) => {
+    await db.query(
+      `UPDATE "User" SET "displayName" = 'Coach Rivera', "acceptTrainees" = true, "createdAt" = '2025-03-04T10:00:00Z',
+         bio = 'Strength coach. Powerlifting meets since 2015. I write simple, auto-regulated programs built around RPE.'
+       WHERE email = $1`,
+      [PEOPLE.coach],
+    );
+    const others = MORE_STARS.map((stars, i) => ({
+      email: `crowd${i + 1}@crowd.test`, program: "Base block", days: 60, stars, date: `2026-08-${String(28 - i).padStart(2, "0")}`, text: i % 2 ? "" : "Clear plans.",
+    }));
+    const all = [...REVIEWS.map((r) => ({ ...r, email: `${r.by}@example.com` })), ...others];
+    for (const [i, r] of all.entries()) {
+      // A coached copy for each trainee. Whoever is no longer coached owns theirs.
+      const active = i < ACTIVE_TRAINEES;
+      const made = await db.query<{ id: string }>(
+        `INSERT INTO "Program" (id, "ownerId", name, "unitSystem", "createdAt")
+         SELECT gen_random_uuid(), id, $2, 'METRIC', now() - interval '3 years' FROM "User" WHERE email = $1 RETURNING id`,
+        [active ? PEOPLE.coach : r.email, r.program],
+      );
+      const people = `(SELECT id FROM "User" WHERE email = '${PEOPLE.coach}'), (SELECT id FROM "User" WHERE email = $1)`;
+      await db.query(
+        `INSERT INTO "ProgramShare" (id, "programId", "sharedById", "recipientId", level, "createdAt", "revokedAt", "endReason", "noticeDismissedAt")
+         SELECT gen_random_uuid(), $2, ${people}, 'TRAINEE', now() - make_interval(days => $3::int),
+           CASE WHEN $4 THEN NULL ELSE now() END, CASE WHEN $4 THEN NULL ELSE 'COACH_ENDED'::"CoachingEndReason" END,
+           CASE WHEN $4 THEN NULL ELSE now() END`,
+        [r.email, made.rows[0]!.id, r.days, active],
+      );
+      await db.query(
+        `INSERT INTO "CoachReview" ("coachId", "traineeId", stars, text, "programId", "createdAt", "updatedAt")
+         SELECT ${people}, $2, $3, $4, $5::timestamptz, $5::timestamptz`,
+        [r.email, r.stars, r.text, made.rows[0]!.id, `${r.date}T12:00:00Z`],
+      );
+    }
+  });
+}
+
+/** Two requests to the coach, and one to someone who coaches nobody. */
+async function requests(databaseUrl: string) {
+  await sql(databaseUrl, async (db) => {
+    await db.query('UPDATE "User" SET "acceptTrainees" = true WHERE email = $1', [PEOPLE.former]);
+    for (const [coach, from, date] of [
+      [PEOPLE.coach, PEOPLE.viewer, "2026-12-18"],
+      [PEOPLE.coach, PEOPLE.rater, "2026-12-16"],
+      [PEOPLE.former, PEOPLE.rater, "2026-12-17"],
+    ]) {
+      await db.query(
+        `INSERT INTO "CoachingRequest" (id, "coachId", "requesterId", "createdAt")
+         SELECT gen_random_uuid(), (SELECT id FROM "User" WHERE email = $1), (SELECT id FROM "User" WHERE email = $2), $3::timestamptz`,
+        [coach, from, `${date}T12:00:00Z`],
+      );
+    }
+  });
+}
+
 /** 38 ratings with a mean of 4.6, one of them the rater's 4, and 1,284 copies. */
 async function popular(databaseUrl: string, programId: string) {
   await sql(databaseUrl, async (db) => {
@@ -249,5 +320,6 @@ export async function seedPrograms(browser: Browser, base: string, databaseUrl: 
   const r = await call(coach, base, "DELETE", `/programs/${former.share.coachedCopyId}/shares/${former.share.share.id}`, {});
   if (r.status >= 300) throw new Error(`ending coaching → ${r.status}`);
 
+  await requests(databaseUrl);
   return { draft, bare, published, plain, shared, coached, ended: former.share.coachedCopyId };
 }

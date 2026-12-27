@@ -10,3 +10,4 @@ export * from "./schemas/units";
 export * from "./schemas/progress";
 export * from "./schemas/account";
 export * from "./schemas/hub";
+export * from "./schemas/profile";

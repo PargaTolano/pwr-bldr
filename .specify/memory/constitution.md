@@ -61,7 +61,7 @@ These rules are immutable. The AI agent MUST follow them strictly.
 | R-05 | While a coach owns a copy, the coach must be able to see the trainee's copy, its feedbackable fields and its notes. | Service layer (query scoping) | yes |
 | R-06 | A shared program must carry exactly one of three permission levels: trainee permissions, full permissions, or view and copy only. No level allows copying a private program: only its owner may copy it. | Service layer and DB enum | yes |
 | R-07 | A published hub program is a program with public visibility. Public means visible to any user with an active session, never to visitors without one. A published hub program may be copied into any user's catalog, and the copier must receive full permissions on the copy. | Service layer | yes |
-| R-08 | Every edit to a program, including performed values, must be recorded in a program-level history. Every history entry must carry a unique chained hash computed from the content fields, the owner and the previous hash. The first entry has no previous hash. Earlier states must never be destroyed. | Service layer and DB history table | yes |
+| R-08 | Every edit to a program, including performed values, must be recorded in a program-level history. Every history entry must carry a unique chained hash computed from the program's id, the content fields, the owner and the previous hash. The first entry has no previous hash. Earlier states must never be destroyed. Exception: the upgrade that adds the program's id must recalculate every existing hash once, changing nothing else, and must stop without changing anything if any history does not pass its check beforehand. | Service layer, DB history table and that upgrade | yes |
 | R-09 | Coaching ends when the coach ends it, the trainee ends it, the coach's account is deleted or the trainee's account is deleted. In every case the trainee must become owner of the copy with full permissions. The coach must lose access to it, except when it ended because the trainee's account was deleted, where R-13 applies. Published programs must remain in the hub. | Service layer, in one DB transaction | yes |
 | R-10 | Deletion of accounts and programs must be logical only. No account or program row may ever be physically removed. The data of a logically deleted trainee must remain stored on that trainee's account. | DB schema (soft-delete field) and service layer | yes |
 | R-11 | Programs must carry their own unit system (imperial or metric). Values must be converted correctly before being passed to library formulas. | Service layer (`apps/api/src/lib/calc`) | yes |
@@ -360,9 +360,12 @@ On UI and UX, Principle VI and the Design System prevail over every other projec
   Supabase Auth, and R-14 also covers Google sign-in and email changes.
 - **3.2.0 (2026-12-27):** Added status 429 to the backend failure classes, so that "wait and try
   again" can be told apart from invalid input (008 FR-069).
+- **4.0.0 (2026-12-27):** R-08 adds the program's id to the history hash and allows one
+  recalculation of the existing hashes. Without the id, two identical programs of one owner could
+  get the same hash, so creating or copying the second one failed (009 FR-013a, FR-013b).
 - **Pending revisits:** R-12 awaits a legally reviewed rule. Two drawn colour pairs miss WCAG AA (danger text on
   danger-subtle, about 3.7:1; border against surfaces, about 1.5:1) and MUST be revisited in the
   design file. Its guidelines note also names other warning and info colours (`#D97706`,
   `#0284C7`) than its variables; the variables apply until the note is corrected.
 
-**Version**: 3.2.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-27
+**Version**: 4.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-27

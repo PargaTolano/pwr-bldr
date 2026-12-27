@@ -12,8 +12,11 @@ coaching reviews and coaching requests.
 
 Visitors are a new role in the existing access check. One pure function, `toPlan`, removes training
 data and 1RMs, and is shared by the visitor's response, copies made by others and the
-duplicate-publish hash. Visibility, tags and description are saved with the program. One migration,
-`0008`, independent of the parallel account feature.
+duplicate-publish hash. Visibility, tags and description are saved with the program. Migration
+`0008` is independent of the parallel account feature.
+
+History hashes gain the program's id, so identical programs no longer collide. Migration `0009` and a
+one-time step recalculate the existing ones (R18).
 
 Work is split in two: stories 1 to 6 now, stories 7 to 9 after the account feature is merged.
 
@@ -25,7 +28,8 @@ Work is split in two: stories 1 to 6 now, stories 7 to 9 after the account featu
 Vite 8, React Router 7, TanStack Query 5, Tailwind CSS 4, shadcn/ui on radix-ui, lucide-react. No new
 dependency.
 
-**Storage**: PostgreSQL 17; migration `0008_hub_profiles` (4 new tables, 3 changed)
+**Storage**: PostgreSQL 17; migrations `0008_hub_profiles` (4 new tables, 3 changed) and
+`0009_history_program_id` (1 new table)
 
 **Testing**: Vitest + supertest (API), Vitest + Testing Library (web), Playwright visual check in
 Docker Compose (`pnpm visual:009`)
@@ -46,7 +50,8 @@ No open unknowns: all resolved in [research.md](research.md).
 
 ## Constitution Check
 
-*Checked against v2.0.0 before Phase 0 and again after Phase 1.*
+*Checked against v2.0.0 before Phase 0 and again after Phase 1. R-08 checked again against v4.0.0 on
+2026-12-27.*
 
 | Gate | Result |
 |---|---|
@@ -57,7 +62,7 @@ No open unknowns: all resolved in [research.md](research.md).
 | R-05 Coach sees the copy | Pass. |
 | R-06 Share levels, private copying | Pass. Levels unchanged; `canCopy` is owner or public (R1). |
 | R-07 Hub copies | Pass. Visitors copy with full permissions; a session is always required. |
-| R-08 History | Pass. Visibility, tags and description enter snapshots; nothing is rewritten (R7). |
+| R-08 History | Pass. Visibility, tags and description enter snapshots (R7). Hashes include the program's id. Existing hashes are recalculated once, as the rule's exception requires; no snapshot changes (R18). |
 | R-09 End of coaching | Pass. One function, one transaction, four reasons (R8). |
 | R-10 Logical deletion | Pass. Ratings and reviews are neither accounts nor programs. |
 | R-11 Units | Pass. Values are copied in stored units. |
@@ -93,7 +98,8 @@ specs/009-hub-public-profiles/
 ```text
 prisma/
 ├── schema.prisma
-└── migrations/0008_hub_profiles/
+├── migrations/0008_hub_profiles/, 0009_history_program_id/
+└── rehashHistory.ts                      # one-time step, before convertHistory.ts
 packages/shared/src/schemas/
 ├── program.ts, content.ts, share.ts      # visibility, tags, description, null 1RM, roles
 ├── hub.ts                                # Hub query and cards, ratings, tag key
@@ -102,7 +108,7 @@ apps/api/src/
 ├── lib/access/programAccess.ts           # new roles, canCopy
 ├── lib/access/planView.ts                # toPlan
 ├── lib/access/coachedTime.ts             # after the merge
-├── lib/hash/planHash.ts
+├── lib/hash/planHash.ts, historyHash.ts  # historyHash gains programId
 ├── middleware/errorHandler.ts            # code
 └── modules/
     ├── hub/{routes,service,schema}.ts
@@ -131,6 +137,7 @@ apps/web/tests/visual/                    # 009 suite
 5. **Merge point**: the account feature reaches `main` and is merged into this branch. Reconcile.
 6. **Profiles** (US7), **reviews** (US8), **requests** (US9), skeletons.
 7. **Visual pass** and design owner review.
+8. **History hashes** (FR-013a, FR-013b): formula, migration `0009`, one-time recalculation.
 
 ## Risks
 
@@ -141,6 +148,10 @@ apps/web/tests/visual/                    # 009 suite
 - **Null 1RMs reach code that expects a number.** The type change makes the compiler list every use.
 - **Existing tests assert that shares can copy.** They change with US2, on purpose (R-06).
 - **Drawn numbers** (214 programs, 1,284 copies) need seeding by SQL; gaps become recorded differences.
+
+- **The recalculation makes an altered history look valid, or stops halfway.** Every history is checked
+  before it is changed, and everything happens in one transaction. A failure stops the start of the app and names
+  the program and entry.
 
 ## Complexity Tracking
 

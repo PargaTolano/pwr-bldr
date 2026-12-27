@@ -137,6 +137,7 @@ describe("GET /coaching/trainees", () => {
     const other = await loggedIn("other@example.com");
     expect((await trainees(other).expect(200)).body).toEqual({
       isCoach: false,
+      requests: [],
       counts: { all: 0, thisWeek: 0, inactive: 0 },
       trainees: [],
     });

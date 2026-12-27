@@ -19,7 +19,7 @@ import { seed007 } from "./seed007";
 import { scenes007, undrawn007 } from "./scenes007";
 import { seed008, passSecondStep, COACH008, PASSWORD008 } from "./seed008";
 import { passkeyCheck, scenes008, undrawn008 } from "./scenes008";
-import { CLOCK, PEOPLE, seedHub, seedPrograms, type Seeded009, type Who } from "./seed009";
+import { CLOCK, PEOPLE, seedHub, seedPrograms, seedProfile, type Seeded009, type Who } from "./seed009";
 import { type Scene009, scenes009, undrawn009 } from "./scenes009";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -231,6 +231,10 @@ const SLOT_SELECTORS: Record<string, string> = {
   dialog: '[data-slot="dialog-content"]',
   // The picker's scrolling body (008 "List").
   "dialog-list": '[data-slot="dialog-body"]',
+  // The public profile (009): one selector for each section header and each review card.
+  "featured-header": '[data-slot="featured-programs"] [data-slot="section-header"]',
+  "reviews-header": '[data-slot="reviews"] [data-slot="section-header"]',
+  ...Object.fromEntries([1, 2, 3, 4].map((n) => [`review-card-${n - 1}`, `[data-slot="review-list"] > :nth-child(${n})`])),
   "nav-item-selected": '[data-slot="nav-item"][aria-current="page"]',
 };
 const slotSelector = (slot: string) =>
@@ -533,18 +537,21 @@ async function seeding<T>(name: string, run: () => Promise<T>): Promise<T | unde
 const NO_PROGRAMS: Seeded009 = { draft: "0", bare: "0", published: "0", plain: "0", shared: "0", coached: "0", ended: "0" };
 
 async function frames009(browser: Browser) {
-  const signedIn = new Map<Who, Awaited<ReturnType<typeof session>>>();
-  const signIn = async (w: Who) => {
-    if (!signedIn.has(w)) {
-      const who = await session(browser, BASE, PEOPLE[w], [1440, 900], CLOCK);
-      const { user } = (await (await who.api.get(`${BASE}/api/auth/me`)).json()) as { user: { id: string } };
-      await who.context.addInitScript(
-        ([key, value]) => (globalThis as unknown as { localStorage: Storage }).localStorage.setItem(key!, value!),
-        [`pwr-bldr:display:${user.id}`, JSON.stringify({ distanceUnit: "yd", rounding: {} })],
-      );
-      signedIn.set(w, who);
-    }
-    return signedIn.get(w)!;
+  const enter = async (w: Who) => {
+    const who = await session(browser, BASE, PEOPLE[w], [1440, 900], CLOCK);
+    const { user } = (await (await who.api.get(`${BASE}/api/auth/me`)).json()) as { user: { id: string } };
+    await who.context.addInitScript(
+      ([key, value]) => (globalThis as unknown as { localStorage: Storage }).localStorage.setItem(key!, value!),
+      [`pwr-bldr:display:${user.id}`, JSON.stringify({ distanceUnit: "yd", rounding: {} })],
+    );
+    return who;
+  };
+  // Scenes run side by side: the first one signs a person in, and the others wait for that.
+  const signedIn = new Map<Who, ReturnType<typeof enter>>();
+  const signIn = (w: Who) => {
+    const entering = signedIn.get(w) ?? enter(w);
+    signedIn.set(w, entering);
+    return entering;
   };
 
   const run = async (scene: Scene009) => {
@@ -583,6 +590,7 @@ async function frames009(browser: Browser) {
           origin: confirming && step.origin === slotSelector("dialog") ? '[role="alertdialog"]' : step.origin,
           // The drawer holds only the navigation; a menu opened from a header is outside it.
           within: step.within,
+          nth: slotNth(slot),
         }));
         const got = await measure(page, probes);
         for (const slot of slots) {
@@ -625,6 +633,8 @@ async function frames009(browser: Browser) {
             add(widths, await auditWidths(page));
             for (const width of [1440, 390]) {
               await page.setViewportSize({ width, height: 900 });
+              // Some controls move to another place in the page below 768 px: let them settle before tabbing.
+              await page.waitForTimeout(500);
               await page.evaluate("document.querySelectorAll('[data-audit-seen]').forEach((e) => e.removeAttribute('data-audit-seen'))");
               add(keyboard, (await auditKeyboard(page)).map((p) => `${width} px: ${p}`));
             }
@@ -635,6 +645,11 @@ async function frames009(browser: Browser) {
         }),
     );
   await audit(hubScenes);
+  // The profile counts the coach's public programs, so it too comes before the others are added.
+  await seeding("Seed · profile", () => seedProfile(browser, BASE, DATABASE_URL()));
+  const profileScenes = scenes009(NO_PROGRAMS).profile;
+  await pool(profileScenes.map((s) => () => run(s)));
+  await audit(profileScenes);
   const seeded = (await seeding("Seed · programs", () => seedPrograms(browser, BASE, DATABASE_URL()))) ?? NO_PROGRAMS;
   const programScenes = scenes009(seeded).programs;
   await pool(programScenes.map((s) => () => run(s)));

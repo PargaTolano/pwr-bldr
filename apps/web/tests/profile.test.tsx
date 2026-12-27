@@ -20,7 +20,7 @@ function open(profile: object = saved, put: () => { status?: number; body?: unkn
     "GET /account/profile": () => ({ body: { profile } }),
     "PUT /account/profile": put,
     "GET /programs": () => ({ body: [] }),
-    "GET /coaching/trainees": () => ({ body: { isCoach: false, counts: {}, trainees: [] } }),
+    "GET /coaching/trainees": () => ({ body: { isCoach: false, counts: {}, requests: [], trainees: [] } }),
   });
   return { calls, ...renderAt("/account/profile") };
 }

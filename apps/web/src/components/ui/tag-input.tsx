@@ -3,6 +3,7 @@ import { Popover } from "radix-ui";
 import { useId, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Icon } from "../Icon";
+import { RemovableTag } from "./removable-tag";
 
 export const MAX_TAGS = 5;
 
@@ -117,20 +118,16 @@ export function TagInput({ value, onChange, suggestions, text, onTextChange, all
         >
           <Icon.Tag className="shrink-0 text-text" />
           {value.map((tag) => (
-            <span key={tag} className="flex h-6 min-w-0 items-center gap-1 rounded-full bg-surface-raised px-2 text-caption text-text">
-              <span className="truncate">{tag}</span>
-              <button
-                type="button"
-                aria-label={`Remove tag ${tag}`}
-                className="relative flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3.5"
-                onClick={() => {
-                  onChange(value.filter((t) => t !== tag));
-                  input.current?.focus();
-                }}
-              >
-                <Icon.X />
-              </button>
-            </span>
+            <RemovableTag
+              key={tag}
+              removeLabel={`Remove tag ${tag}`}
+              onRemove={() => {
+                onChange(value.filter((t) => t !== tag));
+                input.current?.focus();
+              }}
+            >
+              {tag}
+            </RemovableTag>
           ))}
           <Popover.Anchor asChild>
             <input

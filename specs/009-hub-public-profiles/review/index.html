@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Visual review</title>
+<style>
+  :root { color-scheme: dark; --bg: #15171a; --bar: #1f2226; --line: #3a3f46; --text: #f1f2f4; --muted: #aab0b8; --ok: #35c48d; --no: #ff7a7a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+  header, footer { position: sticky; z-index: 2; background: var(--bar); padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+  header { top: 0; min-height: 59px; border-bottom: 1px solid var(--line); }
+  footer { bottom: 0; border-top: 1px solid var(--line); }
+  h1 { font-size: 14px; font-weight: 500; margin: 0; color: var(--muted); }
+  h2 { font-size: 21px; margin: 0; }
+  main { flex: 1; padding: 18px 20px 28px; }
+  p { margin: 4px 0 16px; max-width: 75ch; }
+  .grow { flex: 1; }
+  .muted { color: var(--muted); }
+  button, textarea, input { font: inherit; }
+  button { min-height: 38px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--muted); }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+  #accept[aria-pressed=true], #copy { background: var(--ok); border-color: var(--ok); color: #06150f; font-weight: 600; }
+  #reject[aria-pressed=true] { background: var(--no); border-color: var(--no); color: #240808; font-weight: 600; }
+  .switch { display: flex; }
+  .switch button { border-radius: 0; margin-left: -1px; }
+  .switch button:first-child { border-radius: 6px 0 0 6px; margin: 0; }
+  .switch button:last-child { border-radius: 0 6px 6px 0; }
+  .switch [aria-pressed=true] { background: var(--text); color: var(--bg); }
+  .slider { display: flex; gap: 10px; align-items: center; }
+  .slider input { width: 200px; }
+  .row { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 20px; }
+  figure { margin: 0; min-width: 0; }
+  figcaption { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+  .pane { overflow: auto; border: 1px solid var(--line); cursor: zoom-in; }
+  .zoom .pane { cursor: zoom-out; max-height: 75vh; }
+  .crop { position: relative; overflow: hidden; }
+  .crop img { position: absolute; max-width: none; display: block; }
+  .zoom .crop { width: var(--w); }
+  #why { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; }
+  textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; resize: vertical; }
+  #response { min-height: 45vh; font: 13px/1.5 ui-monospace, monospace; margin-bottom: 12px; }
+</style>
+<header>
+  <h1 id="title"></h1>
+  <span id="place" aria-live="polite"></span>
+  <span class="grow"></span>
+  <span class="muted" id="alone">Nothing to compare with for this screen</span>
+  <div class="slider" id="slider"><label for="mix" id="left"></label><input id="mix" type="range" min="0" max="100" value="50"><span id="right"></span></div>
+  <div class="switch" id="switch" role="group" aria-label="How to show the images">
+    <button id="side">Side by side</button><button id="overlap">Overlap</button>
+  </div>
+</header>
+<main></main>
+<footer id="decide">
+  <button id="back">Back</button>
+  <button id="accept">Accept</button>
+  <button id="reject">Reject</button>
+  <span class="muted" id="keys">Keys: A, R, ← and →. Click an image to zoom.</span>
+  <span class="grow"></span>
+  <button id="next">Next</button>
+  <button id="finish">Response</button>
+  <div id="why"><label for="todo">What should be done instead?</label><textarea id="todo" rows="3"></textarea></div>
+</footer>
+<script id="data" type="application/json">{"title": "Hub and public profiles (009)", "id": "44136fa3", "background": "#06080a", "items": []}</script>
+<script>
+const page = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const main = document.querySelector("main");
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+// Kept per item and image, so a rebuilt page forgets only what changed.
+const store = {
+  get(key, otherwise) { try { return JSON.parse(localStorage.getItem("uvc:" + key)) ?? otherwise; } catch { return otherwise; } },
+  set(key, value) { try { localStorage.setItem("uvc:" + key, JSON.stringify(value)); } catch {} },
+};
+const keyOf = (item) => `${page.title}:${item.id}:${item.hash}`;
+const answers = new Map(page.items.map((item) => [item.id, store.get(keyOf(item), { choice: null, todo: "" })]));
+const isDone = ({ choice, todo }) => choice === "accept" || (choice === "reject" && todo.trim() !== "");
+const open = () => page.items.filter((item) => !isDone(answers.get(item.id)));
+let mode = store.get("mode", "side");
+let at = Math.max(0, page.items.findIndex((item) => !isDone(answers.get(item.id))));
+if (page.items.length && !open().length) at = page.items.length;
+
+function crop(image) {
+  const [x, y, w, h] = image.crop, [width, height] = image.size;
+  const img = el("img", { src: image.src, alt: image.label, draggable: false });
+  Object.assign(img.style, { width: `${(width / w) * 100}%`, left: `${(-x / w) * 100}%`, top: `${(-y / h) * 100}%` });
+  const box = el("div", { className: "crop" }, img);
+  box.style.aspectRatio = `${w} / ${h}`;
+  box.style.background = page.background;
+  box.style.setProperty("--w", `${w}px`);
+  return box;
+}
+function figure(caption, box, width) {
+  const pane = el("div", { className: "pane" }, box);
+  pane.onclick = () => main.classList.toggle("zoom");
+  const result = el("figure", {}, el("figcaption", { textContent: caption }), pane);
+  Object.assign(result.style, { flex: `${width} 1 0`, maxWidth: `${width + 2}px` });
+  return result;
+}
+function row(...figures) {
+  const panes = figures.map((f) => f.querySelector(".pane"));
+  for (const pane of panes) pane.onscroll = () => {
+    for (const other of panes) if (other !== pane) { other.scrollTop = pane.scrollTop; other.scrollLeft = pane.scrollLeft; }
+  };
+  return el("div", { className: "row" }, ...figures);
+}
+function comparison({ label, app, reference }) {
+  const [w, h] = app.crop.slice(2);
+  if (mode === "side") {
+    return row(figure(`${label} · ${reference.label}`, crop(reference), reference.crop[2]), figure(`${label} · ${app.label}`, crop(app), w));
+  }
+  const stack = el("div", { className: "crop" });
+  const width = Math.max(w, reference.crop[2]), height = Math.max(h, reference.crop[3]);
+  stack.style.aspectRatio = `${width} / ${height}`;
+  stack.style.background = page.background;
+  stack.style.setProperty("--w", `${width}px`);
+  for (const [image, name] of [[reference, "under"], [app, "over"]]) {
+    const layer = crop(image);
+    layer.dataset.layer = name;
+    Object.assign(layer.style, { position: "absolute", left: 0, top: 0, width: `${(image.crop[2] / width) * 100}%`, background: "none" });
+    stack.append(layer);
+  }
+  return row(figure(`${label} · ${reference.label} and ${app.label}`, stack, width));
+}
+function mix() {
+  const share = $("mix").value / 100;
+  for (const layer of main.querySelectorAll("[data-layer]")) layer.style.opacity = layer.dataset.layer === "over" ? share : 1 - share;
+}
+
+function response() {
+  const list = (name, items, line) => items.length ? `${name} (${items.length}):\n${items.map(line).join("\n")}\n` : null;
+  const name = (item) => `- ${item.id}: ${item.title}`;
+  const by = (choice) => page.items.filter((item) => isDone(answers.get(item.id)) && answers.get(item.id).choice === choice);
+  return [
+    `Visual review: ${page.title}\nPage: ${page.id}\n`,
+    list("Accepted", by("accept"), name),
+    list("Rejected", by("reject"), (item) => `${name(item)}\n  Instead: ${answers.get(item.id).todo.trim().split("\n").join("\n  ")}`),
+    list("Not decided", open(), name),
+  ].filter(Boolean).join("\n");
+}
+
+function showEnd() {
+  const text = el("textarea", { id: "response", readOnly: true, value: response() });
+  text.setAttribute("aria-label", "Response");
+  const copy = el("button", { id: "copy", textContent: "Copy response" });
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(text.value); }
+    catch { text.select(); document.execCommand("copy"); }
+    copy.textContent = "Copied";
+  };
+  const left = open().length;
+  main.append(
+    el("h2", { textContent: left ? `${left} still to decide` : "All decided" }),
+    el("p", { textContent: "Copy this and paste it into the chat." }), text, copy);
+}
+
+function show() {
+  main.replaceChildren();
+  main.classList.remove("zoom");
+  const item = page.items[at];
+  $("title").textContent = page.title;
+  const compared = item?.views.find((view) => view.reference);
+  $("alone").hidden = !item || !!compared;
+  $("switch").hidden = !compared;
+  $("slider").hidden = !compared || mode !== "overlap";
+  $("side").ariaPressed = String(mode === "side");
+  $("overlap").ariaPressed = String(mode === "overlap");
+  for (const id of ["accept", "reject"]) $(id).hidden = !item;
+  $("back").disabled = at === 0;
+  $("next").hidden = $("keys").hidden = !item;
+  $("decide").hidden = !page.items.length;
+  if (!page.items.length) { $("place").textContent = ""; main.append(el("h2", { textContent: "Nothing to review" })); return; }
+  $("place").textContent = item ? `${at + 1} of ${page.items.length}` : "Response";
+  if (item) {
+    main.append(el("h2", { textContent: item.title }), el("p", { textContent: item.check }));
+    const alone = item.views.filter((view) => !view.reference);
+    main.append(...item.views.filter((view) => view.reference).map(comparison));
+    if (alone.length) main.append(row(...alone.map((view) => figure(view.label, crop(view.app), view.app.crop[2]))));
+    if (compared) { $("left").textContent = compared.reference.label; $("right").textContent = compared.app.label; }
+    mix();
+    for (const view of page.items[at + 1]?.views ?? []) for (const image of [view.app, view.reference]) if (image) new Image().src = image.src;
+  } else showEnd();
+  showChoice();
+}
+function showChoice() {
+  const item = page.items[at];
+  const answer = item && answers.get(item.id);
+  $("accept").ariaPressed = String(answer?.choice === "accept");
+  $("reject").ariaPressed = String(answer?.choice === "reject");
+  $("why").hidden = answer?.choice !== "reject";
+  if ($("todo").value !== (answer?.todo ?? "")) $("todo").value = answer?.todo ?? "";
+  $("finish").hidden = !item;
+  $("finish").textContent = `Response (${page.items.length - open().length} of ${page.items.length})`;
+}
+function save(change) {
+  const item = page.items[at];
+  answers.set(item.id, { ...answers.get(item.id), ...change });
+  store.set(keyOf(item), answers.get(item.id));
+  showChoice();
+}
+function go(to) { at = Math.min(Math.max(to, 0), page.items.length); show(); scrollTo(0, 0); }
+function setMode(value) { mode = value; store.set("mode", value); show(); }
+
+const accept = () => { save({ choice: "accept" }); go(at + 1); };
+const reject = () => { save({ choice: "reject" }); $("todo").focus(); };
+$("accept").onclick = accept;
+$("reject").onclick = reject;
+$("todo").oninput = (event) => save({ todo: event.target.value });
+$("back").onclick = () => go(at - 1);
+$("next").onclick = () => go(at + 1);
+$("finish").onclick = () => go(page.items.length);
+$("side").onclick = () => setMode("side");
+$("overlap").onclick = () => setMode("overlap");
+$("mix").oninput = mix;
+document.addEventListener("keydown", (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.target.matches("textarea, input") || !page.items.length) return;
+  const key = event.key.toLowerCase();
+  if (key === "arrowleft") go(at - 1);
+  else if (key === "arrowright") go(at + 1);
+  else if (key === "a" && at < page.items.length) accept();
+  else if (key === "r" && at < page.items.length) { event.preventDefault(); reject(); }
+});
+show();
+</script>
+</html>

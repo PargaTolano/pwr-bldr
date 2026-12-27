@@ -69,9 +69,11 @@ comboboxes: arrows move, Enter picks, Backspace in an empty field removes the la
 instead; empty training data and 1RMs for visitors; "End coaching" on the trainee's screen, which is
 specified but not drawn; the description line in the program header, likewise.
 
-**Proposed, for the design owner**: the eyebrow "Coached by Coach Rivera" shows the coach's email, as
-today, until display names exist; the "states" frame draws seven headers on one sheet, so each is
+**Accepted by the design owner (2026-12-27)**: the "states" frame draws seven headers on one sheet, so each is
 compared on its own.
+
+**Coach's name** (FR-035a): the "Coached by" eyebrow, the trainee's "End coaching" dialog and the
+coaching ended notice show the coach's display name, or their handle without one, never their email.
 
 **By eye** (FR-071): description field, review form, requests and accept dialog, trainee's end
 coaching dialog, Hub by user, profile of a user who does not coach, Hub loading, errors.

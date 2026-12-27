@@ -134,8 +134,18 @@ export interface TraineeSummary {
   completionRate: number | null;
 }
 
+/** Someone who asks the coach for coaching (009 US9). */
+export interface CoachingRequest {
+  id: string;
+  /** Without "@". */
+  handle: string;
+  createdAt: string;
+}
+
 export interface TraineesResponse {
   isCoach: boolean;
   counts: { all: number; thisWeek: number; inactive: number };
   trainees: TraineeSummary[];
+  /** Those not answered yet, newest first. */
+  requests: CoachingRequest[];
 }

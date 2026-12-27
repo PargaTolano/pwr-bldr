@@ -20,7 +20,7 @@ export const dialogShell = {
   header: "flex shrink-0 items-center pt-5 pr-4 pb-4 pl-6",
   titles: "flex min-w-0 flex-1 flex-col gap-1",
   title: "text-h3 text-text",
-  description: "text-body-sm text-text-muted",
+  description: "wrap-anywhere text-body-sm text-text-muted",
   body: "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6 *:shrink-0",
   divider: "h-px shrink-0 bg-border-color",
   footer: "flex shrink-0 items-center justify-end gap-2 rounded-b-[11px] bg-surface-sunken px-6 py-4",

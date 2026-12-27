@@ -29,7 +29,7 @@ const handlers = (deleted = false) => ({
     body: { trainee: trainee(deleted), exercises: [{ exerciseId: BENCH, name: "Bench", metrics: ["volume"] }] },
   }),
   [`GET /coaching/trainees/${TID}/progress`]: () => ({ body: progress(deleted) }),
-  "GET /coaching/trainees": () => ({ body: { isCoach: true, counts: { all: 0, thisWeek: 0, inactive: 0 }, trainees: [] } }),
+  "GET /coaching/trainees": () => ({ body: { isCoach: true, counts: { all: 0, thisWeek: 0, inactive: 0 }, requests: [], trainees: [] } }),
 });
 
 describe("coach view of a trainee", () => {

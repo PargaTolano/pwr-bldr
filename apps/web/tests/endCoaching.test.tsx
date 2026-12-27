@@ -5,10 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 import { mockApi, PID, program, renderAt, session, uid } from "./helpers";
 
 const trainee = program({
-  access: { role: "TRAINEE", coach: "coach@example.com", trainee: "a@example.com", canCopy: false },
+  access: { role: "TRAINEE", coach: "Coach Rivera", trainee: "a@example.com", canCopy: false },
 });
 const ended = program({
-  access: { role: "OWNER", coach: null, trainee: null, canCopy: true, coachingEnded: { coach: "@coach" } },
+  access: { role: "OWNER", coach: null, trainee: null, canCopy: true, coachingEnded: { coach: "Coach Rivera" } },
 });
 const owned = program({ access: { role: "OWNER", coach: null, trainee: null, canCopy: true } });
 
@@ -38,7 +38,7 @@ describe("the trainee ends coaching (009 FR-032)", () => {
     await user.click(await screen.findByRole("button", { name: "End coaching" }));
     const dialog = await screen.findByRole("alertdialog", { name: "End coaching?" });
     expect(dialog).toHaveTextContent(
-      "This program becomes yours and coach@example.com loses access to it.",
+      "This program becomes yours and Coach Rivera loses access to it.",
     );
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(calls).not.toContain(`POST /programs/${PID}/coaching/end`);
@@ -66,7 +66,7 @@ describe("the trainee ends coaching (009 FR-032)", () => {
 
 describe("the coach ends coaching (009 FR-033)", () => {
   it("uses the drawn wording", async () => {
-    const { user } = open(program({ access: { role: "OWNER", coach: "a@example.com", trainee: "t@example.com" } }), {
+    const { user } = open(program({ access: { role: "OWNER", coach: "@a", trainee: "t@example.com" } }), {
       [`GET /programs/${PID}/shares`]: () => ({
         body: [{ id: uid(71), programId: PID, recipientEmail: "t@example.com", level: "TRAINEE", createdAt: "" }],
       }),
@@ -84,7 +84,7 @@ describe("the coach ends coaching (009 FR-033)", () => {
 describe("the coaching ended notice (009 FR-035)", () => {
   it("stays until dismissed", async () => {
     const { user, calls } = open(ended);
-    expect(await screen.findByText(/@coach no longer has access/)).toBeInTheDocument();
+    expect(await screen.findByText(/Coach Rivera no longer has access/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Dismiss" }));
     await waitFor(() => expect(notice()).not.toBeInTheDocument());
     expect(calls).toContain(`POST /programs/${PID}/coaching/dismiss-notice`);

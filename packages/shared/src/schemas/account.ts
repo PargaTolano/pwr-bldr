@@ -103,7 +103,7 @@ export interface TwoFactorSetup {
 }
 
 /** A path of this app: never another origin. */
-const localPath = z
+export const localPath = z
   .string()
   .max(500)
   .regex(/^\/(?![/\\])[^\\\u0000-\u001f]*$/, "Use a path of this app.");

@@ -53,7 +53,7 @@ describe("coached copies (R-02)", () => {
   it("is an independent copy owned by the coach with feedback reset", async () => {
     const { owner, ana, original, copyId } = await coached();
     const copy = await getProgram(owner, copyId);
-    expect(copy.access).toEqual({ role: "OWNER", coach: "owner@example.com", trainee: "ana@example.com", canCopy: true });
+    expect(copy.access).toEqual({ role: "OWNER", coach: "@owner", trainee: "ana@example.com", canCopy: true });
     const ids = new Set(allIds(original));
     for (const id of allIds(copy)) expect(ids.has(id)).toBe(false);
     expect(copy.oneRepMaxes.map((o) => o.value)).toEqual([150]);
@@ -219,6 +219,23 @@ describe("ending coaching from either side (009 FR-031 to FR-036)", () => {
   });
 });
 
+describe("the coach's name on a program (009 FR-035a)", () => {
+  it.each([
+    { displayName: "Coach Rivera", name: "Coach Rivera" },
+    { displayName: null, name: "@owner" },
+  ])("is $name with display name $displayName, and never their email", async ({ displayName, name }) => {
+    const { owner, ana, copyId } = await coached();
+    await prisma.user.update({ where: { email: "owner@example.com" }, data: { displayName } });
+    expect((await getProgram(owner, copyId)).access.coach).toBe(name);
+    const during = await getProgram(ana, copyId);
+    expect(during.access.coach).toBe(name);
+    await end(ana, copyId).expect(200);
+    const after = await getProgram(ana, copyId);
+    expect(after.access.coachingEnded).toEqual({ coach: name });
+    expect(JSON.stringify([during, after])).not.toContain("owner@example.com");
+  });
+});
+
 describe("ending coaching because an account is deleted (009 research R8)", () => {
   it("gives every trainee their copy when the coach is deleted", async () => {
     const { owner, ana, ben, copyId, original } = await coached();
@@ -244,7 +261,7 @@ describe("ending coaching because an account is deleted (009 research R8)", () =
     const copy = await getProgram(owner, copyId);
     expect(copy.access).toEqual({
       role: "FORMER_COACH",
-      coach: "owner@example.com",
+      coach: "@owner",
       trainee: "ana@example.com",
       traineeDeleted: true,
       canCopy: false,

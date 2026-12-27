@@ -234,9 +234,9 @@ T063 check before it merges. T062 to T064 then verify the result here.
 
 - [X] T062 Merge `main` into the current branch. Resolve `prisma/schema.prisma`, `apps/web/src/components/shell/Sidenav.tsx`, `apps/web/src/routes/RequireAuth.tsx`, `apps/web/src/routes.tsx`, `apps/api/src/modules/coaching/service.ts` and `.specify/memory/constitution.md` (one version line covering both amendments)
 - [X] T063 Check that `prisma migrate deploy` applies `0007` on a database that already has `0008`, and both on an empty one, and that both end with the same schema. Add the case to `apps/api/tests/migration0008.test.ts`
-- [ ] T064 Make account deletion call `endCoachingForDeletedAccount` in its transaction, in `apps/api/src/modules/users/service.ts`, removing any duplicate logic. Extend `apps/api/tests/coaching.test.ts` with deletion through its route
+- [X] T064 Make account deletion call `endCoachingForDeletedAccount` in its transaction, in `apps/api/src/modules/users/service.ts`, removing any duplicate logic. Extend `apps/api/tests/coaching.test.ts` with deletion through its route
 - [X] T065 Make `publicHandle` in `apps/api/src/modules/users/service.ts` return the stored handle, and update the handles in `apps/api/tests/hub.test.ts`
-- [ ] T066 Replace the Hub's "Loading…" in `apps/web/src/routes/Hub.tsx` with one shared loading block per card, announced as busy and still with reduced motion (FR-068), tested in `apps/web/tests/hub.test.tsx`
+- [X] T066 Replace the Hub's "Loading…" in `apps/web/src/routes/Hub.tsx` with one shared loading block per card, announced as busy and still with reduced motion (FR-068), tested in `apps/web/tests/hub.test.tsx`
 
 **Checkpoint**: All tests of both features pass together.
 
@@ -250,18 +250,18 @@ T063 check before it merges. T062 to T064 then verify the result here.
 
 ### Tests for User Story 7 (write first, must fail)
 
-- [ ] T067 [P] [US7] Write `apps/api/tests/profile.test.ts`: header values, handle in any case; `coach` null without active trainees, and deleted trainees not counted; at most 6 featured, most copied first, null when switched off; same 404 for deleted and unknown; no email, phone or private program anywhere in the response; Hub `by` filter with its totals
-- [ ] T068 [P] [US7] Write `apps/web/tests/publicProfile.test.tsx`: each section present and absent; "Share profile" copies the link; login and return through `next`; `next` with another site is ignored; not found; author links on the Hub, none for deleted authors; the removable user filter
-- [ ] T069 [P] [US7] Dump nodes 10070, 10377, 14582 and 14900, add them to `targets.009.json` through `apps/web/tests/visual/extract-targets009.ts`, and extend `seed009.ts` and `scenes009.ts`. Confirm that they fail
+- [X] T067 [P] [US7] Write `apps/api/tests/publicProfile.test.ts`: header values, handle in any case; `coach` null without active trainees, and deleted trainees not counted; at most 6 featured, most copied first, null when switched off; same 404 for deleted and unknown; no email, phone or private program anywhere in the response; Hub `by` filter with its totals
+- [X] T068 [P] [US7] Write `apps/web/tests/publicProfile.test.tsx`: each section present and absent; "Share profile" copies the link; login and return through `next`; `next` with another site is ignored; not found; author links on the Hub, none for deleted authors; the removable user filter
+- [X] T069 [P] [US7] Dump nodes 10070, 10377, 14582 and 14900, add them to `targets.009.json` through `apps/web/tests/visual/extract-targets009.ts`, and extend `seed009.ts` and `scenes009.ts`. Confirm that they fail
 
 ### Implementation for User Story 7
 
-- [ ] T070 [US7] Create `packages/shared/src/schemas/profile.ts` with the types of contracts/api.md and export it
-- [ ] T071 [US7] Add `GET /profiles/:handle` to `apps/api/src/modules/users/{routes,service}.ts`, reusing the Hub card query. `reviews` is null until story 8
-- [ ] T072 [US7] Add the `by` filter to `apps/api/src/modules/hub/service.ts` and to `apps/web/src/routes/Hub.tsx`
-- [ ] T073 [US7] Send visitors to `/login?next=` from `apps/web/src/routes/RequireAuth.tsx` and honour it after login in `PublicOnly.tsx`, only for paths starting with a single "/" (research R13)
-- [ ] T074 [US7] Create `apps/web/src/components/profile/ProfileHeader.tsx`, `apps/web/src/api/profile.ts` and `apps/web/src/routes/PublicProfile.tsx` with its loading blocks, on route `/:handle` limited to "@" (research R13). Check the handles `vite`, `fs` and one with a dot on the development server
-- [ ] T075 [US7] Link authors to their profile in `apps/web/src/components/hub/ProgramCard.tsx`
+- [X] T070 [US7] Create `packages/shared/src/schemas/profile.ts` with the types of contracts/api.md and export it
+- [X] T071 [US7] Add `GET /profiles/:handle` to `apps/api/src/modules/users/{routes,service}.ts`, reusing the Hub card query. `reviews` is null until story 8
+- [X] T072 [US7] Add the `by` filter to `apps/api/src/modules/hub/service.ts` and to `apps/web/src/routes/Hub.tsx`
+- [X] T073 [US7] Send visitors to `/login?next=` from `apps/web/src/routes/RequireAuth.tsx` and honour it after login in `PublicOnly.tsx`, only for paths starting with a single "/" (research R13)
+- [X] T074 [US7] Create `apps/web/src/components/profile/ProfileHeader.tsx`, `apps/web/src/api/profile.ts` and `apps/web/src/routes/PublicProfile.tsx` with its loading blocks, on route `/:handle` limited to "@" (research R13). Check the handles `vite`, `fs` and one with a dot on the development server
+- [X] T075 [US7] Link authors to their profile in `apps/web/src/components/hub/ProgramCard.tsx`
 
 **Checkpoint**: Profiles work, without reviews and requests.
 
@@ -275,14 +275,14 @@ T063 check before it merges. T062 to T064 then verify the result here.
 
 ### Tests for User Story 8 (write first, must fail)
 
-- [ ] T076 [P] [US8] Write `apps/api/tests/reviews.test.ts`: time coached with one, overlapping and separate links; 27 days is 403 and 28 is accepted, also after coaching ended; one per pair, edit, remove; stars required, text at most 500; average, breakdown and order; deleted authors left out; nothing sent when switched off; never on oneself
-- [ ] T077 [P] [US8] Write `apps/web/tests/reviews.test.tsx`: breakdown, first 4 and "See all", time coached wording, the button only for those who can, the form with the program named, edit and remove
+- [X] T076 [P] [US8] Write `apps/api/tests/reviews.test.ts`: time coached with one, overlapping and separate links; 27 days is 403 and 28 is accepted, also after coaching ended; one per pair, edit, remove; stars required, text at most 500; average, breakdown and order; deleted authors left out; nothing sent when switched off; never on oneself
+- [X] T077 [P] [US8] Write `apps/web/tests/reviews.test.tsx`: breakdown, first 4 and "See all", time coached wording, the button only for those who can, the form with the program named, edit and remove
 
 ### Implementation for User Story 8
 
-- [ ] T078 [P] [US8] Create `apps/api/src/lib/access/coachedTime.ts` (research R14)
-- [ ] T079 [US8] Add the review routes to `apps/api/src/modules/coaching/{routes,service}.ts`, and `reviews`, `viewer.canReview` and `viewer.review` to the profile
-- [ ] T080 [US8] Create `apps/web/src/components/ui/rating.tsx` (node 9032) and `ReviewCard.tsx` (9060), `RatingBreakdown.tsx` and `ReviewDialog.tsx` in `apps/web/src/components/profile/`, and use them in `routes/PublicProfile.tsx`
+- [X] T078 [P] [US8] Create `apps/api/src/lib/access/coachedTime.ts` (research R14)
+- [X] T079 [US8] Add the review routes to `apps/api/src/modules/coaching/{routes,service}.ts`, and `reviews`, `viewer.canReview` and `viewer.review` to the profile
+- [X] T080 [US8] Create `apps/web/src/components/ui/rating.tsx` (node 9032) and `ReviewCard.tsx` (9060), `RatingBreakdown.tsx` and `ReviewDialog.tsx` in `apps/web/src/components/profile/`, and use them in `routes/PublicProfile.tsx`
 
 **Checkpoint**: Coaches have a rating.
 
@@ -296,15 +296,15 @@ T063 check before it merges. T062 to T064 then verify the result here.
 
 ### Tests for User Story 9 (write first, must fail)
 
-- [ ] T081 [P] [US9] Write `apps/api/tests/coachingRequests.test.ts`: refused when switched off, to oneself and when already coached; one pending, also with simultaneous requests; cancel and resend; only the coach answers; accept creates the coached copy and resolves together, or neither; only programs the coach owns and does not coach on; a direct trainee share resolves the request; requests of deleted users are not listed
-- [ ] T082 [P] [US9] Extend `apps/web/tests/traineeList.test.tsx`, `sidenav.test.tsx` and `publicProfile.test.tsx`: "Request coaching" and "Request sent"; the requests section; the Trainees link and screen with requests and no trainees; the accept dialog, also without programs
+- [X] T081 [P] [US9] Write `apps/api/tests/coachingRequests.test.ts`: refused when switched off, to oneself and when already coached; one pending, also with simultaneous requests; cancel and resend; only the coach answers; accept creates the coached copy and resolves together, or neither; only programs the coach owns and does not coach on; a direct trainee share resolves the request; requests of deleted users are not listed
+- [X] T082 [P] [US9] Extend `apps/web/tests/traineeList.test.tsx`, `sidenav.test.tsx` and `publicProfile.test.tsx`: "Request coaching" and "Request sent"; the requests section; the Trainees link and screen with requests and no trainees; the accept dialog, also without programs
 
 ### Implementation for User Story 9
 
-- [ ] T083 [US9] Move the creation of a coached copy and its share from `apps/api/src/modules/shares/service.ts` to `coaching/service.ts`, used by both, and resolve pending requests there (research R15)
-- [ ] T084 [US9] Add the request routes and `requests` in `GET /coaching/trainees` to `apps/api/src/modules/coaching/{routes,service}.ts`, and `viewer.canRequest` and `requestId` to the profile
-- [ ] T085 [P] [US9] Add the request button to `apps/web/src/components/profile/ProfileHeader.tsx`
-- [ ] T086 [US9] Create `CoachingRequests.tsx` and `AcceptRequestDialog.tsx` in `apps/web/src/components/trainees/`. Use them in `routes/TraineeList.tsx`, whose redirect now also needs no requests, and update the condition in `components/shell/Sidenav.tsx`
+- [X] T083 [US9] Move the creation of a coached copy and its share from `apps/api/src/modules/shares/service.ts` to `coaching/service.ts`, used by both, and resolve pending requests there (research R15)
+- [X] T084 [US9] Add the request routes and `requests` in `GET /coaching/trainees` to `apps/api/src/modules/coaching/{routes,service}.ts`, and `viewer.canRequest` and `requestId` to the profile
+- [X] T085 [P] [US9] Add the request button to `apps/web/src/components/profile/ProfileHeader.tsx`
+- [X] T086 [US9] Create `CoachingRequests.tsx` and `AcceptRequestDialog.tsx` in `apps/web/src/components/trainees/`. Use them in `routes/TraineeList.tsx`, whose redirect now also needs no requests, and update the condition in `components/shell/Sidenav.tsx`
 
 **Checkpoint**: Every story is complete.
 
@@ -312,10 +312,49 @@ T063 check before it merges. T062 to T064 then verify the result here.
 
 ## Phase 13: Polish and cross-cutting concerns
 
-- [ ] T087 Run `pnpm visual:009` and fix every remaining difference, or record it in `apps/web/tests/visual/accepted.009.json`. The audit must pass from 390 to 1920 px
-- [ ] T088 Prepare the side by side review of every frame and undrawn surface in `specs/009-hub-public-profiles/review/`, as in 007, and get the design owner's decision on each proposed difference (SC-007, SC-009)
-- [ ] T089 [P] Update `README.md`: visibility, copying, Hub, ending coaching, profiles and the upgrade to `0008`
-- [ ] T090 Run typecheck, all tests and every step of `specs/009-hub-public-profiles/quickstart.md`, including the upgrade check, and record the result there
+- [X] T087 Run `pnpm visual:009` and fix every remaining difference, or record it in `apps/web/tests/visual/accepted.009.json`. The audit must pass from 390 to 1920 px
+- [X] T088 Prepare the side by side review of every frame and undrawn surface in `specs/009-hub-public-profiles/review/`, as in 007, and get the design owner's decision on each proposed difference (SC-007, SC-009)
+- [X] T089 [P] Update `README.md`: visibility, copying, Hub, ending coaching, profiles and the upgrade to `0008`
+- [X] T090 Run typecheck, all tests and every step of `specs/009-hub-public-profiles/quickstart.md`, including the upgrade check, and record the result there
+
+---
+
+## Phase 14: History hashes include the program's id (FR-013a, FR-013b)
+
+**Goal**: Identical programs can be created, copied and assigned. Existing histories stay verifiable.
+
+**Independent Test**: The "History hashes" paragraph of quickstart.md.
+
+### Tests: write first, must fail
+
+- [X] T091 [P] In `apps/api/tests/hash.test.ts`, expect a different `historyHash` for a different program id
+- [X] T092 [P] In `apps/api/tests/programs.test.ts`, `copy.test.ts` and `shares.test.ts`: the same empty program created twice, copied twice by a visitor and by its owner, and assigned to two trainees. All succeed and each history verifies. Publishing two identical programs is still refused
+- [X] T093 [P] Write `apps/api/tests/rehashHistory.test.ts` with entries hashed by the old formula: several entries, a changed owner, a deleted program. Only `hash` and `prevHash` change and every history verifies; a second run changes nothing; one altered history stops it with nothing changed and the program named; an empty database is marked as done
+- [X] T094 Run T091 to T093, confirm that they fail for the expected reason, and record the output in `specs/009-hub-public-profiles/first-failure-hashes.md`
+
+### Implementation
+
+- [X] T095 Add `UpgradeStep` to `prisma/schema.prisma` and create `prisma/migrations/0009_history_program_id/migration.sql`
+- [X] T096 Add `programId` to `apps/api/src/lib/hash/historyHash.ts` and to its two uses in `apps/api/src/modules/history/service.ts`
+- [X] T097 Add `rehashHistory()` to `apps/api/src/modules/history/service.ts` and create `prisma/rehashHistory.ts`. Run it in `docker/docker-compose.yml` after `migrate deploy` and before `convertHistory.ts`. Describe the upgrade in `README.md`: back up first, and what to do if it stops (R18)
+- [X] T098 Run typecheck, all tests and the "History hashes" steps of `specs/009-hub-public-profiles/quickstart.md`, upgrading a database made by commit `01403ba`, and record the result there
+
+**Checkpoint**: No two programs share a history hash, and every old history verifies.
+
+---
+
+## Phase 15: The coach's name instead of their email (FR-035a)
+
+**Independent Test**: As a trainee, open a coached program, end coaching and read the notice, with and
+without a display name for the coach. No email of the coach is shown or sent.
+
+- [X] T099 [P] In `apps/api/tests/coaching.test.ts`, expect the coach's display name, or handle without one, in `access.coach` and `coachingEnded` for the coach, trainee, former coach and new owner, and no coach email in the trainee's response
+- [X] T100 [P] Remove the accepted differences #4 and #18 from `apps/web/tests/visual/accepted.009.json`. Use names instead of emails for the coach in `apps/web/tests/{programHeader,endCoaching,sharing,copying}.test.tsx`
+- [X] T101 Run T099 and `pnpm visual:009`, confirm that they fail for the expected reason, and record it in `specs/009-hub-public-profiles/first-failure-coach-name.md`
+- [X] T102 Return the name from `apps/api/src/lib/access/programAccess.ts`, and let long names wrap in the header, dialog and notice
+- [X] T103 Run typecheck, all tests and `pnpm visual:009`, update `review/`, and record the result in `specs/009-hub-public-profiles/quickstart.md`
+
+**Checkpoint**: The trainee's program screens match the frames without exceptions for the coach's name.
 
 ---
 
@@ -330,6 +369,9 @@ T063 check before it merges. T062 to T064 then verify the result here.
 - **Part A** merges into `main` first. **Phase 9** needs the account feature in `main` too.
 - **US7 → US8 and US9**, which are independent of each other apart from `ProfileHeader.tsx` and the
   coaching module.
+- **Phase 14** needs every story, because it changes the history they all write. T091 to T094 come
+  first. T097 needs T095 and T096.
+- **Phase 15** needs US6 and the display names of the account feature.
 
 Within a story: tests, then API, then web. Tasks that share `ProgramHeader.tsx`, `ProgramDetail.tsx`,
 `draftReducer.ts` or `programs/service.ts` are never [P].

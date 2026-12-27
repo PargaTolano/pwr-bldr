@@ -76,7 +76,7 @@ function AppLinks() {
       <NavItem to="/progress" icon={<Icon.Progress />}>
         Progress
       </NavItem>
-      {trainees.data?.isCoach && (
+      {trainees.data && (trainees.data.isCoach || trainees.data.requests.length > 0) && (
         <NavItem to="/trainees" icon={<Icon.Users />}>
           Trainees
         </NavItem>
